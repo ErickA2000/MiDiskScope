@@ -1,8 +1,8 @@
-# PLANIFICACION.md — DiskScope
+# PLANIFICACION.md — MiDiskScope
 
 > Documento de planificación para agentes de IA que implementen el proyecto.
 > Léelo completo antes de escribir código. El diseño funcional y de UI está en `DISENO.md`.
-> "DiskScope" es un nombre provisional; cámbialo solo si el usuario lo pide.
+> "MiDiskScope" es el nombre definitivo de la aplicación.
 
 ---
 
@@ -36,7 +36,7 @@ Aplicación de escritorio nativa que:
 Workspace de Cargo con separación estricta entre lógica y UI. **La lógica no depende de GPUI**, así se puede probar sin ventana y reutilizar en una CLI.
 
 ```
-diskscope/
+midiskscope/
 ├── Cargo.toml                 # [workspace]
 ├── crates/
 │   ├── core/                  # Tipos compartidos, errores, formato de tamaños, rutas protegidas
@@ -381,7 +381,7 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 
 ### Fase 7 — Opcional
 - Escaneo rápido NTFS por MFT.
-- CLI (`diskscope-cli`) reutilizando los crates de dominio.
+- CLI (`midiskscope-cli`) reutilizando los crates de dominio.
 - Otros ecosistemas: Cargo (`~/.cargo/registry`, `target/`), pip/uv, Gradle, Maven, yarn y caché de Flatpak.
 
 ---

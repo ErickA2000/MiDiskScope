@@ -1,4 +1,4 @@
-# DISENO.md — DiskScope
+# DISENO.md — MiDiskScope
 
 > Especificación del diseño funcional y de interfaz, escrita para que un agente de IA la implemente sin ambigüedad.
 > La pila técnica, las fases y las reglas de GPUI están en `PLANIFICACION.md`.
@@ -307,7 +307,7 @@ Reglas:
 ### 6.3 Elevación de permisos
 
 - Solo se pide cuando el usuario confirma una acción que la necesita.
-- Linux: `pkexec` sobre un binario auxiliar `diskscope-helper` con un conjunto cerrado de operaciones.
+- Linux: `pkexec` sobre un binario auxiliar `midiskscope-helper` con un conjunto cerrado de operaciones.
 - Windows: relanzar el auxiliar con UAC (`runas`).
 - Si se rechaza, la regla se marca como "Saltada: permiso denegado" y el resto sigue.
 
