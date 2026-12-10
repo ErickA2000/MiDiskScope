@@ -1,0 +1,18 @@
+[package]
+name = "midiskscope"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# GPUI y gpui-component se añaden en la Fase 0 (ver docs/PLANIFICACION.md §3.2).
+[dependencies]
+midiskscope-core = { workspace = true }
+midiskscope-scanner = { workspace = true }
+midiskscope-cleaner = { workspace = true }
+midiskscope-apps = { workspace = true }
+midiskscope-docker = { workspace = true }
+midiskscope-node = { workspace = true }

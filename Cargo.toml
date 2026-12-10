@@ -1,0 +1,48 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/scanner",
+    "crates/cleaner",
+    "crates/apps",
+    "crates/docker",
+    "crates/node",
+    "crates/app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# Crates internos (regla de dependencias: app -> dominio -> core)
+midiskscope-core = { path = "crates/core" }
+midiskscope-scanner = { path = "crates/scanner" }
+midiskscope-cleaner = { path = "crates/cleaner" }
+midiskscope-apps = { path = "crates/apps" }
+midiskscope-docker = { path = "crates/docker" }
+midiskscope-node = { path = "crates/node" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Compilación más rápida en desarrollo: dependencias optimizadas.
+[profile.dev]
+opt-level = 0
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Los crates están vacíos hasta que se implementen sus fases.
+[workspace.lints.cargo]
+unused_dependencies = "allow"
