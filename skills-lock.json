@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "git-commit": {
+      "commit": "61974ad074d0934c1131c621c826cd882edd6cdd",
+      "computedHash": "7b88f8e82bd4a0a08f982620787f8f3f173a8cddb63ad0bbf31a92853c3d59ac",
+      "skillPath": "skills/git-commit/SKILL.md",
+      "source": "ErickA2000/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
