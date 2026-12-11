@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker y Node.
 
-Estado: configuración inicial del repositorio; ninguna fase implementada.
+Estado: Fase 0 (esqueleto): ventana, navegación y tema. Las vistas aún están vacías.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
@@ -19,4 +19,32 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Las dependencias de sistema de GPUI se documentarán aquí en la Fase 0.
+Ejecutar la aplicación: `cargo run -p midiskscope`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
+
+## Dependencias de sistema
+
+Lista oficial de GPUI ([Linux](https://gpui.rs/docs/platforms/linux/), [Windows](https://gpui.rs/docs/platforms/windows/)).
+
+Debian y Ubuntu:
+
+```sh
+sudo apt install build-essential pkg-config libfontconfig-dev \
+  libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1
+```
+
+Fedora:
+
+```sh
+sudo dnf install gcc pkgconf-pkg-config fontconfig-devel \
+  wayland-devel libxkbcommon-devel libxcb-devel libxkbcommon-x11-devel \
+  vulkan-loader
+```
+
+Arch Linux:
+
+```sh
+sudo pacman -Syu --needed gcc pkgconf fontconfig \
+  wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
+```
+
+Windows 10/11 x64: toolchain MSVC ("Desarrollo para el escritorio con C++" de Visual Studio o Build Tools) con el SDK de Windows, y una GPU con Direct3D 11.

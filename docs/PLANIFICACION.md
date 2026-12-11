@@ -328,13 +328,13 @@ pub enum DeleteMode { ToTrash, Permanent, ViaTool }   // ViaTool = docker prune,
 Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings` limpio, tests en verde y criterios de aceptación cumplidos.
 
 ### Fase 0 — Esqueleto (1–2 días)
-- [ ] Workspace con todos los crates vacíos y la regla de dependencias.
-- [ ] Instalar dependencias del sistema (§3.7) y añadir GPUI con `cargo add` (§3.2); fijar versiones y documentar en `docs/NOTAS_GPUI.md`.
-- [ ] Compilar y ejecutar el "Hello World" oficial de §3.2 en Linux y Windows.
-- [ ] Decidir y documentar la vía de componentes (`gpui-kit` o `gpui-component` por separado) y verificar con `cargo tree -d` que no hay `gpui` duplicado.
-- [ ] Ventana GPUI con barra lateral de navegación y vistas vacías (ver `DISENO.md` §3).
-- [ ] Tema claro/oscuro funcionando.
-- [ ] CI (GitHub Actions): build + clippy + test en `ubuntu-latest` y `windows-latest`.
+- [x] Workspace con todos los crates vacíos y la regla de dependencias.
+- [x] Instalar dependencias del sistema (§3.7) y añadir GPUI con `cargo add` (§3.2); fijar versiones y documentar en `docs/NOTAS_GPUI.md`.
+- [ ] Compilar y ejecutar el "Hello World" oficial de §3.2 en Linux y Windows. _(Linux verificado; falta ejecutarlo en Windows)_
+- [x] Decidir y documentar la vía de componentes (`gpui-kit` o `gpui-component` por separado) y verificar con `cargo tree -d` que no hay `gpui` duplicado.
+- [x] Ventana GPUI con barra lateral de navegación y vistas vacías (ver `DISENO.md` §3).
+- [x] Tema claro/oscuro funcionando.
+- [x] CI (GitHub Actions): build + clippy + test en `ubuntu-latest` y `windows-latest`.
 
 **Aceptación:** la app abre en ambos sistemas, se navega entre vistas vacías y cambia el tema.
 

@@ -1,0 +1,52 @@
+# AGENTS.md
+
+<!-- Generado desde CLAUDE.md con scripts/sync-agents.sh. No editar: edita CLAUDE.md y vuelve a ejecutar el script. -->
+
+This file provides guidance to AI coding agents (Claude Code, Antigravity CLI) when working with code in this repository.
+
+MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker y Node. Estado: Fase 0 (esqueleto). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos) y `docs/NOTAS_GPUI.md`.
+
+## Comandos
+
+```sh
+cargo run -p midiskscope                      # la aplicación
+cargo run -p midiskscope --example hola_mundo # solo comprueba el entorno gráfico
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo test -p midiskscope <nombre_del_test>   # un solo test
+cargo tree -d --depth 0 --prefix none | grep '^gpui'   # debe salir vacío (gpui duplicado)
+```
+
+CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con `-D warnings`, tests (todo con `--locked`) y la comprobación de gpui duplicado. En Linux hacen falta las dependencias de sistema de GPUI (lista en `README.md`).
+
+## Arquitectura
+
+Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI** (hoy stubs vacíos); `crates/app` (paquete `midiskscope`) es el único binario y el único que depende de GPUI. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
+
+Dentro de `crates/app/src`:
+- `main.rs`: `init(cx)` registra, en este orden, gpui-kit, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
+- `shell.rs`: `Shell` es la vista raíz (barra lateral, contenido, barra de estado) y toma el foco al crearse para que lleguen los atajos con contexto.
+- `views/`: enum `View` con `title_key` e icono; las vistas aún no implementadas usan `pending.rs`.
+- `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`) sobre gpui-component.
+- `theme.rs` + `themes/midiskscope.json`: los colores viven en el JSON (temas Noche/Lavanda); los tokens sin equivalente directo, en `DesignTokens`. El tema sigue al sistema y aún no se persiste (Fase 6).
+- `i18n.rs` + `locales/{es,en}.ftl`: Fluent. Todo texto visible va por `i18n::t(clave)`; nunca texto fijo en las vistas. Hay tests que exigen las mismas claves en ambos idiomas y un título por vista.
+- `assets.rs`: solo se embeben los iconos por defecto; los demás se declaran con `icon_assets!`.
+
+## GPUI: reglas que no son obvias
+
+Detalle en `docs/NOTAS_GPUI.md`.
+- Usa solo `gpui-kit` (fijado con `=0.13.0`); no añadas `gpui`, `gpui_platform` ni `gpui-component` por separado. Todo se importa desde `gpui_kit::*` y los componentes desde `gpui_kit::component`.
+- Las acciones se declaran con `gpui_kit::actions!`, no con la macro de GPUI.
+- `open_window` devuelve un `Task`; el error llega al esperarlo.
+- No fijes `font.size` en el tema (escala todos los `rem`); el tamaño base de 13 px se aplica en `Shell`.
+- Los tests de UI requieren la feature `test-support` de gpui-kit (ya en dev-dependencies).
+
+## Convenciones
+
+- Lints de workspace: `clippy::all` en warn y CI los trata como error.
+- Los archivos de código no deben superar 500 líneas: si uno se acerca al límite, divídelo en módulos.
+- Sincronización con Antigravity CLI: `CLAUDE.md` y `.claude/agents/*.md` son las fuentes. `AGENTS.md` y `.agents/agents/` son generados; no los edites, ejecuta `scripts/sync-agents.sh` tras cambiar las fuentes (CI lo comprueba con `--check`).
+- Flujo obligatorio de tests: cada vez que se cree una funcionalidad nueva o se modifique una existente, al terminar el código ejecuta primero el subagente `test-writer` y después el subagente `test-validator` (`.claude/agents/`). No des la tarea por terminada hasta que `test-validator` apruebe; si rechaza, corrige y repite el ciclo.
+- Las vistas vacías no muestran botones sin función; no añadas acciones que no hacen nada.
+- Commits con Conventional Commits + icono (ej. `feat: ✨ added env example`), como en el historial.
