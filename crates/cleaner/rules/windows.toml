@@ -1,0 +1,77 @@
+# Reglas de limpieza para Windows. El formato está explicado en linux.toml.
+
+[[rule]]
+id = "user-temp"
+risk = "low"
+selected = true
+
+[[rule.target]]
+path = "{temp}"
+min-age-hours = 24
+
+[[rule]]
+id = "trash"
+kind = "trash"
+risk = "medium"
+selected = true
+
+[[rule]]
+id = "chrome-cache"
+risk = "medium"
+app = { name = "Chrome", processes = ["chrome.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Google/Chrome/User Data/*/Cache"
+
+[[rule.target]]
+path = "{local_app_data}/Google/Chrome/User Data/*/Code Cache"
+
+[[rule]]
+id = "edge-cache"
+risk = "medium"
+app = { name = "Edge", processes = ["msedge.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Microsoft/Edge/User Data/*/Cache"
+
+[[rule.target]]
+path = "{local_app_data}/Microsoft/Edge/User Data/*/Code Cache"
+
+[[rule]]
+id = "firefox-cache"
+risk = "medium"
+app = { name = "Firefox", processes = ["firefox.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Mozilla/Firefox/Profiles/*/cache2"
+
+[[rule]]
+id = "crash-dumps"
+risk = "medium"
+
+[[rule.target]]
+path = "{local_app_data}/CrashDumps"
+
+[[rule]]
+id = "windows-temp"
+risk = "low"
+admin = "windows-temp"
+
+[[rule.target]]
+path = "{windows}/Temp"
+
+[[rule]]
+id = "windows-update"
+risk = "medium"
+admin = "windows-update"
+
+[[rule.target]]
+path = "{windows}/SoftwareDistribution/Download"
+
+[[rule]]
+id = "system-dumps"
+risk = "high"
+admin = "windows-dumps"
+
+[[rule.target]]
+path = "{windows}/Minidump"
