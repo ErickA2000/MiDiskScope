@@ -21,16 +21,21 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      # Dependencias de sistema de GPUI (ajustar a la lista oficial en la Fase 0).
+      # Lista oficial de GPUI para Debian/Ubuntu (ver README.md).
       - name: Dependencias de sistema (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
-            libxcb1-dev libxcb-xkb-dev libvulkan-dev libfontconfig-dev libssl-dev \
-            pkg-config clang
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev \
+            libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo build --workspace --all-targets --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
       - name: Comprobar que no hay gpui duplicado
-        run: cargo tree -d
+        shell: bash
+        run: |
+          if cargo tree -d --locked --depth 0 --prefix none | grep -E '^gpui'; then
+            echo "::error::Hay más de una versión de gpui en el árbol"
+            exit 1
+          fi
