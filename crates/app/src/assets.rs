@@ -9,15 +9,30 @@ pub const LOGO: &str = "midiskscope/logo.svg";
 gpui_kit::assets::icon_assets!(
     AppIcons,
     [
+        ArrowUp,
         Box,
         Check,
+        ChevronDown,
+        ChevronRight,
+        CircleX,
+        Copy,
+        ExternalLink,
+        FolderOpen,
+        FolderSearch,
         FolderTree,
+        HardDrive,
         Hexagon,
         LayoutDashboard,
         LayoutGrid,
+        Lock,
         PanelLeft,
+        RefreshCw,
+        ScanLine,
+        Search,
         SlidersVertical,
         Sparkles,
+        Trash,
+        Usb,
     ]
 );
 

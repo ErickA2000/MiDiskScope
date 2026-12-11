@@ -13,10 +13,23 @@ actions!(
         GoToNode,
         GoToSettings,
         ToggleSidebar,
+        Rescan,
+        CancelTask,
+        Find,
+        SelectPrevious,
+        SelectNext,
+        Collapse,
+        Expand,
+        Enter,
+        GoUp,
+        CopyPath,
+        MoveToTrash,
     ]
 );
 
 pub const CONTEXT: &str = "MiDiskScope";
+/// Vista Explorar, dentro de [`CONTEXT`].
+pub const EXPLORE_CONTEXT: &str = "Explore";
 
 pub fn init(cx: &mut App) {
     let context = Some(CONTEXT);
@@ -29,5 +42,21 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("ctrl-6", GoToNode, context),
         KeyBinding::new("ctrl-,", GoToSettings, context),
         KeyBinding::new("ctrl-b", ToggleSidebar, context),
+        KeyBinding::new("ctrl-r", Rescan, context),
+        KeyBinding::new("f5", Rescan, context),
+        KeyBinding::new("escape", CancelTask, context),
+        KeyBinding::new("ctrl-f", Find, context),
+    ]);
+
+    let explore = Some(EXPLORE_CONTEXT);
+    cx.bind_keys([
+        KeyBinding::new("up", SelectPrevious, explore),
+        KeyBinding::new("down", SelectNext, explore),
+        KeyBinding::new("left", Collapse, explore),
+        KeyBinding::new("right", Expand, explore),
+        KeyBinding::new("enter", Enter, explore),
+        KeyBinding::new("backspace", GoUp, explore),
+        KeyBinding::new("ctrl-c", CopyPath, explore),
+        KeyBinding::new("delete", MoveToTrash, explore),
     ]);
 }

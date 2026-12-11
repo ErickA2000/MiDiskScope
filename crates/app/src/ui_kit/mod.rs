@@ -1,37 +1,64 @@
 //! Componentes propios reutilizables (DISENO.md §5).
 
+mod bars;
+mod card;
 mod empty_state;
 mod nav_item;
 mod segmented;
 
+pub use bars::{swatch, usage_color, StackedBar, UsageBar};
+pub use card::{card, card_header, section_title};
 pub use empty_state::EmptyState;
 pub use nav_item::NavItem;
 pub use segmented::Segmented;
 
 use gpui_kit::component::ActiveTheme as _;
-use gpui_kit::{div, px, App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, AnyElement, App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled,
+};
 
 /// Contenido de una vista bajo su encabezado. Lo que se añada va al área de contenido.
 pub fn view_layout(title: SharedString, cx: &App) -> ViewLayout {
+    let theme = cx.theme();
     ViewLayout {
         header: div()
             .flex()
             .flex_none()
             .items_center()
+            .gap(px(8.))
             .h(px(64.))
             .px(px(24.))
             .border_b_1()
-            .border_color(cx.theme().border)
-            .text_size(px(20.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(title),
+            .border_color(theme.border),
+        title,
+        subtitle: None,
+        muted: theme.muted_foreground,
+        actions: Vec::new(),
         content: div().flex().flex_col().flex_1().min_h_0(),
     }
 }
 
 pub struct ViewLayout {
     header: Div,
+    title: SharedString,
+    subtitle: Option<SharedString>,
+    muted: gpui_kit::Hsla,
+    actions: Vec<AnyElement>,
     content: Div,
+}
+
+impl ViewLayout {
+    pub fn subtitle(mut self, subtitle: Option<SharedString>) -> Self {
+        self.subtitle = subtitle;
+        self
+    }
+
+    /// Elemento a la derecha del encabezado.
+    pub fn action(mut self, action: impl IntoElement) -> Self {
+        self.actions.push(action.into_any_element());
+        self
+    }
 }
 
 impl Styled for ViewLayout {
@@ -41,7 +68,7 @@ impl Styled for ViewLayout {
 }
 
 impl ParentElement for ViewLayout {
-    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
         self.content.extend(elements);
     }
 }
@@ -50,11 +77,30 @@ impl IntoElement for ViewLayout {
     type Element = Div;
 
     fn into_element(self) -> Div {
+        let heading = div()
+            .flex_1()
+            .min_w_0()
+            .child(
+                div()
+                    .text_size(px(20.))
+                    .line_height(px(26.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(self.title),
+            )
+            .when_some(self.subtitle, |this, subtitle| {
+                this.child(
+                    div()
+                        .truncate()
+                        .text_size(px(12.))
+                        .text_color(self.muted)
+                        .child(subtitle),
+                )
+            });
         div()
             .flex()
             .flex_col()
             .size_full()
-            .child(self.header)
+            .child(self.header.child(heading).children(self.actions))
             .child(self.content)
     }
 }

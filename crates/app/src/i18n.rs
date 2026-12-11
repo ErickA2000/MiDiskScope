@@ -1,11 +1,18 @@
 //! Textos de la interfaz desde `locales/*.ftl` (DISENO.md §9).
 
-use fluent_bundle::{FluentBundle, FluentResource};
+use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 use gpui_kit::{App, Global, SharedString};
 use unic_langid::{langid, LanguageIdentifier};
 
 const ES: &str = include_str!("../locales/es.ftl");
 const EN: &str = include_str!("../locales/en.ftl");
+
+/// Marca del idioma para los formatos de números y fechas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Language {
+    Spanish,
+    English,
+}
 
 struct Texts(FluentBundle<FluentResource>);
 
@@ -22,10 +29,14 @@ impl Texts {
     }
 
     fn get(&self, key: &str) -> Option<String> {
+        self.format(key, None)
+    }
+
+    fn format(&self, key: &str, args: Option<&FluentArgs>) -> Option<String> {
         let pattern = self.0.get_message(key)?.value()?;
         Some(
             self.0
-                .format_pattern(pattern, None, &mut Vec::new())
+                .format_pattern(pattern, args, &mut Vec::new())
                 .into_owned(),
         )
     }
@@ -47,6 +58,38 @@ pub fn t(key: &str, cx: &App) -> SharedString {
         .get(key)
         .unwrap_or_else(|| key.to_owned())
         .into()
+}
+
+/// Texto de `key` con sus variables. Los números que decidan un plural van como número;
+/// los que se muestran, ya formateados.
+pub fn tr<const N: usize>(
+    key: &str,
+    args: [(&'static str, FluentValue<'static>); N],
+    cx: &App,
+) -> SharedString {
+    let args = FluentArgs::from_iter(args);
+    cx.global::<Texts>()
+        .format(key, Some(&args))
+        .unwrap_or_else(|| key.to_owned())
+        .into()
+}
+
+pub fn language(cx: &App) -> Language {
+    let locales = &cx.global::<Texts>().0.locales;
+    if locales.iter().any(|l| l.language.as_str() == "en") {
+        Language::English
+    } else {
+        Language::Spanish
+    }
+}
+
+/// Fuerza el idioma en los tests, que no deben depender del sistema.
+#[cfg(test)]
+pub fn set_language(language: Language, cx: &mut App) {
+    cx.set_global(match language {
+        Language::English => Texts::new(langid!("en"), EN),
+        Language::Spanish => Texts::new(langid!("es"), ES),
+    });
 }
 
 #[cfg(test)]
