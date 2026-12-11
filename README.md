@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker y Node.
 
-Estado: Fase 0 (esqueleto): ventana, navegación y tema. Las vistas aún están vacías.
+Estado: Fase 1 (escáner y visualización). Funcionan Resumen y Explorar; las demás vistas aún están vacías.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)

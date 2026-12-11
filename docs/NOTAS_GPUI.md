@@ -29,3 +29,7 @@ gpui-kit activa `wayland` y `font-kit` siempre; `x11` viene en sus features por 
 - Los colores propios se cargan como `ThemeConfig` (JSON) en `Theme::light_theme` y `dark_theme`. Los tokens sin equivalente directo están en `theme::DesignTokens`.
 - No fijar `font.size` en el tema para cambiar el texto base: escala los `rem` de todos los componentes. El tamaño de 13 px se aplica en `Shell`.
 - Los atajos con contexto solo llegan si el foco está dentro de ese contexto: `Shell` toma el foco al crearse.
+- Intro en un `Dialog` lanza `Confirm` y lo cierra: para que no confirme, `on_ok(|..| false)`.
+- `open_dialog` y `push_notification` hacen panic sin `Root`: en los tests hay que crear la ventana con él.
+- Las variantes `danger` y `custom` de `Button` no pintan el fondo sólido; para que lo sea hay que añadir `.bg(color)`.
+- `role()` exige un elemento con `id`. No existe `flex_grow_2/3`: para columnas proporcionales, `grid` con `col_span`.

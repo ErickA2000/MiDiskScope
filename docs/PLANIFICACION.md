@@ -339,11 +339,11 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 **Aceptación:** la app abre en ambos sistemas, se navega entre vistas vacías y cambia el tema.
 
 ### Fase 1 — Escáner y visualización (1–2 semanas)
-- [ ] `scanner` con jwalk, árbol en arena, hard links, cancelación y progreso.
-- [ ] Tests con árboles temporales (`tempfile`), incluidos symlinks, hard links y sin permisos.
-- [ ] Vista "Explorar": selector de unidad/carpeta, progreso, árbol + treemap + panel de detalle.
-- [ ] Vista "Resumen": uso por unidad, por categoría y top 20 de archivos.
-- [ ] Acciones: abrir en el gestor de archivos, copiar ruta, mover a papelera (con confirmación).
+- [x] `scanner` con jwalk, árbol en arena, hard links, cancelación y progreso.
+- [x] Tests con árboles temporales (`tempfile`), incluidos symlinks, hard links y sin permisos.
+- [x] Vista "Explorar": selector de unidad/carpeta, progreso, árbol + treemap + panel de detalle.
+- [x] Vista "Resumen": uso por unidad, por categoría y top 20 de archivos.
+- [x] Acciones: abrir en el gestor de archivos, copiar ruta, mover a papelera (con confirmación).
 
 **Aceptación:** escanea un home de 500.000 archivos sin congelar la UI; los tamaños coinciden con `du -s` (Linux) o con las propiedades de carpeta (Windows) con un margen menor al 1 %.
 
