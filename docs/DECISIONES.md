@@ -27,3 +27,12 @@ Registro de decisiones no cubiertas por `PLANIFICACION.md` ni `DISENO.md`.
 | 2026-12-10 | `.raw` no cuenta como imagen. | Suele ser un disco virtual (Docker Desktop). |
 | 2026-12-10 | El registro se escribe en `midiskscope.log`, en la carpeta de datos del usuario. | Deja constancia de cada borrado. |
 | 2026-12-10 | El benchmark con criterion se pospone. | `crates/scanner/examples/escanear.rs` basta para medir por ahora. |
+| 2026-12-11 | La limpieza también usa la papelera por defecto; vaciar la papelera y las reglas de administrador solo se ejecutan si se marca "Borrar permanentemente". | PLANIFICACION §7.2 no admite excepciones, y esas reglas no pueden pasar por la papelera. |
+| 2026-12-11 | Un elemento se borra entero o nada: si algo dentro es reciente, está abierto o es un socket, se salta. | Borrar solo los archivos viejos de una carpeta en uso puede romper el programa que la usa. |
+| 2026-12-11 | En Linux "en uso" se detecta leyendo `/proc`; en Windows, por el error al borrar. | En Linux borrar un archivo abierto no falla. |
+| 2026-12-11 | La antigüedad cuenta también la fecha en que apareció el archivo (ctime o creación). | Al extraer o copiar se conservan fechas antiguas. |
+| 2026-12-11 | No se usa `$XDG_CACHE_HOME` ni un `%TEMP%` que no se llame Temp o Tmp. | Un valor equivocado convertiría en "caché" cualquier carpeta. |
+| 2026-12-11 | `/var/tmp`, `/var/crash`, `/var/lib/systemd/coredump` y, en Windows, `Temp`, `SoftwareDistribution\Download` y `Minidump` dejan de proteger su contenido, no la propia carpeta. | Son las únicas carpetas del sistema que limpian las reglas. |
+| 2026-12-11 | `midiskscope-helper` solo recibe nombres de operaciones y responde con un código de salida (un bit por fallo); lo liberado se mide después. | Con UAC no se puede leer su salida, y así nunca recibe rutas. |
+| 2026-12-11 | Regla extra "Caché de aplicaciones" (`~/.cache` sin cambios en 30 días), de riesgo medio y sin marcar. | La pide PLANIFICACION §4.3 pero no está en el diseño. |
+| 2026-12-11 | Las reglas sin carpetas en el equipo no se muestran, y las cachés de miniaturas de Windows no tienen regla. | Las primeras no aplican; las segundas las bloquea el Explorador. |
