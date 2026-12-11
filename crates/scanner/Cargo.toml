@@ -9,5 +9,17 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+flume = { version = "0.12.0", default-features = false }
+jwalk = { version = "0.9.0", default-features = false }
 midiskscope-core = { workspace = true }
+sysinfo = { version = "0.40.5", default-features = false, features = ["disk"] }
+tracing = "0.1.44"
+
+[dev-dependencies]
+flume = { version = "0.12.0", default-features = false }
+tempfile = "3.27.0"
+
+[target."cfg(windows)".dependencies]
+filesize = "0.2.0"
+winapi-util = "0.1.11"
 
