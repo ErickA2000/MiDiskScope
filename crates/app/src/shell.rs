@@ -1,25 +1,34 @@
 //! Ventana principal: barra de título, barra lateral, vista activa y barra de estado (DISENO.md §3).
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::{ActiveTheme as _, Icon, TitleBar};
+use gpui_kit::component::notification::Notification;
+use gpui_kit::component::{ActiveTheme as _, TitleBar, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, img, px, AnyView, Context, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement, Render, StatefulInteractiveElement as _, Styled, Subscription, Window,
+    div, img, px, AnyView, AppContext as _, Context, Entity, FocusHandle, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement, Render, StatefulInteractiveElement as _,
+    Styled, Subscription, Window,
 };
+use midiskscope_cleaner::{CleanReport, DeleteMode, FailureReason};
 
 use crate::actions::*;
-use crate::i18n::t;
-use crate::theme::{DesignTokens as _, ThemePreference};
+use crate::format;
+use crate::i18n::{t, tr};
+use crate::state::{AppState, StateEvent};
+use crate::status_bar::StatusBar;
+use crate::theme::ThemePreference;
 use crate::ui_kit::NavItem;
-use crate::views::View;
+use crate::views::{ExploreView, PendingView, SettingsView, SummaryView, View};
 
 pub struct Shell {
     focus_handle: FocusHandle,
     active: View,
     collapsed: bool,
+    state: Entity<AppState>,
+    explore: Entity<ExploreView>,
     views: [(View, AnyView); View::ALL.len()],
-    _appearance: Subscription,
+    status_bar: Entity<StatusBar>,
+    _subscriptions: [Subscription; 2],
 }
 
 impl Shell {
@@ -33,18 +42,104 @@ impl Shell {
         let focus_handle = cx.focus_handle();
         focus_handle.focus(window, cx);
 
+        let state = cx.new(AppState::new);
+        let events = cx.subscribe_in(&state, window, |this, _, event, window, cx| {
+            this.handle_event(event, window, cx);
+        });
+        let explore = cx.new(|cx| ExploreView::new(state.clone(), window, cx));
+        let views = View::ALL.map(|view| {
+            let entity: AnyView = match view {
+                View::Summary => cx.new(|cx| SummaryView::new(state.clone(), cx)).into(),
+                View::Explore => explore.clone().into(),
+                View::Settings => cx.new(|_| SettingsView).into(),
+                view => cx.new(|_| PendingView::new(view)).into(),
+            };
+            (view, entity)
+        });
+
         Self {
             focus_handle,
             active: View::Summary,
             collapsed: false,
-            views: View::ALL.map(|view| (view, view.build(cx))),
-            _appearance: appearance,
+            explore,
+            views,
+            status_bar: cx.new(|cx| StatusBar::new(state.clone(), cx)),
+            state,
+            _subscriptions: [appearance, events],
         }
     }
 
-    fn go_to(&mut self, view: View, cx: &mut Context<Self>) {
+    fn go_to(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         self.active = view;
+        if view == View::Explore {
+            self.explore
+                .update(cx, |explore, cx| explore.focus(window, cx));
+        } else {
+            self.focus_handle.focus(window, cx);
+        }
         cx.notify();
+    }
+
+    fn find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(self.active, View::Summary | View::Explore) {
+            self.go_to(View::Explore, window, cx);
+            self.explore
+                .update(cx, |explore, cx| explore.focus_search(window, cx));
+        }
+    }
+
+    fn rescan(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.active, View::Summary | View::Explore) {
+            self.state.update(cx, |state, cx| state.rescan(cx));
+        }
+    }
+
+    fn handle_event(&mut self, event: &StateEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            StateEvent::Navigate(view) => self.go_to(*view, window, cx),
+            StateEvent::ScanFailed(path, message) => {
+                let title = tr(
+                    "scan-failed",
+                    [("path", path.display().to_string().into())],
+                    cx,
+                );
+                let note = Notification::error(message.clone()).title(title);
+                window.push_notification(note, cx);
+            }
+            StateEvent::Deleted(report, mode) => self.notify_deleted(report, *mode, window, cx),
+        }
+    }
+
+    fn notify_deleted(
+        &self,
+        report: &CleanReport,
+        mode: DeleteMode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !report.done.is_empty() {
+            let key = match mode {
+                DeleteMode::ToTrash => "delete-done-trash",
+                DeleteMode::Permanent => "delete-done",
+            };
+            let size = format::size(report.done_size(), cx);
+            let text = tr(key, [("size", size.into())], cx);
+            window.push_notification(Notification::success(text), cx);
+        }
+        for failure in &report.failed {
+            let error = match &failure.reason {
+                FailureReason::Protected => t("delete-failed-protected", cx).to_string(),
+                FailureReason::Cancelled => t("delete-failed-cancelled", cx).to_string(),
+                FailureReason::Error(message) => message.clone(),
+            };
+            let path = format::path(&failure.item.path, &self.state.read(cx).home);
+            let text = tr(
+                "delete-failed",
+                [("path", path.into()), ("error", error.into())],
+                cx,
+            );
+            window.push_notification(Notification::error(text), cx);
+        }
     }
 
     fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
@@ -61,7 +156,7 @@ impl Shell {
         )
         .active(view == self.active)
         .collapsed(self.collapsed)
-        .on_click(cx.listener(move |this, _, _, cx| this.go_to(view, cx)))
+        .on_click(cx.listener(move |this, _, window, cx| this.go_to(view, window, cx)))
     }
 
     fn render_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -128,43 +223,6 @@ impl Shell {
                 .child("MiDiskScope"),
         )
     }
-
-    fn render_status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(12.))
-            .h(px(28.))
-            .px(px(12.))
-            .border_t_1()
-            .border_color(theme.status_bar_border)
-            .bg(theme.status_bar)
-            .text_size(px(12.))
-            .text_color(theme.text_secondary())
-            .child(
-                Icon::new(IconName::Check)
-                    .size(px(14.))
-                    .text_color(theme.muted_foreground),
-            )
-            .child(t("status-idle", cx))
-            .child(div().flex_1())
-            .child(
-                div().flex().gap(px(4.)).child(t("status-freed", cx)).child(
-                    div()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.success)
-                        .child("0 B"),
-                ),
-            )
-            .child(div().text_color(theme.muted_foreground).child("·"))
-            .child(
-                div()
-                    .text_color(theme.muted_foreground)
-                    .child(concat!("v", env!("CARGO_PKG_VERSION"))),
-            )
-    }
 }
 
 impl Render for Shell {
@@ -179,14 +237,35 @@ impl Render for Shell {
             .id("shell")
             .key_context(CONTEXT)
             .track_focus(&self.focus_handle)
-            .on_action(cx.listener(|this, _: &GoToSummary, _, cx| this.go_to(View::Summary, cx)))
-            .on_action(cx.listener(|this, _: &GoToExplore, _, cx| this.go_to(View::Explore, cx)))
-            .on_action(cx.listener(|this, _: &GoToClean, _, cx| this.go_to(View::Clean, cx)))
-            .on_action(cx.listener(|this, _: &GoToApps, _, cx| this.go_to(View::Apps, cx)))
-            .on_action(cx.listener(|this, _: &GoToDocker, _, cx| this.go_to(View::Docker, cx)))
-            .on_action(cx.listener(|this, _: &GoToNode, _, cx| this.go_to(View::Node, cx)))
-            .on_action(cx.listener(|this, _: &GoToSettings, _, cx| this.go_to(View::Settings, cx)))
+            .on_action(cx.listener(|this, _: &GoToSummary, window, cx| {
+                this.go_to(View::Summary, window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &GoToExplore, window, cx| {
+                this.go_to(View::Explore, window, cx)
+            }))
+            .on_action(
+                cx.listener(|this, _: &GoToClean, window, cx| this.go_to(View::Clean, window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &GoToApps, window, cx| this.go_to(View::Apps, window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &GoToDocker, window, cx| {
+                    this.go_to(View::Docker, window, cx)
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &GoToNode, window, cx| this.go_to(View::Node, window, cx)),
+            )
+            .on_action(cx.listener(|this, _: &GoToSettings, window, cx| {
+                this.go_to(View::Settings, window, cx)
+            }))
             .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
+            .on_action(cx.listener(|this, _: &Rescan, _, cx| this.rescan(cx)))
+            .on_action(cx.listener(|this, _: &Find, window, cx| this.find(window, cx)))
+            .on_action(cx.listener(|this, _: &CancelTask, _, cx| {
+                this.state.update(cx, |state, _| state.cancel_task());
+            }))
             .flex()
             .flex_col()
             .size_full()
@@ -202,7 +281,7 @@ impl Render for Shell {
                     .child(self.render_sidebar(cx))
                     .child(div().flex_1().min_w_0().h_full().children(view)),
             )
-            .child(self.render_status_bar(cx))
+            .child(self.status_bar.clone())
     }
 }
 
@@ -260,3 +339,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod scan_tests;

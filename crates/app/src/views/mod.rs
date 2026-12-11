@@ -1,11 +1,25 @@
+mod confirm_delete;
+mod explore;
+mod issues_dialog;
 mod pending;
+mod scan_controls;
 mod settings;
+mod summary;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::{AnyView, App, AppContext as _};
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::{AnyView, App, SharedString, Window};
 
-use pending::PendingView;
-use settings::SettingsView;
+pub use explore::ExploreView;
+pub use issues_dialog::show_issues;
+pub use pending::PendingView;
+pub use settings::SettingsView;
+pub use summary::SummaryView;
+
+/// Constructor de tooltip de texto para `.tooltip(…)`.
+fn tooltip(text: SharedString) -> impl Fn(&mut Window, &mut App) -> AnyView {
+    move |window, cx| Tooltip::new(text.clone()).build(window, cx)
+}
 
 /// Vistas de la barra lateral, en orden.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,13 +77,6 @@ impl View {
             Self::Docker => "Ctrl+5",
             Self::Node => "Ctrl+6",
             Self::Settings => "Ctrl+,",
-        }
-    }
-
-    pub fn build(self, cx: &mut App) -> AnyView {
-        match self {
-            Self::Settings => cx.new(|_| SettingsView).into(),
-            view => cx.new(|_| PendingView::new(view)).into(),
         }
     }
 }

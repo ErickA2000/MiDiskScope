@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker y Node. Estado: Fase 0 (esqueleto). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos) y `docs/NOTAS_GPUI.md`.
+MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker y Node. Estado: Fase 1 (escáner y visualización). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos) y `docs/NOTAS_GPUI.md`.
 
 ## Comandos
 
@@ -20,16 +20,20 @@ CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con
 
 ## Arquitectura
 
-Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI** (hoy stubs vacíos); `crates/app` (paquete `midiskscope`) es el único binario y el único que depende de GPUI. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
+Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI** (`apps`, `docker` y `node`, aún stubs vacíos); `crates/app` (paquete `midiskscope`) es el único binario y el único que depende de GPUI. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
 
 Dentro de `crates/app/src`:
 - `main.rs`: `init(cx)` registra, en este orden, gpui-kit, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
 - `shell.rs`: `Shell` es la vista raíz (barra lateral, contenido, barra de estado) y toma el foco al crearse para que lleguen los atajos con contexto.
+- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados. El trabajo pesado va en `background_spawn`.
 - `views/`: enum `View` con `title_key` e icono; las vistas aún no implementadas usan `pending.rs`.
-- `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`) sobre gpui-component.
+- `widgets/treemap.rs`: cálculo del treemap, puro y sin GPUI.
+- `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`, tarjetas y barras) sobre gpui-component.
 - `theme.rs` + `themes/midiskscope.json`: los colores viven en el JSON (temas Noche/Lavanda); los tokens sin equivalente directo, en `DesignTokens`. El tema sigue al sistema y aún no se persiste (Fase 6).
 - `i18n.rs` + `locales/{es,en}.ftl`: Fluent. Todo texto visible va por `i18n::t(clave)`; nunca texto fijo en las vistas. Hay tests que exigen las mismas claves en ambos idiomas y un título por vista.
 - `assets.rs`: solo se embeben los iconos por defecto; los demás se declaran con `icon_assets!`.
+
+Todo borrado pasa por `midiskscope-cleaner` (`preview` y `execute`), que comprueba `ProtectedPaths`; nunca borres archivos desde otro sitio.
 
 ## GPUI: reglas que no son obvias
 

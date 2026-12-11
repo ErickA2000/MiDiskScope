@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use gpui_kit::component::{Theme, ThemeMode, ThemeSet};
-use gpui_kit::{App, Global, Hsla, Window};
+use gpui_kit::{rgb, App, Global, Hsla, Window};
+use midiskscope_core::Category;
 
 const THEMES: &str = include_str!("../themes/midiskscope.json");
 
@@ -60,6 +61,12 @@ pub trait DesignTokens {
     fn surface(&self) -> Hsla;
     /// `bg.surfaceHover`
     fn surface_hover(&self) -> Hsla;
+    /// `status.error` como texto o icono.
+    fn error_text(&self) -> Hsla;
+    /// `track`: fondo de barras.
+    fn track(&self) -> Hsla;
+    /// `cat.*` (DISENO.md §2.1).
+    fn category(&self, category: Category) -> Hsla;
 }
 
 impl DesignTokens for Theme {
@@ -82,6 +89,54 @@ impl DesignTokens for Theme {
     fn surface_hover(&self) -> Hsla {
         self.secondary_hover
     }
+
+    fn error_text(&self) -> Hsla {
+        if self.mode.is_dark() {
+            rgb(0xFF6B8B).into()
+        } else {
+            self.danger
+        }
+    }
+
+    fn track(&self) -> Hsla {
+        self.skeleton
+    }
+
+    fn category(&self, category: Category) -> Hsla {
+        let (dark, light) = match category {
+            Category::Video => (0xE5484D, 0xCE2C31),
+            Category::Image => (0xF76B15, 0xCC4E00),
+            Category::Audio => (0xFFC53D, 0xAB6400),
+            Category::Document => (0x46A758, 0x2A7E3B),
+            Category::Code => (0x12A594, 0x067A6F),
+            Category::Archive => (0x0090FF, 0x0D74CE),
+            Category::Binary => (0x8E4EC6, 0x8145B5),
+            Category::Cache => (0xD6409F, 0xC2298A),
+            Category::System => (0x8B8D98, 0x60646C),
+            Category::Other => (0x5B5B66, 0xB4B0C0),
+        };
+        rgb(if self.mode.is_dark() { dark } else { light }).into()
+    }
+}
+
+/// Texto legible (negro o blanco) sobre `background`.
+pub fn text_on(background: Hsla) -> Hsla {
+    let color = background.to_rgb();
+    let linear = |c: f32| {
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let luminance = 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b);
+    // Punto en el que blanco y negro contrastan igual.
+    rgb(if luminance > 0.179 {
+        0x000000
+    } else {
+        0xFFFFFF
+    })
+    .into()
 }
 
 pub fn init(cx: &mut App) {

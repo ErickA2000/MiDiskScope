@@ -2,11 +2,16 @@
 
 mod actions;
 mod assets;
+mod format;
 mod i18n;
+mod logging;
 mod shell;
+mod state;
+mod status_bar;
 mod theme;
 mod ui_kit;
 mod views;
+mod widgets;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
@@ -17,6 +22,7 @@ use gpui_kit::{
 use crate::shell::Shell;
 
 fn main() {
+    logging::init();
     application()
         .with_assets(assets::Assets)
         .with_quit_mode(QuitMode::LastWindowClosed)

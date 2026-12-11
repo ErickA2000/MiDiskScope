@@ -14,3 +14,16 @@ Registro de decisiones no cubiertas por `PLANIFICACION.md` ni `DISENO.md`.
 | 2026-12-10 | La insignia "No disponible" de Docker y Node se pospone a las fases 3 y 4. | Requiere la detección de esas herramientas. |
 | 2026-12-10 | Textos con Fluent desde la Fase 0 (`crates/app/locales/`); idioma según el sistema. | DISENO §9 prohíbe texto fijo en las vistas; migrarlo después cuesta más. |
 | 2026-12-10 | Fuente de interfaz del sistema, sin empaquetar Inter ni JetBrains Mono. | DISENO §8 permite ambas; es lo más simple. |
+| 2026-12-10 | El tamaño principal es el lógico; "En disco" es el asignado e incluye los bloques de las carpetas. | Es el que coincide con `du -s`; con archivos dispersos (discos virtuales) ambos difieren mucho. |
+| 2026-12-10 | El árbol guarda los nombres en un único bloque de bytes, no uno por nodo. | Con millones de archivos, menos memoria y sin fragmentación al reescanear. Requiere un `unsafe` acotado en `tree.rs`. |
+| 2026-12-10 | Mover a la papelera no suma en "Liberado en esta sesión"; solo lo hace el borrado permanente. | El espacio no se libera hasta vaciar la papelera. |
+| 2026-12-10 | No se puede borrar mientras se escanea, ni escanear mientras se borra. | Evita que el árbol cambie por dos motivos a la vez. |
+| 2026-12-10 | Los puntos de montaje y las carpetas personales enteras son rutas protegidas. | Un borrado accidental ahí afectaría a otra unidad o a todo un usuario. |
+| 2026-12-10 | En el diálogo de borrado, Intro no confirma y el foco empieza en Cancelar. | Una pulsación repetida no debe borrar nada. |
+| 2026-12-10 | En el treemap, un clic selecciona y doble clic entra. | El panel de detalle necesita poder seleccionar sin navegar. |
+| 2026-12-10 | La búsqueda solo está en Explorar; Ctrl+F desde otra vista lleva allí. | Es donde está el árbol. |
+| 2026-12-10 | "Recuperable" en Resumen muestra "—" y enlaza a sus vistas, sin botón "Ir a limpiar". | Sus datos llegan en las fases 2 a 4. |
+| 2026-12-10 | No hay pantalla de Bienvenida: la sustituye el estado vacío de Resumen. | Ofrece las mismas acciones. |
+| 2026-12-10 | `.raw` no cuenta como imagen. | Suele ser un disco virtual (Docker Desktop). |
+| 2026-12-10 | El registro se escribe en `midiskscope.log`, en la carpeta de datos del usuario. | Deja constancia de cada borrado. |
+| 2026-12-10 | El benchmark con criterion se pospone. | `crates/scanner/examples/escanear.rs` basta para medir por ahora. |
