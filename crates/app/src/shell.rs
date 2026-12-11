@@ -18,7 +18,7 @@ use crate::state::{AppState, StateEvent};
 use crate::status_bar::StatusBar;
 use crate::theme::ThemePreference;
 use crate::ui_kit::NavItem;
-use crate::views::{ExploreView, PendingView, SettingsView, SummaryView, View};
+use crate::views::{CleanView, ExploreView, PendingView, SettingsView, SummaryView, View};
 
 pub struct Shell {
     focus_handle: FocusHandle,
@@ -51,6 +51,7 @@ impl Shell {
             let entity: AnyView = match view {
                 View::Summary => cx.new(|cx| SummaryView::new(state.clone(), cx)).into(),
                 View::Explore => explore.clone().into(),
+                View::Clean => cx.new(|cx| CleanView::new(state.clone(), cx)).into(),
                 View::Settings => cx.new(|_| SettingsView).into(),
                 view => cx.new(|_| PendingView::new(view)).into(),
             };
@@ -77,6 +78,13 @@ impl Shell {
         } else {
             self.focus_handle.focus(window, cx);
         }
+        if view == View::Clean {
+            self.state.update(cx, |state, cx| {
+                if state.clean.analysis.is_none() {
+                    state.analyze(cx);
+                }
+            });
+        }
         cx.notify();
     }
 
@@ -89,8 +97,12 @@ impl Shell {
     }
 
     fn rescan(&mut self, cx: &mut Context<Self>) {
-        if matches!(self.active, View::Summary | View::Explore) {
-            self.state.update(cx, |state, cx| state.rescan(cx));
+        match self.active {
+            View::Summary | View::Explore => {
+                self.state.update(cx, |state, cx| state.rescan(cx));
+            }
+            View::Clean => self.state.update(cx, |state, cx| state.analyze(cx)),
+            _ => {}
         }
     }
 
@@ -107,7 +119,37 @@ impl Shell {
                 window.push_notification(note, cx);
             }
             StateEvent::Deleted(report, mode) => self.notify_deleted(report, *mode, window, cx),
+            StateEvent::Cleaned => self.notify_cleaned(window, cx),
         }
+    }
+
+    /// En Limpieza ya se ve el resultado: solo avisa desde otra vista.
+    fn notify_cleaned(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let state = self.state.read(cx);
+        let Some(result) = state.clean.result.as_ref() else {
+            return;
+        };
+        if self.active == View::Clean {
+            return;
+        }
+        let key = match result.mode {
+            DeleteMode::ToTrash => "delete-done-trash",
+            DeleteMode::Permanent => "delete-done",
+        };
+        let size = format::size(result.outcome.size, cx);
+        let mut text = tr(key, [("size", size.into())], cx).to_string();
+        let left = result.outcome.count(false) + result.outcome.count(true);
+        let note = if left > 0 {
+            text = format!("{text} {}", tr("clean-left", [("n", left.into())], cx));
+            Notification::warning(text)
+        } else {
+            Notification::success(text)
+        };
+        let shell = cx.weak_entity();
+        let note = note.on_click(move |_, window, cx| {
+            let _ = shell.update(cx, |shell, cx| shell.go_to(View::Clean, window, cx));
+        });
+        window.push_notification(note, cx);
     }
 
     fn notify_deleted(
@@ -342,3 +384,6 @@ mod tests {
 
 #[cfg(test)]
 mod scan_tests;
+
+#[cfg(test)]
+mod clean_tests;

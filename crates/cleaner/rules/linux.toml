@@ -1,0 +1,174 @@
+# Reglas de limpieza para Linux. El nombre y la descripción de cada regla están en
+# crates/app/locales/*.ftl (rule-<id> y rule-<id>-desc).
+#
+# Regla:   id, risk (low | medium | high), selected (marcada por defecto; nunca con riesgo alto),
+#          kind (files | trash), admin (operación del auxiliar elevado), app (debe estar cerrada).
+# Destino: path (con {home}, {cache}… y * como una carpeta cualquiera),
+#          select: entries = cada hijo directo, entero; files = cada archivo, por separado,
+#          min-age-hours, exclude (nombres de hijos), extensions (solo con files).
+
+[[rule]]
+id = "user-temp"
+risk = "low"
+selected = true
+
+[[rule.target]]
+path = "/tmp"
+min-age-hours = 24
+
+[[rule.target]]
+path = "/var/tmp"
+min-age-hours = 24
+
+[[rule.target]]
+path = "{cache}/vscode-cpptools/ipch"
+min-age-hours = 24
+
+[[rule]]
+id = "thumbnails"
+risk = "low"
+selected = true
+
+[[rule.target]]
+path = "{cache}/thumbnails"
+
+[[rule]]
+id = "trash"
+kind = "trash"
+risk = "medium"
+selected = true
+
+[[rule.target]]
+path = "{data}/Trash/files"
+
+[[rule]]
+id = "old-logs"
+risk = "low"
+selected = true
+
+[[rule.target]]
+path = "{home}/.local/state"
+select = "files"
+extensions = ["log"]
+min-age-hours = 720
+
+[[rule]]
+id = "app-cache"
+risk = "medium"
+
+[[rule.target]]
+path = "{cache}"
+min-age-hours = 720
+# Tienen regla propia.
+exclude = ["thumbnails", "vscode-cpptools", "google-chrome", "chromium", "BraveSoftware", "microsoft-edge", "mozilla"]
+
+[[rule]]
+id = "chrome-cache"
+risk = "medium"
+app = { name = "Chrome", processes = ["chrome"] }
+
+[[rule.target]]
+path = "{cache}/google-chrome/*/Cache"
+
+[[rule.target]]
+path = "{cache}/google-chrome/*/Code Cache"
+
+[[rule]]
+id = "chromium-cache"
+risk = "medium"
+app = { name = "Chromium", processes = ["chromium", "chromium-browse", "chrome"] }
+
+[[rule.target]]
+path = "{cache}/chromium/*/Cache"
+
+[[rule.target]]
+path = "{cache}/chromium/*/Code Cache"
+
+[[rule]]
+id = "brave-cache"
+risk = "medium"
+app = { name = "Brave", processes = ["brave", "brave-browser"] }
+
+[[rule.target]]
+path = "{cache}/BraveSoftware/Brave-Browser/*/Cache"
+
+[[rule.target]]
+path = "{cache}/BraveSoftware/Brave-Browser/*/Code Cache"
+
+[[rule]]
+id = "edge-cache"
+risk = "medium"
+app = { name = "Edge", processes = ["msedge", "microsoft-edge"] }
+
+[[rule.target]]
+path = "{cache}/microsoft-edge/*/Cache"
+
+[[rule.target]]
+path = "{cache}/microsoft-edge/*/Code Cache"
+
+[[rule]]
+id = "firefox-cache"
+risk = "medium"
+app = { name = "Firefox", processes = ["firefox", "firefox-bin", "firefox-esr"] }
+
+[[rule.target]]
+path = "{cache}/mozilla/firefox/*/cache2"
+
+[[rule]]
+id = "apt-cache"
+risk = "low"
+admin = "apt-cache"
+
+[[rule.target]]
+path = "/var/cache/apt/archives"
+select = "files"
+extensions = ["deb"]
+
+[[rule]]
+id = "dnf-cache"
+risk = "low"
+admin = "dnf-cache"
+
+[[rule.target]]
+path = "/var/cache/dnf"
+select = "files"
+extensions = ["rpm"]
+
+[[rule.target]]
+path = "/var/cache/libdnf5"
+select = "files"
+extensions = ["rpm"]
+
+[[rule]]
+id = "pacman-cache"
+risk = "medium"
+admin = "pacman-cache"
+
+[[rule.target]]
+path = "/var/cache/pacman/pkg"
+select = "files"
+
+[[rule]]
+id = "journal"
+risk = "medium"
+admin = "journal"
+
+# Aproximado: journalctl decide qué archivos completos puede descartar.
+[[rule.target]]
+path = "/var/log/journal"
+select = "files"
+extensions = ["journal"]
+min-age-hours = 168
+
+[[rule]]
+id = "core-dumps"
+risk = "high"
+admin = "core-dumps"
+
+[[rule.target]]
+path = "/var/lib/systemd/coredump"
+select = "files"
+
+[[rule.target]]
+path = "/var/crash"
+select = "files"

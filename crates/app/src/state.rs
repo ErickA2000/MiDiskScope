@@ -15,6 +15,10 @@ use midiskscope_scanner::{
 
 use crate::views::View;
 
+mod clean;
+
+pub use clean::CleanState;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ScanStatus {
     Running,
@@ -114,6 +118,8 @@ pub enum StateEvent {
     Navigate(View),
     ScanFailed(PathBuf, String),
     Deleted(CleanReport, DeleteMode),
+    /// Terminó una limpieza; el resultado está en [`CleanState::result`].
+    Cleaned,
 }
 
 pub struct AppState {
@@ -122,6 +128,7 @@ pub struct AppState {
     pub drives: Option<Vec<Drive>>,
     pub scan: Option<Scan>,
     pub deleting: Option<Deleting>,
+    pub clean: CleanState,
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
@@ -139,6 +146,7 @@ impl AppState {
             drives: None,
             scan: None,
             deleting: None,
+            clean: CleanState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),
             revision: 0,
@@ -176,7 +184,7 @@ impl AppState {
 
     pub fn start_scan(&mut self, root: PathBuf, cx: &mut Context<Self>) {
         // Durante un borrado el árbol actual se va a modificar al terminar.
-        if self.deleting.is_some() {
+        if self.deleting.is_some() || self.clean.running.is_some() {
             return;
         }
         self.discard_scan(cx);
@@ -230,12 +238,16 @@ impl AppState {
         }
     }
 
-    /// Cancela el borrado o el escaneo en curso.
+    /// Cancela la tarea en curso, primero las que borran.
     pub fn cancel_task(&mut self) {
         if let Some(deleting) = &self.deleting {
             deleting.cancel.cancel();
-        } else if let Some(scan) = &self.scan {
+        } else if let Some(running) = &self.clean.running {
+            running.cancel();
+        } else if let Some(scan) = self.scan.as_ref().filter(|scan| scan.is_running()) {
             scan.cancel.cancel();
+        } else if let Some(analysis) = &self.clean.analyzing {
+            analysis.cancel();
         }
     }
 
@@ -297,13 +309,17 @@ impl AppState {
         });
     }
 
+    pub fn protected(&self) -> &ProtectedPaths {
+        &self.protected
+    }
+
     pub fn is_protected(&self, path: &Path) -> bool {
         self.protected.is_protected(path)
     }
 
     /// Se puede borrar si el árbol no está cambiando por otro motivo.
     pub fn can_delete(&self) -> bool {
-        self.deleting.is_none() && !self.is_scanning()
+        self.deleting.is_none() && self.clean.running.is_none() && !self.is_scanning()
     }
 
     /// Plan de borrado de un nodo. `None` si ahora no se puede borrar.
@@ -335,26 +351,15 @@ impl AppState {
             // Los puntos de montaje pueden haber cambiado desde que se abrió la aplicación.
             let protected = ProtectedPaths::for_this_system();
             let report = midiskscope_cleaner::execute(plan, mode, &protected, &cancel);
-            let insights = tree.map(|tree| {
-                let mut tree = tree.write();
-                for item in &report.done {
-                    if let Some(id) = tree.find(&item.path) {
-                        tree.remove(id);
-                    }
-                }
-                tree.refresh_dir_categories();
-                Insights::new(&tree, Local::now().timestamp())
-            });
+            let removed = report.done.iter().map(|item| &item.path);
+            let insights = tree.map(|tree| forget(&tree, removed));
             (report, insights)
         });
         cx.spawn(async move |this, cx| {
             let (report, insights) = work.await;
             let _ = this.update(cx, |this, cx| {
                 this.deleting = None;
-                if let (Some(scan), Some(insights)) = (&mut this.scan, insights) {
-                    scan.insights = insights;
-                    scan.drop_removed();
-                }
+                this.apply_removed(insights);
                 if mode == DeleteMode::Permanent {
                     this.freed += report.done_size();
                 }
@@ -365,6 +370,25 @@ impl AppState {
         })
         .detach();
     }
+
+    fn apply_removed(&mut self, insights: Option<Insights>) {
+        if let (Some(scan), Some(insights)) = (&mut self.scan, insights) {
+            scan.insights = insights;
+            scan.drop_removed();
+        }
+    }
+}
+
+/// Quita del árbol lo que ya se ha borrado del disco.
+fn forget<'a>(tree: &SharedTree, removed: impl Iterator<Item = &'a PathBuf>) -> Insights {
+    let mut tree = tree.write();
+    for path in removed {
+        if let Some(id) = tree.find(path) {
+            tree.remove(id);
+        }
+    }
+    tree.refresh_dir_categories();
+    Insights::new(&tree, Local::now().timestamp())
 }
 
 #[cfg(test)]

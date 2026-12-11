@@ -1,115 +1,16 @@
-//! Borrado seguro: vista previa, comprobación de rutas protegidas y ejecución (PLANIFICACION.md §7).
+//! Borrado seguro (PLANIFICACION.md §7) y limpieza de temporales por reglas (§4.3).
 
-use std::fs;
-use std::path::{Path, PathBuf};
+mod admin;
+mod analyze;
+mod clean;
+mod delete;
+mod in_use;
+mod rules;
 
-use midiskscope_core::{CancelToken, ProtectedPaths};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DeleteMode {
-    ToTrash,
-    /// No se puede deshacer.
-    Permanent,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CleanItem {
-    pub path: PathBuf,
-    pub size: u64,
-}
-
-/// Qué se borrará y qué queda fuera por estar protegido.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct CleanPlan {
-    pub items: Vec<CleanItem>,
-    pub excluded: Vec<CleanItem>,
-}
-
-impl CleanPlan {
-    pub fn total_size(&self) -> u64 {
-        self.items.iter().map(|item| item.size).sum()
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum FailureReason {
-    Protected,
-    Cancelled,
-    Error(String),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CleanFailure {
-    pub item: CleanItem,
-    pub reason: FailureReason,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct CleanReport {
-    pub done: Vec<CleanItem>,
-    pub failed: Vec<CleanFailure>,
-}
-
-impl CleanReport {
-    pub fn done_size(&self) -> u64 {
-        self.done.iter().map(|item| item.size).sum()
-    }
-}
-
-/// Separa lo que se puede borrar de lo protegido. No toca el disco.
-pub fn preview(items: Vec<CleanItem>, protected: &ProtectedPaths) -> CleanPlan {
-    let (excluded, items) = items
-        .into_iter()
-        .partition(|item| protected.is_protected(&item.path));
-    CleanPlan { items, excluded }
-}
-
-/// Ejecuta el plan y sigue con el resto si un elemento falla.
-///
-/// Vuelve a comprobar `protected` justo antes de cada borrado: el plan pudo quedar anticuado.
-pub fn execute(
-    plan: CleanPlan,
-    mode: DeleteMode,
-    protected: &ProtectedPaths,
-    cancel: &CancelToken,
-) -> CleanReport {
-    let mut report = CleanReport::default();
-    for item in plan.items {
-        let result = if cancel.is_cancelled() {
-            Err(FailureReason::Cancelled)
-        } else if protected.is_protected(&item.path) {
-            Err(FailureReason::Protected)
-        } else {
-            match mode {
-                DeleteMode::ToTrash => trash::delete(&item.path).map_err(|e| e.to_string()),
-                DeleteMode::Permanent => delete(&item.path).map_err(|e| e.to_string()),
-            }
-            .map_err(FailureReason::Error)
-        };
-        tracing::info!(
-            path = %item.path.display(),
-            size = item.size,
-            ?mode,
-            ?result,
-            "borrado"
-        );
-        match result {
-            Ok(()) => report.done.push(item),
-            Err(reason) => report.failed.push(CleanFailure { item, reason }),
-        }
-    }
-    report
-}
-
-/// Borra un archivo, una carpeta o un enlace, sin seguir nunca enlaces simbólicos.
-fn delete(path: &Path) -> std::io::Result<()> {
-    let file_type = fs::symlink_metadata(path)?.file_type();
-    if file_type.is_dir() {
-        fs::remove_dir_all(path)
-    } else if cfg!(windows) && file_type.is_symlink() {
-        // Un enlace a carpeta en Windows se borra como carpeta.
-        fs::remove_file(path).or_else(|_| fs::remove_dir(path))
-    } else {
-        fs::remove_file(path)
-    }
-}
+pub use admin::{elevate, run_tasks, AdminTask, Elevation};
+pub use analyze::{analyze, RuleAnalysis, RuleGroup, Unit};
+pub use clean::{clean, preview_rules, CleanOutcome, CleanProgress, Incident, Reason};
+pub use delete::{
+    execute, preview, CleanFailure, CleanItem, CleanPlan, CleanReport, DeleteMode, FailureReason,
+};
+pub use rules::{linux_rules, rules_for_this_system, windows_rules, Places, Risk, Rule};

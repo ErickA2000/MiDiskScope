@@ -348,10 +348,10 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 **Aceptación:** escanea un home de 500.000 archivos sin congelar la UI; los tamaños coinciden con `du -s` (Linux) o con las propiedades de carpeta (Windows) con un margen menor al 1 %.
 
 ### Fase 2 — Limpieza de temporales (1 semana)
-- [ ] `cleaner` con reglas TOML por plataforma.
-- [ ] Vista "Limpieza": categorías con casillas, tamaño estimado, vista previa y ejecución.
-- [ ] Elevación de permisos solo para reglas que la requieran (`pkexec` en Linux; relanzar con UAC en Windows, o un proceso auxiliar elevado).
-- [ ] Informe final: liberado, saltado y errores.
+- [x] `cleaner` con reglas TOML por plataforma.
+- [x] Vista "Limpieza": categorías con casillas, tamaño estimado, vista previa y ejecución.
+- [x] Elevación de permisos solo para reglas que la requieran (`pkexec` en Linux; relanzar con UAC en Windows, o un proceso auxiliar elevado).
+- [x] Informe final: liberado, saltado y errores.
 
 **Aceptación:** nunca toca una ruta de `ProtectedPaths` (test dedicado); los archivos en uso se saltan sin error fatal.
 

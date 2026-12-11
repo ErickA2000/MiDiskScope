@@ -1,5 +1,7 @@
 //! Diálogo de confirmación de borrado (DISENO.md §6.1).
 
+use std::path::Path;
+
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -7,8 +9,8 @@ use gpui_kit::component::{ActiveTheme as _, Icon, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, App, AppContext as _, Context, Entity, FocusHandle, FontWeight,
-    InteractiveElement as _, IntoElement, ParentElement, Render, StatefulInteractiveElement as _,
-    Styled, Window,
+    InteractiveElement as _, IntoElement, ParentElement, Render, SharedString,
+    StatefulInteractiveElement as _, Styled, Window,
 };
 use midiskscope_cleaner::{CleanItem, CleanPlan, DeleteMode};
 
@@ -16,7 +18,7 @@ use crate::format;
 use crate::i18n::{t, tr};
 use crate::state::AppState;
 
-const MAX_VISIBLE: usize = 200;
+pub(super) const MAX_VISIBLE: usize = 200;
 
 /// Pide confirmación. El foco empieza en «Cancelar» e Intro nunca confirma.
 pub fn confirm_delete(state: Entity<AppState>, plan: CleanPlan, window: &mut Window, cx: &mut App) {
@@ -27,6 +29,16 @@ pub fn confirm_delete(state: Entity<AppState>, plan: CleanPlan, window: &mut Win
         permanent: false,
         cancel_focus: cancel_focus.clone(),
     });
+    open_confirm(view, &cancel_focus, window, cx);
+}
+
+/// Abre un diálogo que solo se confirma con su botón: ni Intro ni pulsar fuera.
+pub(super) fn open_confirm<V: Render>(
+    view: Entity<V>,
+    cancel_focus: &FocusHandle,
+    window: &mut Window,
+    cx: &mut App,
+) {
     window.open_dialog(cx, move |dialog, _, _| {
         dialog
             .w(px(580.))
@@ -57,44 +69,6 @@ impl ConfirmDelete {
         self.state
             .update(cx, |state, cx| state.delete(plan, mode, cx));
     }
-
-    fn render_item(&self, item: &CleanItem, excluded: bool, cx: &App) -> impl IntoElement {
-        let theme = cx.theme();
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(12.))
-            .h(px(30.))
-            .px(px(12.))
-            .border_b_1()
-            .border_color(theme.border)
-            .text_size(px(12.))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .font_family(theme.mono_font_family.clone())
-                    .when(excluded, |this| {
-                        this.line_through().text_color(theme.muted_foreground)
-                    })
-                    .child(format::path(&item.path, &self.state.read(cx).home)),
-            )
-            .map(|this| {
-                if excluded {
-                    this.child(Icon::new(IconName::Lock).size(px(12.)))
-                        .text_color(theme.muted_foreground)
-                        .child(t("confirm-excluded", cx))
-                } else {
-                    this.child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(format::size(item.size, cx)),
-                    )
-                }
-            })
-    }
 }
 
 impl Render for ConfirmDelete {
@@ -115,23 +89,16 @@ impl Render for ConfirmDelete {
                 "confirm-do-trash",
             )
         };
+        let home = &self.state.read(cx).home;
         let items = self.plan.items.iter().map(|item| (item, false));
         let excluded = self.plan.excluded.iter().map(|item| (item, true));
         let rows: Vec<_> = items
             .chain(excluded)
             .take(MAX_VISIBLE)
-            .map(|(item, excluded)| self.render_item(item, excluded, cx).into_any_element())
+            .map(|(item, excluded)| confirm_item(item, excluded, home, cx).into_any_element())
             .collect();
         let hidden = (count + self.plan.excluded.len()).saturating_sub(MAX_VISIBLE);
         let theme = cx.theme();
-        // Las variantes `danger` y `custom` de gpui-component rebajan el fondo al 20 %; el
-        // diseño lo pide sólido, así que además se fija `bg`.
-        let danger = ButtonCustomVariant::new(cx)
-            .color(theme.danger)
-            .foreground(theme.danger_foreground)
-            .hover(theme.danger_hover)
-            .active(theme.danger_active);
-
         div()
             .flex()
             .flex_col()
@@ -216,17 +183,73 @@ impl Render for ConfirmDelete {
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     )
                     .when(count > 0, |this| {
-                        this.child(
-                            Button::new("confirm-delete")
-                                .custom(danger)
-                                .bg(theme.danger)
-                                .icon(IconName::Trash)
-                                .label(t(confirm, cx))
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.confirm(window, cx);
-                                })),
-                        )
+                        this.child(danger_button(t(confirm, cx), cx).on_click(cx.listener(
+                            |this, _, window, cx| {
+                                this.confirm(window, cx);
+                            },
+                        )))
                     }),
             )
     }
+}
+
+/// Fila de la lista: lo que se borrará o, tachado, lo que se excluye.
+pub(super) fn confirm_item(
+    item: &CleanItem,
+    excluded: bool,
+    home: &Path,
+    cx: &App,
+) -> impl IntoElement {
+    let theme = cx.theme();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(12.))
+        .h(px(30.))
+        .px(px(12.))
+        .border_b_1()
+        .border_color(theme.border)
+        .text_size(px(12.))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .font_family(theme.mono_font_family.clone())
+                .when(excluded, |this| {
+                    this.line_through().text_color(theme.muted_foreground)
+                })
+                .child(format::path(&item.path, home)),
+        )
+        .map(|this| {
+            if excluded {
+                this.child(Icon::new(IconName::Lock).size(px(12.)))
+                    .text_color(theme.muted_foreground)
+                    .child(t("confirm-excluded", cx))
+            } else {
+                this.child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(format::size(item.size, cx)),
+                )
+            }
+        })
+}
+
+/// Botón rojo que confirma el borrado.
+pub(super) fn danger_button(label: SharedString, cx: &App) -> Button {
+    let theme = cx.theme();
+    // Las variantes `danger` y `custom` de gpui-component rebajan el fondo al 20 %; el
+    // diseño lo pide sólido, así que además se fija `bg`.
+    let danger = ButtonCustomVariant::new(cx)
+        .color(theme.danger)
+        .foreground(theme.danger_foreground)
+        .hover(theme.danger_hover)
+        .active(theme.danger_active);
+    Button::new("confirm-delete")
+        .custom(danger)
+        .bg(theme.danger)
+        .icon(IconName::Trash)
+        .label(label)
 }

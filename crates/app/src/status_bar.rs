@@ -49,7 +49,13 @@ impl StatusBar {
         }
     }
 
-    fn render_task(&self, label: SharedString, cx: &Context<Self>) -> Vec<AnyElement> {
+    /// Tarea en curso, con su progreso de 0 a 100 si se conoce.
+    fn render_task(
+        &self,
+        label: SharedString,
+        progress: Option<f32>,
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
         vec![
             Spinner::new().xsmall().into_any_element(),
             div()
@@ -61,7 +67,10 @@ impl StatusBar {
             div()
                 .flex_none()
                 .w(px(140.))
-                .child(Progress::new("task-progress").loading(true).xsmall())
+                .child(match progress {
+                    Some(value) => Progress::new("task-progress").value(value).xsmall(),
+                    None => Progress::new("task-progress").loading(true).xsmall(),
+                })
                 .into_any_element(),
         ]
     }
@@ -99,7 +108,30 @@ impl StatusBar {
                 DeleteMode::Permanent => "delete-running",
             };
             let label = tr(key, [("n", deleting.count.into())], cx);
-            return self.render_task(label, cx);
+            return self.render_task(label, None, cx);
+        }
+        if let Some(running) = &state.clean.running {
+            let progress = running.progress;
+            let fraction = format::fraction(progress.done as u64, progress.total as u64);
+            let counters = tr(
+                "clean-progress",
+                [
+                    ("done", format::number(progress.done as u64, cx).into()),
+                    ("total", format::number(progress.total as u64, cx).into()),
+                    ("size", format::size(progress.size, cx).into()),
+                ],
+                cx,
+            );
+            let label = t("clean-running", cx);
+            let mut elements = self.render_task(label, Some(fraction * 100.), cx);
+            elements.push(div().flex_none().child(counters).into_any_element());
+            elements.push(self.render_cancel(cx));
+            return elements;
+        }
+        if state.clean.analyzing.is_some() && !state.is_scanning() {
+            let mut elements = self.render_task(t("clean-analyzing", cx), None, cx);
+            elements.push(self.render_cancel(cx));
+            return elements;
         }
         let Some(scan) = &state.scan else {
             return self.render_idle(cx);
@@ -124,7 +156,7 @@ impl StatusBar {
             cx,
         );
         let label = tr("scan-running", [("path", path.into())], cx);
-        let mut elements = self.render_task(label, cx);
+        let mut elements = self.render_task(label, None, cx);
         elements.push(
             div()
                 .flex_none()

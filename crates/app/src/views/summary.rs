@@ -2,6 +2,7 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -261,6 +262,9 @@ impl SummaryView {
     }
 
     fn render_reclaimable(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let clean = &self.state.read(cx).clean;
+        let system_size = clean.total_size().map(|size| format::size(size, cx));
+        let is_calculating = clean.analyzing.is_some();
         let rows = [
             ("summary-reclaim-system", View::Clean),
             ("summary-reclaim-docker", View::Docker),
@@ -287,25 +291,32 @@ impl SummaryView {
                 .focus_visible(|style| style.border_color(ring))
                 .on_click(cx.listener(move |this, _, _, cx| this.navigate(view, cx)))
                 .child(div().flex_1().truncate().child(t(key, cx)))
-                .child(div().text_color(cx.theme().muted_foreground).child("—"))
+                .map(|this| match &system_size {
+                    _ if view == View::Clean && is_calculating => {
+                        this.child(Spinner::new().xsmall())
+                    }
+                    Some(size) if view == View::Clean => {
+                        this.child(div().font_weight(FontWeight::SEMIBOLD).child(size.clone()))
+                    }
+                    _ => this.child(div().text_color(cx.theme().muted_foreground).child("—")),
+                })
                 .child(
                     Icon::new(IconName::ChevronRight)
                         .size(px(14.))
                         .text_color(cx.theme().muted_foreground),
                 )
         });
-        let hint = div()
-            .text_size(px(12.))
-            .text_color(cx.theme().muted_foreground)
-            .child(t("summary-reclaim-hint", cx));
+        let hint = (system_size.is_none() && !is_calculating).then(|| {
+            div()
+                .text_size(px(12.))
+                .text_color(cx.theme().muted_foreground)
+                .child(t("summary-reclaim-hint", cx))
+                .into_any_element()
+        });
         card(cx)
             .col_span(2)
             .min_w_0()
-            .child(card_header(
-                t("summary-reclaimable", cx),
-                Some(hint.into_any_element()),
-                cx,
-            ))
+            .child(card_header(t("summary-reclaimable", cx), hint, cx))
             .child(div().px(px(8.)).py(px(6.)).children(rows))
     }
 

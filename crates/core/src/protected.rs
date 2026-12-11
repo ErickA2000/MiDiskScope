@@ -12,7 +12,7 @@ pub struct ProtectedPaths {
     exact: Vec<PathBuf>,
     /// Carpetas cuyos hijos directos se protegen: los homes de los usuarios.
     parents: Vec<PathBuf>,
-    /// Excepciones dentro de `trees`: los medios extraíbles se montan en `/run/media`.
+    /// Carpetas dentro de `trees` cuyo contenido no se protege: medios extraíbles y temporales.
     allowed: Vec<PathBuf>,
 }
 
@@ -35,7 +35,12 @@ impl ProtectedPaths {
             ]),
             exact: paths(&["/", "/home", "/media", "/mnt", "/srv", "/tmp", "/run/media"]),
             parents: paths(&["/home"]),
-            allowed: paths(&["/run/media"]),
+            allowed: paths(&[
+                "/run/media",
+                "/var/crash",
+                "/var/lib/systemd/coredump",
+                "/var/tmp",
+            ]),
         }
     }
 
@@ -44,11 +49,19 @@ impl ProtectedPaths {
         let var = |name: &str, default: &str| {
             std::env::var_os(name).map_or_else(|| PathBuf::from(default), PathBuf::from)
         };
-        let drive = var("SystemDrive", "C:").join("\\");
+        let mut drive = var("SystemDrive", "C:").into_os_string();
+        drive.push("\\");
+        let drive = PathBuf::from(drive);
         let users = drive.join("Users");
+        let windows = var("SystemRoot", r"C:\Windows");
         Self {
+            allowed: vec![
+                windows.join("Temp"),
+                windows.join("SoftwareDistribution").join("Download"),
+                windows.join("Minidump"),
+            ],
             trees: vec![
-                var("SystemRoot", r"C:\Windows"),
+                windows,
                 var("ProgramFiles", r"C:\Program Files"),
                 var("ProgramFiles(x86)", r"C:\Program Files (x86)"),
                 var("ProgramW6432", r"C:\Program Files"),
@@ -65,7 +78,6 @@ impl ProtectedPaths {
             ],
             exact: vec![users.clone()],
             parents: vec![users],
-            allowed: Vec::new(),
         }
     }
 
@@ -141,7 +153,7 @@ fn mount_points() -> Vec<PathBuf> {
 }
 
 /// Puntos de montaje de `/proc/self/mounts`, que escapa espacios y similares en octal.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", all(test, not(windows))))]
 fn parse_mounts(mounts: &str) -> Vec<PathBuf> {
     mounts
         .lines()
@@ -234,5 +246,60 @@ mod tests {
             parse_mounts("/dev/sda1 / ext4 rw 0 0\n/dev/sdb1 /media/ana/Mi\\040Disco vfat rw 0 0"),
             [PathBuf::from("/"), PathBuf::from("/media/ana/Mi Disco")]
         );
+    }
+
+    #[test]
+    fn temporary_and_crash_folders_are_cleanable_but_not_themselves() {
+        for path in [
+            "/var/tmp/algo",
+            "/var/tmp/a/b/c.txt",
+            "/var/crash/core.1",
+            "/var/lib/systemd/coredump/core.1.zst",
+        ] {
+            assert!(!protected().is_protected(Path::new(path)), "{path}");
+        }
+        for path in [
+            "/var/tmp",
+            "/var/crash",
+            "/var/lib/systemd/coredump",
+            "/var/lib/systemd",
+            "/var/lib",
+            "/var",
+        ] {
+            assert!(protected().is_protected(Path::new(path)), "{path}");
+        }
+    }
+
+    #[test]
+    fn the_rest_of_var_stays_protected_next_to_the_exceptions() {
+        for path in [
+            "/var/tmpfoo",
+            "/var/tmpfoo/x",
+            "/var/crashes/x",
+            "/var/log/syslog",
+            "/var/lib/dpkg/status",
+            "/var/lib/systemd/coredumps/x",
+            "/var/lib/systemd/timers/x",
+            "/var/cache/apt/archives/a.deb",
+        ] {
+            assert!(protected().is_protected(Path::new(path)), "{path}");
+        }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn cleanable_windows_folders_protect_themselves_but_not_their_contents() {
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        let paths = ProtectedPaths::platform();
+        for dir in ["Temp", r"SoftwareDistribution\Download", "Minidump"] {
+            let dir = windows.join(dir);
+            assert!(paths.is_protected(&dir), "{}", dir.display());
+            assert!(!paths.is_protected(&dir.join("x")), "{}", dir.display());
+        }
+        assert!(paths.is_protected(&windows.join("System32").join("x")));
     }
 }
