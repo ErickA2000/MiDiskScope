@@ -22,6 +22,7 @@ gpui_kit::assets::icon_assets!(
         FolderTree,
         HardDrive,
         Hexagon,
+        Info,
         LayoutDashboard,
         LayoutGrid,
         Lock,
@@ -29,9 +30,11 @@ gpui_kit::assets::icon_assets!(
         RefreshCw,
         ScanLine,
         Search,
+        Shield,
         SlidersVertical,
         Sparkles,
         Trash,
+        TriangleAlert,
         Usb,
     ]
 );

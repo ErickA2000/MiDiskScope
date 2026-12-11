@@ -6,7 +6,6 @@ view-docker = Docker
 view-node = Node
 view-settings = Ajustes
 
-view-clean-empty = Aquí podrás revisar y limpiar temporales y cachés. Nada se borra sin tu confirmación.
 view-apps-empty = Aquí verás cuánto ocupa cada aplicación instalada.
 view-docker-empty = Aquí verás el espacio de imágenes, contenedores, volúmenes y caché de build.
 view-node-empty = Aquí verás las carpetas node_modules y las cachés de npm y pnpm.
@@ -165,3 +164,102 @@ delete-done = Se liberaron { $size }.
 delete-failed = No se pudo borrar { $path }: { $error }
 delete-failed-protected = es una ruta protegida del sistema
 delete-failed-cancelled = se canceló
+
+action-analyze = Analizar
+action-clean = Limpiar seleccionado
+
+clean-summary = { $n ->
+    [one] Analizado el { $date } · 1 regla · { $size } detectados
+   *[other] Analizado el { $date } · { $n } reglas · { $size } detectados
+}
+clean-selected = Total seleccionado
+clean-analyzing = Buscando temporales y cachés
+clean-running = Limpiando
+clean-progress = { $done } de { $total } · { $size }
+clean-empty-title = Nada que mostrar
+clean-empty = Pulsa Analizar para buscar temporales y cachés. Nada se borra sin tu confirmación.
+clean-select-all = Seleccionar todas las reglas salvo las de riesgo alto
+clean-rule = Regla
+clean-risk = Riesgo
+clean-needs = Requisitos
+clean-expand = Mostrar carpetas
+clean-collapse = Ocultar carpetas
+clean-admin = Admin
+clean-admin-hint = Requiere permisos de administrador
+clean-close-app = Cierra { $app } para limpiar
+clean-note = Las reglas con Admin piden permisos una sola vez para todo el lote. Las de riesgo alto nunca vienen marcadas.
+clean-count = { $n } de { $total } seleccionadas
+clean-left = { $n ->
+    [one] 1 elemento no se pudo limpiar.
+   *[other] { $n } elementos no se pudieron limpiar.
+}
+clean-done = Limpieza terminada
+clean-freed = Liberado
+clean-trashed = Movido a la papelera
+clean-skipped = Saltados
+clean-errors = Errores
+clean-badge-skipped = Saltado
+clean-badge-error = Error
+clean-reason-in-use = { $n ->
+    [one] En uso
+   *[other] { $n } elementos en uso
+}
+clean-reason-denied = Permiso denegado
+clean-reason-denied-files = { $n ->
+    [one] Permiso denegado
+   *[other] { $n } elementos sin permiso
+}
+clean-reason-cancelled = Cancelado
+clean-reason-no-helper = Falta midiskscope-helper junto a la aplicación
+clean-reason-failed = El sistema no pudo completar la limpieza
+
+risk-low = Bajo
+risk-medium = Medio
+risk-high = Alto
+
+rule-user-temp = Temporales del usuario
+rule-user-temp-desc = Archivos temporales de aplicaciones con más de 24 horas
+rule-thumbnails = Caché de miniaturas
+rule-thumbnails-desc = Vistas previas de imágenes y vídeos; se regeneran solas
+rule-trash = Papelera
+rule-trash-desc = Vaciar la papelera de tu usuario; no se puede deshacer
+rule-old-logs = Registros antiguos de aplicaciones
+rule-old-logs-desc = Logs de más de 30 días en ~/.local/state
+rule-app-cache = Caché de aplicaciones
+rule-app-cache-desc = Carpetas de caché sin cambios en los últimos 30 días
+rule-chrome-cache = Caché de Chrome
+rule-chrome-cache-desc = Imágenes y scripts guardados por el navegador
+rule-chromium-cache = Caché de Chromium
+rule-chromium-cache-desc = Imágenes y scripts guardados por el navegador
+rule-brave-cache = Caché de Brave
+rule-brave-cache-desc = Imágenes y scripts guardados por el navegador
+rule-edge-cache = Caché de Edge
+rule-edge-cache-desc = Imágenes y scripts guardados por el navegador
+rule-firefox-cache = Caché de Firefox
+rule-firefox-cache-desc = Imágenes y scripts guardados por el navegador
+rule-apt-cache = Caché de paquetes (apt)
+rule-apt-cache-desc = Instaladores ya descargados en /var/cache/apt/archives
+rule-dnf-cache = Caché de paquetes (dnf)
+rule-dnf-cache-desc = Paquetes ya descargados
+rule-pacman-cache = Caché de paquetes (pacman)
+rule-pacman-cache-desc = Paquetes que ya no están instalados; se conservan los actuales
+rule-journal = Registros del sistema (journal)
+rule-journal-desc = Conserva los últimos 7 días
+rule-core-dumps = Volcados de memoria (core dumps)
+rule-core-dumps-desc = Útiles para depurar cierres inesperados de programas
+rule-crash-dumps = Volcados de errores
+rule-crash-dumps-desc = Informes de programas que se cerraron de forma inesperada
+rule-windows-temp = Temporales de Windows
+rule-windows-temp-desc = Archivos temporales del sistema
+rule-windows-update = Descargas de Windows Update
+rule-windows-update-desc = Actualizaciones ya descargadas; se vuelven a descargar si hacen falta
+rule-system-dumps = Volcados de memoria de Windows
+rule-system-dumps-desc = Útiles para depurar pantallazos azules
+
+confirm-word = BORRAR
+confirm-type = Escribe { $word } para confirmar
+confirm-type-hint = El botón se activa cuando el texto coincide exactamente.
+confirm-postponed = { $n ->
+    [one] 1 regla solo admite el borrado permanente: no se ejecutará si no marcas la casilla.
+   *[other] { $n } reglas solo admiten el borrado permanente: no se ejecutarán si no marcas la casilla.
+}

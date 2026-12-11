@@ -6,7 +6,6 @@ view-docker = Docker
 view-node = Node
 view-settings = Settings
 
-view-clean-empty = This view will let you review and clean temporary files and caches. Nothing is deleted without your confirmation.
 view-apps-empty = This view will show how much space each installed application takes.
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
 view-node-empty = This view will show node_modules folders and the npm and pnpm caches.
@@ -165,3 +164,102 @@ delete-done = { $size } freed.
 delete-failed = Could not delete { $path }: { $error }
 delete-failed-protected = it is a protected system path
 delete-failed-cancelled = it was cancelled
+
+action-analyze = Analyze
+action-clean = Clean selected
+
+clean-summary = { $n ->
+    [one] Analyzed on { $date } · 1 rule · { $size } found
+   *[other] Analyzed on { $date } · { $n } rules · { $size } found
+}
+clean-selected = Total selected
+clean-analyzing = Looking for temporary files and caches
+clean-running = Cleaning
+clean-progress = { $done } of { $total } · { $size }
+clean-empty-title = Nothing to show
+clean-empty = Press Analyze to look for temporary files and caches. Nothing is deleted without your confirmation.
+clean-select-all = Select every rule except high-risk ones
+clean-rule = Rule
+clean-risk = Risk
+clean-needs = Requirements
+clean-expand = Show folders
+clean-collapse = Hide folders
+clean-admin = Admin
+clean-admin-hint = Requires administrator permission
+clean-close-app = Close { $app } to clean
+clean-note = Admin rules ask for permission once for the whole batch. High-risk rules are never preselected.
+clean-count = { $n } of { $total } selected
+clean-left = { $n ->
+    [one] 1 item could not be cleaned.
+   *[other] { $n } items could not be cleaned.
+}
+clean-done = Cleanup finished
+clean-freed = Freed
+clean-trashed = Moved to trash
+clean-skipped = Skipped
+clean-errors = Errors
+clean-badge-skipped = Skipped
+clean-badge-error = Error
+clean-reason-in-use = { $n ->
+    [one] In use
+   *[other] { $n } items in use
+}
+clean-reason-denied = Permission denied
+clean-reason-denied-files = { $n ->
+    [one] Permission denied
+   *[other] { $n } items without permission
+}
+clean-reason-cancelled = Cancelled
+clean-reason-no-helper = midiskscope-helper is missing next to the application
+clean-reason-failed = The system could not complete the cleanup
+
+risk-low = Low
+risk-medium = Medium
+risk-high = High
+
+rule-user-temp = User temporary files
+rule-user-temp-desc = Application temporary files older than 24 hours
+rule-thumbnails = Thumbnail cache
+rule-thumbnails-desc = Image and video previews; they are rebuilt automatically
+rule-trash = Trash
+rule-trash-desc = Empty your trash; this cannot be undone
+rule-old-logs = Old application logs
+rule-old-logs-desc = Logs older than 30 days in ~/.local/state
+rule-app-cache = Application cache
+rule-app-cache-desc = Cache folders unchanged for the last 30 days
+rule-chrome-cache = Chrome cache
+rule-chrome-cache-desc = Images and scripts stored by the browser
+rule-chromium-cache = Chromium cache
+rule-chromium-cache-desc = Images and scripts stored by the browser
+rule-brave-cache = Brave cache
+rule-brave-cache-desc = Images and scripts stored by the browser
+rule-edge-cache = Edge cache
+rule-edge-cache-desc = Images and scripts stored by the browser
+rule-firefox-cache = Firefox cache
+rule-firefox-cache-desc = Images and scripts stored by the browser
+rule-apt-cache = Package cache (apt)
+rule-apt-cache-desc = Installers already downloaded to /var/cache/apt/archives
+rule-dnf-cache = Package cache (dnf)
+rule-dnf-cache-desc = Packages already downloaded
+rule-pacman-cache = Package cache (pacman)
+rule-pacman-cache-desc = Packages no longer installed; current ones are kept
+rule-journal = System logs (journal)
+rule-journal-desc = Keeps the last 7 days
+rule-core-dumps = Core dumps
+rule-core-dumps-desc = Useful for debugging programs that crashed
+rule-crash-dumps = Crash dumps
+rule-crash-dumps-desc = Reports from programs that closed unexpectedly
+rule-windows-temp = Windows temporary files
+rule-windows-temp-desc = System temporary files
+rule-windows-update = Windows Update downloads
+rule-windows-update-desc = Updates already downloaded; downloaded again if needed
+rule-system-dumps = Windows memory dumps
+rule-system-dumps-desc = Useful for debugging blue screens
+
+confirm-word = DELETE
+confirm-type = Type { $word } to confirm
+confirm-type-hint = The button is enabled when the text matches exactly.
+confirm-postponed = { $n ->
+    [one] 1 rule can only delete permanently: it will not run unless you tick the box.
+   *[other] { $n } rules can only delete permanently: they will not run unless you tick the box.
+}

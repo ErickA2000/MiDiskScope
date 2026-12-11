@@ -1,3 +1,5 @@
+mod clean;
+mod confirm_clean;
 mod confirm_delete;
 mod explore;
 mod issues_dialog;
@@ -10,6 +12,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{AnyView, App, SharedString, Window};
 
+pub use clean::CleanView;
 pub use explore::ExploreView;
 pub use issues_dialog::show_issues;
 pub use pending::PendingView;

@@ -121,4 +121,22 @@ mod tests {
             assert!(es.get(view.title_key()).is_some());
         }
     }
+
+    #[test]
+    fn every_bundled_rule_has_a_name_and_description_in_both_languages() {
+        let es = Texts::new(langid!("es"), ES);
+        let en = Texts::new(langid!("en"), EN);
+        let rules = midiskscope_cleaner::linux_rules()
+            .into_iter()
+            .chain(midiskscope_cleaner::windows_rules());
+        for rule in rules {
+            for key in [
+                format!("rule-{}", rule.id),
+                format!("rule-{}-desc", rule.id),
+            ] {
+                assert!(es.get(&key).is_some(), "falta {key} en es.ftl");
+                assert!(en.get(&key).is_some(), "falta {key} en en.ftl");
+            }
+        }
+    }
 }
