@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker y Node.
 
-Estado: Fase 2 (limpieza de temporales). Funcionan Resumen, Explorar y Limpieza; las demás vistas aún están vacías.
+Estado: Fase 3 (Docker). Funcionan Resumen, Explorar, Limpieza y Docker; las demás vistas aún están vacías.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
@@ -20,6 +20,8 @@ cargo test --workspace
 ```
 
 Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren administrador usan además `midiskscope-helper`, que se busca junto al ejecutable: compílalo con `cargo build --workspace`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
+
+La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
 
 ## Dependencias de sistema
 

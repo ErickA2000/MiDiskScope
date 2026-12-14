@@ -356,9 +356,9 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 **Aceptación:** nunca toca una ruta de `ProtectedPaths` (test dedicado); los archivos en uso se saltan sin error fatal.
 
 ### Fase 3 — Docker (3–5 días)
-- [ ] `docker` con bollard y los cuatro estados de disponibilidad.
-- [ ] Vista "Docker": pestañas Imágenes / Contenedores / Volúmenes / Caché de build con tablas ordenables.
-- [ ] Acciones de borrado individual y prune, con confirmación y aviso reforzado para volúmenes.
+- [x] `docker` con bollard y los cuatro estados de disponibilidad.
+- [x] Vista "Docker": pestañas Imágenes / Contenedores / Volúmenes / Caché de build con tablas ordenables.
+- [x] Acciones de borrado individual y prune, con confirmación y aviso reforzado para volúmenes.
 
 **Aceptación:** con Docker apagado o sin instalar la vista muestra un estado claro, sin errores; los tamaños coinciden con `docker system df`.
 
