@@ -263,3 +263,80 @@ confirm-postponed = { $n ->
     [one] 1 regla solo admite el borrado permanente: no se ejecutará si no marcas la casilla.
    *[other] { $n } reglas solo admiten el borrado permanente: no se ejecutarán si no marcas la casilla.
 }
+
+# Docker
+nav-unavailable = No disponible
+action-reload = Recargar
+action-load = Leer Docker
+action-copy = Copiar
+docker-checking = Comprobando si Docker está disponible…
+docker-loading = Leyendo Docker…
+docker-summary = Leído { $date } · { $size } recuperables
+docker-empty-title = Docker está disponible
+docker-not-installed-title = Docker no está instalado
+docker-not-installed = Docker no está instalado en este equipo.
+docker-install = Cómo instalar Docker
+docker-stopped-title = Docker no está en ejecución
+docker-stopped = Docker está instalado pero no está en ejecución. Inícialo y pulsa Reintentar.
+docker-denied-title = Sin acceso a Docker
+docker-denied = Tu usuario no tiene acceso al socket de Docker.
+docker-denied-hint = Ejecuta este comando y vuelve a iniciar sesión para que se aplique.
+docker-error-title = No se pudo leer Docker
+docker-images = Imágenes
+docker-containers = Contenedores
+docker-volumes = Volúmenes
+docker-build-cache = Caché de build
+docker-images-none = No hay imágenes.
+docker-containers-none = No hay contenedores.
+docker-volumes-none = No hay volúmenes.
+docker-build-cache-none = La caché de build está vacía.
+docker-reclaimable = { $size } recuperables · { $n } en total
+docker-shared-hint = Las capas compartidas entre imágenes se cuentan una sola vez en el total, aunque cada imagen muestre su tamaño completo.
+docker-quick-clean = Limpieza rápida
+docker-quick-dangling = Imágenes huérfanas
+docker-quick-unused-images = Imágenes sin usar
+docker-quick-stopped = Contenedores detenidos
+docker-quick-build-cache = Caché de build
+docker-quick-volumes = Volúmenes sin usar
+docker-delete = Borrar seleccionados
+docker-delete-n = Borrar { $n } · { $size }
+docker-select-all = Seleccionar todo lo que se puede borrar
+docker-col-id = ID
+docker-col-created = Creado
+docker-col-status = Estado
+docker-col-image = Imagen
+docker-col-driver = Driver
+docker-col-description = Descripción
+docker-col-type = Tipo
+docker-col-last-used = Último uso
+docker-in-use = En uso
+docker-unused = Sin usar
+docker-dangling = Huérfana
+docker-shared = Compartida
+docker-unknown = Desconocido
+docker-state-running = En ejecución
+docker-state-paused = En pausa
+docker-state-created = Creado
+docker-state-exited = Detenido
+docker-state-dead = Muerto
+docker-used-by = Usada por el contenedor { $name }
+docker-running-hint = Está activo: detenlo antes de borrarlo.
+docker-volume-used-hint = Lo usa un contenedor, o Docker no sabe si está en uso.
+docker-item-container = Contenedor { $name }
+docker-item-volume = Volumen { $name }
+docker-item-build-cache = Caché de build sin usar
+docker-confirm-title = { $n ->
+    [one] ¿Borrar 1 elemento de Docker?
+   *[other] ¿Borrar { $n } elementos de Docker?
+}
+docker-confirm-text = Docker no tiene papelera: no se podrá recuperar.
+docker-confirm-volumes = Los volúmenes pueden guardar datos que no están en ningún otro sitio, como bases de datos.
+docker-confirm-total = Se liberará aproximadamente
+docker-confirm-do = Borrar
+docker-removing = Borrando en Docker…
+docker-done = Se liberaron { $size } en Docker.
+docker-cancelled = { $n ->
+    [one] Se canceló: 1 elemento no se borró.
+   *[other] Se canceló: { $n } elementos no se borraron.
+}
+docker-failed = No se pudo borrar { $item }: { $error }

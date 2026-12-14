@@ -263,3 +263,80 @@ confirm-postponed = { $n ->
     [one] 1 rule can only delete permanently: it will not run unless you tick the box.
    *[other] { $n } rules can only delete permanently: they will not run unless you tick the box.
 }
+
+# Docker
+nav-unavailable = Unavailable
+action-reload = Reload
+action-load = Read Docker
+action-copy = Copy
+docker-checking = Checking whether Docker is available…
+docker-loading = Reading Docker…
+docker-summary = Read { $date } · { $size } reclaimable
+docker-empty-title = Docker is available
+docker-not-installed-title = Docker is not installed
+docker-not-installed = Docker is not installed on this computer.
+docker-install = How to install Docker
+docker-stopped-title = Docker is not running
+docker-stopped = Docker is installed but not running. Start it and press Retry.
+docker-denied-title = No access to Docker
+docker-denied = Your user cannot access the Docker socket.
+docker-denied-hint = Run this command and sign in again for it to take effect.
+docker-error-title = Docker could not be read
+docker-images = Images
+docker-containers = Containers
+docker-volumes = Volumes
+docker-build-cache = Build cache
+docker-images-none = There are no images.
+docker-containers-none = There are no containers.
+docker-volumes-none = There are no volumes.
+docker-build-cache-none = The build cache is empty.
+docker-reclaimable = { $size } reclaimable · { $n } in total
+docker-shared-hint = Layers shared between images count once in the total, even though each image shows its full size.
+docker-quick-clean = Quick clean
+docker-quick-dangling = Dangling images
+docker-quick-unused-images = Unused images
+docker-quick-stopped = Stopped containers
+docker-quick-build-cache = Build cache
+docker-quick-volumes = Unused volumes
+docker-delete = Delete selected
+docker-delete-n = Delete { $n } · { $size }
+docker-select-all = Select everything that can be deleted
+docker-col-id = ID
+docker-col-created = Created
+docker-col-status = Status
+docker-col-image = Image
+docker-col-driver = Driver
+docker-col-description = Description
+docker-col-type = Type
+docker-col-last-used = Last used
+docker-in-use = In use
+docker-unused = Unused
+docker-dangling = Dangling
+docker-shared = Shared
+docker-unknown = Unknown
+docker-state-running = Running
+docker-state-paused = Paused
+docker-state-created = Created
+docker-state-exited = Stopped
+docker-state-dead = Dead
+docker-used-by = Used by container { $name }
+docker-running-hint = It is active: stop it before deleting it.
+docker-volume-used-hint = A container uses it, or Docker does not know whether it is in use.
+docker-item-container = Container { $name }
+docker-item-volume = Volume { $name }
+docker-item-build-cache = Unused build cache
+docker-confirm-title = { $n ->
+    [one] Delete 1 Docker item?
+   *[other] Delete { $n } Docker items?
+}
+docker-confirm-text = Docker has no trash: this cannot be undone.
+docker-confirm-volumes = Volumes may hold data that is nowhere else, such as databases.
+docker-confirm-total = Approximately freed
+docker-confirm-do = Delete
+docker-removing = Deleting in Docker…
+docker-done = Freed { $size } in Docker.
+docker-cancelled = { $n ->
+    [one] Cancelled: 1 item was not deleted.
+   *[other] Cancelled: { $n } items were not deleted.
+}
+docker-failed = Could not delete { $item }: { $error }

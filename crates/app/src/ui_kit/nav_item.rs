@@ -20,6 +20,7 @@ pub struct NavItem {
     shortcut: &'static str,
     active: bool,
     collapsed: bool,
+    badge: Option<SharedString>,
     on_click: Option<ClickHandler>,
 }
 
@@ -37,6 +38,7 @@ impl NavItem {
             shortcut,
             active: false,
             collapsed: false,
+            badge: None,
             on_click: None,
         }
     }
@@ -49,6 +51,18 @@ impl NavItem {
     pub fn collapsed(mut self, collapsed: bool) -> Self {
         self.collapsed = collapsed;
         self
+    }
+
+    /// Insignia gris tras el nombre, como «No disponible» (DISENO.md §3).
+    pub fn badge(mut self, badge: Option<SharedString>) -> Self {
+        self.badge = badge;
+        self
+    }
+
+    /// Texto de la insignia, para comprobarlo en los tests de la barra lateral.
+    #[cfg(test)]
+    pub(crate) fn badge_text(&self) -> Option<&SharedString> {
+        self.badge.as_ref()
     }
 
     pub fn on_click(mut self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
@@ -112,6 +126,9 @@ impl RenderOnce for NavItem {
                     this.w_full()
                         .px(px(10.))
                         .child(div().flex_1().truncate().child(self.label))
+                        .when_some(self.badge, |this, text| {
+                            this.child(crate::ui_kit::badge(text, theme.muted_foreground))
+                        })
                         .child(
                             div()
                                 .flex_none()

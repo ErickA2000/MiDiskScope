@@ -24,12 +24,16 @@ actions!(
         GoUp,
         CopyPath,
         MoveToTrash,
+        DeleteSelected,
+        SelectAll,
     ]
 );
 
 pub const CONTEXT: &str = "MiDiskScope";
 /// Vista Explorar, dentro de [`CONTEXT`].
 pub const EXPLORE_CONTEXT: &str = "Explore";
+/// Vista Docker, dentro de [`CONTEXT`].
+pub const DOCKER_CONTEXT: &str = "Docker";
 
 pub fn init(cx: &mut App) {
     let context = Some(CONTEXT);
@@ -58,5 +62,11 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("backspace", GoUp, explore),
         KeyBinding::new("ctrl-c", CopyPath, explore),
         KeyBinding::new("delete", MoveToTrash, explore),
+    ]);
+
+    let docker = Some(DOCKER_CONTEXT);
+    cx.bind_keys([
+        KeyBinding::new("delete", DeleteSelected, docker),
+        KeyBinding::new("ctrl-a", SelectAll, docker),
     ]);
 }

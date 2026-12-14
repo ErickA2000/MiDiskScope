@@ -8,6 +8,7 @@ use chrono::{DateTime, Local};
 use gpui_kit::{AppContext as _, Context, EventEmitter};
 use midiskscope_cleaner::{CleanItem, CleanPlan, CleanReport, DeleteMode};
 use midiskscope_core::{CancelToken, ProtectedPaths};
+use midiskscope_docker::DockerReport;
 use midiskscope_scanner::{
     list_drives, scan, Drive, Insights, NodeId, Outcome, ScanEvent, ScanOptions, ScanProgress,
     SharedTree, Tree,
@@ -16,8 +17,12 @@ use midiskscope_scanner::{
 use crate::views::View;
 
 mod clean;
+mod docker;
 
 pub use clean::CleanState;
+#[cfg(test)]
+pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
+pub use docker::DockerState;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ScanStatus {
@@ -120,6 +125,7 @@ pub enum StateEvent {
     Deleted(CleanReport, DeleteMode),
     /// Terminó una limpieza; el resultado está en [`CleanState::result`].
     Cleaned,
+    DockerRemoved(DockerReport),
 }
 
 pub struct AppState {
@@ -129,6 +135,7 @@ pub struct AppState {
     pub scan: Option<Scan>,
     pub deleting: Option<Deleting>,
     pub clean: CleanState,
+    pub docker: DockerState,
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
@@ -147,12 +154,14 @@ impl AppState {
             scan: None,
             deleting: None,
             clean: CleanState::default(),
+            docker: DockerState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),
             revision: 0,
             next_scan: 0,
         };
         this.refresh_drives(cx);
+        this.detect_docker(cx);
         this
     }
 
@@ -244,10 +253,14 @@ impl AppState {
             deleting.cancel.cancel();
         } else if let Some(running) = &self.clean.running {
             running.cancel();
+        } else if let Some(removing) = &self.docker.removing {
+            removing.cancel();
         } else if let Some(scan) = self.scan.as_ref().filter(|scan| scan.is_running()) {
             scan.cancel.cancel();
         } else if let Some(analysis) = &self.clean.analyzing {
             analysis.cancel();
+        } else if let Some(loading) = &self.docker.loading {
+            loading.cancel();
         }
     }
 

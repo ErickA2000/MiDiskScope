@@ -10,6 +10,7 @@ use gpui_kit::{
     Styled, Subscription, Window,
 };
 use midiskscope_cleaner::{CleanReport, DeleteMode, FailureReason};
+use midiskscope_docker::{Availability, DockerReport};
 
 use crate::actions::*;
 use crate::format;
@@ -18,7 +19,9 @@ use crate::state::{AppState, StateEvent};
 use crate::status_bar::StatusBar;
 use crate::theme::ThemePreference;
 use crate::ui_kit::NavItem;
-use crate::views::{CleanView, ExploreView, PendingView, SettingsView, SummaryView, View};
+use crate::views::{
+    removal_label, CleanView, DockerView, ExploreView, PendingView, SettingsView, SummaryView, View,
+};
 
 pub struct Shell {
     focus_handle: FocusHandle,
@@ -26,9 +29,12 @@ pub struct Shell {
     collapsed: bool,
     state: Entity<AppState>,
     explore: Entity<ExploreView>,
+    docker: Entity<DockerView>,
+    /// La que muestra la barra lateral, para repintar solo cuando cambia.
+    docker_availability: Option<Availability>,
     views: [(View, AnyView); View::ALL.len()],
     status_bar: Entity<StatusBar>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl Shell {
@@ -46,12 +52,21 @@ impl Shell {
         let events = cx.subscribe_in(&state, window, |this, _, event, window, cx| {
             this.handle_event(event, window, cx);
         });
+        let observe = cx.observe(&state, |this: &mut Self, state, cx| {
+            let availability = state.read(cx).docker.availability;
+            if availability != this.docker_availability {
+                this.docker_availability = availability;
+                cx.notify();
+            }
+        });
         let explore = cx.new(|cx| ExploreView::new(state.clone(), window, cx));
+        let docker = cx.new(|cx| DockerView::new(state.clone(), cx));
         let views = View::ALL.map(|view| {
             let entity: AnyView = match view {
                 View::Summary => cx.new(|cx| SummaryView::new(state.clone(), cx)).into(),
                 View::Explore => explore.clone().into(),
                 View::Clean => cx.new(|cx| CleanView::new(state.clone(), cx)).into(),
+                View::Docker => docker.clone().into(),
                 View::Settings => cx.new(|_| SettingsView).into(),
                 view => cx.new(|_| PendingView::new(view)).into(),
             };
@@ -63,10 +78,12 @@ impl Shell {
             active: View::Summary,
             collapsed: false,
             explore,
+            docker,
+            docker_availability: None,
             views,
             status_bar: cx.new(|cx| StatusBar::new(state.clone(), cx)),
             state,
-            _subscriptions: [appearance, events],
+            _subscriptions: [appearance, events, observe],
         }
     }
 
@@ -75,6 +92,14 @@ impl Shell {
         if view == View::Explore {
             self.explore
                 .update(cx, |explore, cx| explore.focus(window, cx));
+        } else if view == View::Docker {
+            self.docker
+                .update(cx, |docker, cx| docker.focus(window, cx));
+            self.state.update(cx, |state, cx| {
+                if state.docker.snapshot.is_none() && state.docker.loading.is_none() {
+                    state.load_docker(cx);
+                }
+            });
         } else {
             self.focus_handle.focus(window, cx);
         }
@@ -102,6 +127,7 @@ impl Shell {
                 self.state.update(cx, |state, cx| state.rescan(cx));
             }
             View::Clean => self.state.update(cx, |state, cx| state.analyze(cx)),
+            View::Docker => self.state.update(cx, |state, cx| state.load_docker(cx)),
             _ => {}
         }
     }
@@ -120,6 +146,34 @@ impl Shell {
             }
             StateEvent::Deleted(report, mode) => self.notify_deleted(report, *mode, window, cx),
             StateEvent::Cleaned => self.notify_cleaned(window, cx),
+            StateEvent::DockerRemoved(report) => self.notify_docker(report, window, cx),
+        }
+    }
+
+    fn notify_docker(&self, report: &DockerReport, window: &mut Window, cx: &mut Context<Self>) {
+        if !report.removed.is_empty() {
+            let size = format::size(report.freed, cx);
+            let text = tr("docker-done", [("size", size.into())], cx);
+            window.push_notification(Notification::success(text), cx);
+        }
+        if !report.cancelled.is_empty() {
+            let text = tr(
+                "docker-cancelled",
+                [("n", report.cancelled.len().into())],
+                cx,
+            );
+            window.push_notification(Notification::warning(text), cx);
+        }
+        for (removal, error) in &report.failed {
+            let text = tr(
+                "docker-failed",
+                [
+                    ("item", removal_label(removal, cx).to_string().into()),
+                    ("error", error.clone().into()),
+                ],
+                cx,
+            );
+            window.push_notification(Notification::error(text), cx);
         }
     }
 
@@ -190,6 +244,10 @@ impl Shell {
     }
 
     fn nav_item(&self, view: View, cx: &mut Context<Self>) -> NavItem {
+        let unavailable = view == View::Docker
+            && self
+                .docker_availability
+                .is_some_and(|a| a != Availability::Available);
         NavItem::new(
             view.title_key(),
             view.icon(),
@@ -198,6 +256,7 @@ impl Shell {
         )
         .active(view == self.active)
         .collapsed(self.collapsed)
+        .badge(unavailable.then(|| t("nav-unavailable", cx)))
         .on_click(cx.listener(move |this, _, window, cx| this.go_to(view, window, cx)))
     }
 
@@ -387,3 +446,6 @@ mod scan_tests;
 
 #[cfg(test)]
 mod clean_tests;
+
+#[cfg(test)]
+mod docker_tests;
