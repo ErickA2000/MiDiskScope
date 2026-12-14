@@ -5,6 +5,7 @@ use std::path::Path;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -235,6 +236,32 @@ pub(super) fn confirm_item(
                 )
             }
         })
+}
+
+/// Campo en el que hay que escribir la palabra de confirmación (riesgo alto, DISENO.md §6.1).
+pub(super) fn word_field(word: &Entity<InputState>, cx: &App) -> impl IntoElement {
+    let label = tr(
+        "confirm-type",
+        [("word", t("confirm-word", cx).to_string().into())],
+        cx,
+    );
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(6.))
+        .mt(px(16.))
+        .child(label.clone())
+        .child(Input::new(word).aria_label(label))
+        .child(
+            div()
+                .text_size(px(12.))
+                .text_color(cx.theme().muted_foreground)
+                .child(t("confirm-type-hint", cx)),
+        )
+}
+
+pub(super) fn word_typed(word: &Entity<InputState>, cx: &App) -> bool {
+    word.read(cx).value() == t("confirm-word", cx)
 }
 
 /// Botón rojo que confirma el borrado.
