@@ -4,6 +4,9 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
   <name>MiDiskScope</name>
+  <developer id="io.github.ericka2000">
+    <name>MiDiskScope</name>
+  </developer>
   <summary>See what takes up disk space and clean it safely</summary>
   <summary xml:lang="es">Mira qué ocupa tu disco y límpialo de forma segura</summary>
   <description>

@@ -6,8 +6,8 @@ Cómo se generan los paquetes de MiDiskScope (Fase 6 de `PLANIFICACION.md`).
 |---|---|---|---|
 | Debian, Ubuntu y derivadas | `.deb` | cargo-packager | `midiskscope_<versión>_amd64.deb` |
 | Fedora (y otras con RPM: RHEL, openSUSE…) | `.rpm` | cargo-generate-rpm | `midiskscope-<versión>-1.x86_64.rpm` |
-| Cualquier Linux | AppImage | cargo-packager (linuxdeploy) | `MiDiskScope_<versión>_x86_64.AppImage` |
-| Windows 10/11 | Instalador NSIS (`.exe`) y MSI | cargo-packager (NSIS y WiX) | `MiDiskScope_<versión>_x64-setup.exe`, `.msi` |
+| Cualquier Linux | AppImage | cargo-packager (linuxdeploy) | `midiskscope_<versión>_x86_64.AppImage` |
+| Windows 10/11 | Instalador NSIS (`.exe`) y MSI | cargo-packager (NSIS y WiX) | `*-setup.exe` y `*.msi` (uno por idioma: es-ES y en-US) |
 
 Todos instalan los dos binarios, `midiskscope` y `midiskscope-helper` (el auxiliar elevado de la limpieza, que se busca junto al ejecutable).
 
@@ -21,7 +21,7 @@ scripts/package.sh rpm             # solo el de Fedora
 
 Los paquetes quedan en `target/release/packages/`. El flujo `.github/workflows/release.yml` hace lo mismo en CI (a mano o al subir una etiqueta `v*`), comprueba que el `.rpm` se instala con `dnf` en un contenedor `fedora:latest` y, con la etiqueta, los adjunta a un borrador de release.
 
-Para el AppImage, linuxdeploy (que se descarga solo) es a su vez un AppImage: sin FUSE, exporta `APPIMAGE_EXTRACT_AND_RUN=1`.
+Para el AppImage, linuxdeploy (que se descarga solo en `~/.cache/.cargo-packager/AppImage`) es a su vez un AppImage: sin FUSE, exporta `APPIMAGE_EXTRACT_AND_RUN=1`. Si un proxy con certificado propio impide la descarga, basta con dejar allí `AppRun-x86_64`, `linuxdeploy-x86_64.AppImage` y `linuxdeploy-plugin-appimage.AppImage` descargados con `curl`.
 
 ## Fedora
 
@@ -29,7 +29,7 @@ Para el AppImage, linuxdeploy (que se descarga solo) es a su vez un AppImage: si
 sudo dnf install ./midiskscope-0.1.0-1.x86_64.rpm
 ```
 
-El `.rpm` declara las bibliotecas enlazadas (las detecta cargo-generate-rpm) y además `vulkan-loader` (GPUI la carga en tiempo de ejecución), `polkit` (para `pkexec`) y `hicolor-icon-theme`. Para compilar desde el código en Fedora, las dependencias de sistema están en `README.md`.
+El `.rpm` declara las bibliotecas enlazadas (las detecta cargo-generate-rpm) y además `vulkan-loader` y `libwayland-client` (GPUI los carga en tiempo de ejecución), `polkit` (para `pkexec`) y `hicolor-icon-theme`. Para compilar desde el código en Fedora, las dependencias de sistema están en `README.md`.
 
 ## Qué instala en Linux
 

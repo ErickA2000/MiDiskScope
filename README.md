@@ -14,8 +14,8 @@ Los paquetes se generan con `scripts/package.sh` (o en CI con el flujo «Paquete
 
 - Debian y Ubuntu: `sudo apt install ./midiskscope_<versión>_amd64.deb`
 - Fedora: `sudo dnf install ./midiskscope-<versión>-1.x86_64.rpm`
-- Cualquier Linux: `MiDiskScope_<versión>_x86_64.AppImage` (sin las limpiezas que piden administrador)
-- Windows: `MiDiskScope_<versión>_x64-setup.exe` o el `.msi`
+- Cualquier Linux: `midiskscope_<versión>_x86_64.AppImage` (sin las limpiezas que piden administrador)
+- Windows: el instalador `*-setup.exe` o el `.msi`
 
 Los ajustes se guardan en `settings.json`, en la carpeta de configuración del usuario (`~/.config/midiskscope` en Linux, `%APPDATA%\midiskscope` en Windows); el registro y el historial de escaneos, en la de datos (`~/.local/share/midiskscope`, `%LOCALAPPDATA%\midiskscope`).
 

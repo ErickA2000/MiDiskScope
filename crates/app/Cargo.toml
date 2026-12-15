@@ -94,7 +94,7 @@ appdata-paths = ["$LOCALAPPDATA\\midiskscope", "$APPDATA\\midiskscope"]
 languages = ["es-ES", "en-US"]
 
 # Fedora (y otras distribuciones con RPM). Las rutas son relativas a este archivo.
-# Las bibliotecas enlazadas se detectan solas; Vulkan se carga en tiempo de ejecución.
+# Las bibliotecas enlazadas se detectan solas; Vulkan y Wayland se cargan en tiempo de ejecución.
 [package.metadata.generate-rpm]
 name = "midiskscope"
 summary = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
@@ -115,5 +115,6 @@ assets = [
 
 [package.metadata.generate-rpm.requires]
 vulkan-loader = "*"
+libwayland-client = "*"
 polkit = "*"
 hicolor-icon-theme = "*"

@@ -5,7 +5,7 @@
      midiskscope-helper solo acepta identificadores de operaciones, nunca rutas. -->
 <policyconfig>
   <vendor>MiDiskScope</vendor>
-  <vendor_url>https://github.com/ErickA2000/MiDiskScope</vendor>
+  <vendor_url>https://github.com/ErickA2000/MiDiskScope</vendor_url>
   <action id="io.github.ericka2000.midiskscope.helper">
     <description>Clean system caches and logs</description>
     <description xml:lang="es">Limpiar cachés y registros del sistema</description>
