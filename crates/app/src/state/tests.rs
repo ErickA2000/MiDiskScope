@@ -43,6 +43,7 @@ fn events(cx: &mut TestAppContext, state: &Entity<AppState>) -> Rc<RefCell<Vec<S
                     format!("deleted:{}:{}", report.done.len(), report.failed.len())
                 }
                 StateEvent::Cleaned => "cleaned".to_owned(),
+                StateEvent::DockerRemoved(report) => format!("docker:{}", report.removed.len()),
             });
         })
         .detach();

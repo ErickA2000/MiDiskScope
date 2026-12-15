@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use gpui_kit::component::button::Button;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -15,7 +15,9 @@ use gpui_kit::{
 use midiskscope_cleaner::{preview_rules, CleanPlan, DeleteMode, Risk, RuleAnalysis};
 
 use super::clean::rule_name;
-use super::confirm_delete::{confirm_item, danger_button, open_confirm, MAX_VISIBLE};
+use super::confirm_delete::{
+    confirm_item, danger_button, open_confirm, word_field, word_typed, MAX_VISIBLE,
+};
 use crate::format;
 use crate::i18n::{t, tr};
 use crate::state::AppState;
@@ -98,7 +100,7 @@ impl ConfirmClean {
     }
 
     fn can_confirm(&self, cx: &App) -> bool {
-        let word_ok = || self.word.read(cx).value() == t("confirm-word", cx);
+        let word_ok = || word_typed(&self.word, cx);
         self.active().next().is_some() && (!self.needs_word() || word_ok())
     }
 
@@ -155,27 +157,6 @@ impl ConfirmClean {
                 .map(|(item, excluded)| confirm_item(item, excluded, home, cx).into_any_element()),
         );
         rows
-    }
-
-    fn render_word(&self, cx: &Context<Self>) -> impl IntoElement {
-        let label = tr(
-            "confirm-type",
-            [("word", t("confirm-word", cx).to_string().into())],
-            cx,
-        );
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(6.))
-            .mt(px(16.))
-            .child(label.clone())
-            .child(Input::new(&self.word).aria_label(label))
-            .child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(cx.theme().muted_foreground)
-                    .child(t("confirm-type-hint", cx)),
-            )
     }
 }
 
@@ -286,7 +267,7 @@ impl Render for ConfirmClean {
                         .child(tr("confirm-postponed", [("n", postponed.into())], cx)),
                 )
             })
-            .when(needs_word, |this| this.child(self.render_word(cx)))
+            .when(needs_word, |this| this.child(word_field(&self.word, cx)))
             .child(
                 div()
                     .flex()

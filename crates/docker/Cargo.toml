@@ -9,5 +9,14 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bollard = { version = "0.22.0", default-features = false, features = ["pipe", "http"] }
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 midiskscope-core = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+tracing = "0.1.44"
+
+[dev-dependencies]
+tempfile = "3.27.0"
 

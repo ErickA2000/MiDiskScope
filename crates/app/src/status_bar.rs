@@ -128,8 +128,26 @@ impl StatusBar {
             elements.push(self.render_cancel(cx));
             return elements;
         }
+        if let Some(removing) = &state.docker.removing {
+            let fraction = format::fraction(removing.done as u64, removing.total as u64);
+            let counters = format!(
+                "{} / {}",
+                format::number(removing.done as u64, cx),
+                format::number(removing.total as u64, cx)
+            );
+            let mut elements =
+                self.render_task(t("docker-removing", cx), Some(fraction * 100.), cx);
+            elements.push(div().flex_none().child(counters).into_any_element());
+            elements.push(self.render_cancel(cx));
+            return elements;
+        }
         if state.clean.analyzing.is_some() && !state.is_scanning() {
             let mut elements = self.render_task(t("clean-analyzing", cx), None, cx);
+            elements.push(self.render_cancel(cx));
+            return elements;
+        }
+        if state.docker.loading.is_some() && !state.is_scanning() {
+            let mut elements = self.render_task(t("docker-loading", cx), None, cx);
             elements.push(self.render_cancel(cx));
             return elements;
         }

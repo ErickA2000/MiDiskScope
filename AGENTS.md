@@ -4,7 +4,7 @@
 
 This file provides guidance to AI coding agents (Claude Code, Antigravity CLI) when working with code in this repository.
 
-MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker y Node. Estado: Fase 2 (limpieza de temporales). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos) y `docs/NOTAS_GPUI.md`.
+MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker y Node. Estado: Fase 3 (Docker). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos) y `docs/NOTAS_GPUI.md`.
 
 ## Comandos
 
@@ -22,12 +22,12 @@ CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con
 
 ## Arquitectura
 
-Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI** (`apps`, `docker` y `node`, aún stubs vacíos); `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
+Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI** (`apps` y `node`, aún stubs vacíos); `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
 
 Dentro de `crates/app/src`:
 - `main.rs`: `init(cx)` registra, en este orden, gpui-kit, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
 - `shell.rs`: `Shell` es la vista raíz (barra lateral, contenido, barra de estado) y toma el foco al crearse para que lleguen los atajos con contexto.
-- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados; la limpieza, en `state/clean.rs`. El trabajo pesado va en `background_spawn`.
+- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados; la limpieza, en `state/clean.rs`, y Docker, en `state/docker.rs`. El trabajo pesado va en `background_spawn`.
 - `views/`: enum `View` con `title_key` e icono; las vistas aún no implementadas usan `pending.rs`.
 - `widgets/treemap.rs`: cálculo del treemap, puro y sin GPUI.
 - `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`, tarjetas y barras) sobre gpui-component.
@@ -36,6 +36,8 @@ Dentro de `crates/app/src`:
 - `assets.rs`: solo se embeben los iconos por defecto; los demás se declaran con `icon_assets!`.
 
 Todo borrado pasa por `midiskscope-cleaner` (`preview` y `execute`; `preview_rules` y `clean` para la limpieza por reglas), que comprueba `ProtectedPaths`; nunca borres archivos desde otro sitio. Las reglas de limpieza están en `crates/cleaner/rules/*.toml` y cada una necesita `rule-<id>` y `rule-<id>-desc` en ambos `.ftl`. El auxiliar elevado solo acepta identificadores de `AdminTask`, nunca rutas.
+
+Docker se borra solo con `midiskscope_docker::execute` sobre un `DockerPlan` confirmado, sin forzar nunca. `DockerState` usa el trait `Engine`: en los tests es un motor falso (`state/docker/fake.rs`) y nunca se habla con el daemon del equipo.
 
 ## GPUI: reglas que no son obvias
 

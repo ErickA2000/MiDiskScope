@@ -262,9 +262,14 @@ impl SummaryView {
     }
 
     fn render_reclaimable(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let clean = &self.state.read(cx).clean;
+        let state = self.state.read(cx);
+        let clean = &state.clean;
         let system_size = clean.total_size().map(|size| format::size(size, cx));
+        let docker_size = (state.docker.snapshot.as_ref())
+            .filter(|_| state.docker.is_available())
+            .map(|snapshot| format::size(snapshot.totals.reclaimable(), cx));
         let is_calculating = clean.analyzing.is_some();
+        let is_docker_loading = state.docker.loading.is_some();
         let rows = [
             ("summary-reclaim-system", View::Clean),
             ("summary-reclaim-docker", View::Docker),
@@ -291,14 +296,21 @@ impl SummaryView {
                 .focus_visible(|style| style.border_color(ring))
                 .on_click(cx.listener(move |this, _, _, cx| this.navigate(view, cx)))
                 .child(div().flex_1().truncate().child(t(key, cx)))
-                .map(|this| match &system_size {
-                    _ if view == View::Clean && is_calculating => {
-                        this.child(Spinner::new().xsmall())
+                .map(|this| {
+                    let (is_loading, size) = match view {
+                        View::Clean => (is_calculating, &system_size),
+                        View::Docker => (is_docker_loading, &docker_size),
+                        _ => (false, &None),
+                    };
+                    match size {
+                        _ if is_loading => this.child(Spinner::new().xsmall()),
+                        Some(size) => {
+                            this.child(div().font_weight(FontWeight::SEMIBOLD).child(size.clone()))
+                        }
+                        None => {
+                            this.child(div().text_color(cx.theme().muted_foreground).child("—"))
+                        }
                     }
-                    Some(size) if view == View::Clean => {
-                        this.child(div().font_weight(FontWeight::SEMIBOLD).child(size.clone()))
-                    }
-                    _ => this.child(div().text_color(cx.theme().muted_foreground).child("—")),
                 })
                 .child(
                     Icon::new(IconName::ChevronRight)
