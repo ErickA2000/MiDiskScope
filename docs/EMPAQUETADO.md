@@ -9,7 +9,7 @@ Cómo se generan los paquetes de MiDiskScope (Fase 6 de `PLANIFICACION.md`).
 | Cualquier Linux | AppImage | cargo-packager (linuxdeploy) | `midiskscope_<versión>_x86_64.AppImage` |
 | Windows 10/11 | Instalador NSIS (`.exe`) y MSI | cargo-packager (NSIS y WiX) | `*-setup.exe` y `*.msi` (uno por idioma: es-ES y en-US) |
 
-Todos instalan los dos binarios, `midiskscope` y `midiskscope-helper` (el auxiliar elevado de la limpieza, que se busca junto al ejecutable).
+Todos instalan tres binarios: `midiskscope`, `midiskscope-helper` (el auxiliar elevado de la limpieza, que se busca junto al ejecutable) y `midiskscope-cli`.
 
 ## Generarlos
 
@@ -35,7 +35,7 @@ El `.rpm` declara las bibliotecas enlazadas (las detecta cargo-generate-rpm) y a
 
 | Archivo | Destino |
 |---|---|
-| Binarios | `/usr/bin/midiskscope`, `/usr/bin/midiskscope-helper` |
+| Binarios | `/usr/bin/midiskscope`, `/usr/bin/midiskscope-helper`, `/usr/bin/midiskscope-cli` |
 | Lanzador | `/usr/share/applications/midiskscope.desktop` (`packaging/linux/`) |
 | Iconos | `/usr/share/icons/hicolor/<tamaño>/apps/midiskscope.png` y `scalable/…/midiskscope.svg` (`packaging/icons/`) |
 | Metadatos AppStream | `/usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml` |
