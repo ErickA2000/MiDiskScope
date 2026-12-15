@@ -6,9 +6,7 @@ view-docker = Docker
 view-node = Node
 view-settings = Settings
 
-view-apps-empty = This view will show how much space each installed application takes.
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
-view-pending = This view is not available yet
 
 sidebar-label = Views
 sidebar-collapse = Collapse
@@ -435,3 +433,32 @@ node-cleaning = Cleaning the { $tool } cache…
 node-searching-status = Searching for node_modules · { $n } found
 node-cache-done = { $tool } cache cleaned: { $size } freed.
 node-cache-failed = Could not clean the { $tool } cache: { $error }
+
+## Applications
+apps-search = Search by name
+apps-loading = Reading installed applications…
+apps-count = { $n ->
+    [one] { $n } application
+   *[other] { $n } applications
+}
+apps-unknown-size = unknown size for { $n }
+apps-all = All
+apps-filter = Filter by source
+apps-none-title = No applications found
+apps-none = There are no known package managers nor AppImages in ~/Applications.
+apps-none-filtered = No application matches the filter.
+apps-col-name = Name
+apps-col-version = Version
+apps-col-publisher = Publisher
+apps-col-size = Size
+apps-col-source = Source
+apps-col-installed = Installed
+apps-size-unknown = Unknown size
+apps-see-command = See command
+apps-open-uninstaller = Open uninstaller
+apps-uninstall-title = Uninstall { $name }
+apps-no-uninstall = MiDiskScope does not uninstall applications. Copy the command and run it in your terminal.
+apps-origin = Source: { $source }
+apps-package = package { $package }
+apps-would-free = would free ≈ { $size }
+apps-uninstaller-failed = Could not open the uninstaller of { $name }

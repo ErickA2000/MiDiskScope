@@ -1,0 +1,23 @@
+%NAME%
+acl
+
+%VERSION%
+2.4.0-1
+
+%BASE%
+acl
+
+%DESC%
+Access control list utilities, libraries and headers
+
+%INSTALLDATE%
+1796222567
+
+%PACKAGER%
+Christian Hesse <eworm@archlinux.org>
+
+%SIZE%
+353496
+
+%REASON%
+1

@@ -1,0 +1,4 @@
+libreoffice-core	4:24.8.3-1	118840	Debian LibreOffice Maintainers <debian-openoffice@lists.debian.org>	ii 	libreoffice-core
+libc6	2.40-4	12900	GNU Libc Maintainers <debian-glibc@lists.debian.org>	ii 	libc6:amd64
+old-tool	1.0	50	Someone <x@y.z>	rc 	old-tool
+broken line

@@ -1,3 +1,4 @@
+mod apps;
 mod clean;
 mod confirm_clean;
 mod confirm_delete;
@@ -7,7 +8,6 @@ mod docker;
 mod explore;
 mod issues_dialog;
 mod node;
-mod pending;
 mod scan_controls;
 mod settings;
 mod summary;
@@ -16,13 +16,13 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{AnyView, App, SharedString, Window};
 
+pub use apps::AppsView;
 pub use clean::CleanView;
 pub use confirm_docker::removal_label;
 pub use docker::DockerView;
 pub use explore::ExploreView;
 pub use issues_dialog::show_issues;
 pub use node::NodeView;
-pub use pending::PendingView;
 pub use settings::SettingsView;
 pub use summary::SummaryView;
 

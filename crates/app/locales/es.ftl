@@ -6,9 +6,7 @@ view-docker = Docker
 view-node = Node
 view-settings = Ajustes
 
-view-apps-empty = Aquí verás cuánto ocupa cada aplicación instalada.
 view-docker-empty = Aquí verás el espacio de imágenes, contenedores, volúmenes y caché de build.
-view-pending = Esta vista aún no está disponible
 
 sidebar-label = Vistas
 sidebar-collapse = Plegar
@@ -438,3 +436,32 @@ node-cleaning = Limpiando la caché de { $tool }…
 node-searching-status = Buscando node_modules · { $n } encontrados
 node-cache-done = Caché de { $tool } limpia: se liberaron { $size }.
 node-cache-failed = No se pudo limpiar la caché de { $tool }: { $error }
+
+## Aplicaciones
+apps-search = Buscar por nombre
+apps-loading = Leyendo las aplicaciones instaladas…
+apps-count = { $n ->
+    [one] { $n } aplicación
+   *[other] { $n } aplicaciones
+}
+apps-unknown-size = tamaño desconocido en { $n }
+apps-all = Todas
+apps-filter = Filtrar por origen
+apps-none-title = No se encontraron aplicaciones
+apps-none = No hay gestores de paquetes conocidos ni AppImages en ~/Applications.
+apps-none-filtered = Ninguna aplicación coincide con el filtro.
+apps-col-name = Nombre
+apps-col-version = Versión
+apps-col-publisher = Editor
+apps-col-size = Tamaño
+apps-col-source = Origen
+apps-col-installed = Instalada
+apps-size-unknown = Tamaño desconocido
+apps-see-command = Ver comando
+apps-open-uninstaller = Abrir desinstalador
+apps-uninstall-title = Desinstalar { $name }
+apps-no-uninstall = MiDiskScope no desinstala aplicaciones. Copia el comando y ejecútalo en tu terminal.
+apps-origin = Origen: { $source }
+apps-package = paquete { $package }
+apps-would-free = liberaría ≈ { $size }
+apps-uninstaller-failed = No se pudo abrir el desinstalador de { $name }

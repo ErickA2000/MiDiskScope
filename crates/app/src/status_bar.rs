@@ -162,6 +162,11 @@ impl StatusBar {
             elements.push(self.render_cancel(cx));
             return elements;
         }
+        if state.apps.loading.is_some() && !state.is_scanning() {
+            let mut elements = self.render_task(t("apps-loading", cx), None, cx);
+            elements.push(self.render_cancel(cx));
+            return elements;
+        }
         let Some(scan) = &state.scan else {
             return self.render_idle(cx);
         };

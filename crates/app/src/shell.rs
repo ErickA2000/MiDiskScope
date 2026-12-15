@@ -18,7 +18,7 @@ use crate::status_bar::StatusBar;
 use crate::theme::ThemePreference;
 use crate::ui_kit::NavItem;
 use crate::views::{
-    CleanView, DockerView, ExploreView, NodeView, PendingView, SettingsView, SummaryView, View,
+    AppsView, CleanView, DockerView, ExploreView, NodeView, SettingsView, SummaryView, View,
 };
 
 pub struct Shell {
@@ -29,6 +29,7 @@ pub struct Shell {
     explore: Entity<ExploreView>,
     docker: Entity<DockerView>,
     node: Entity<NodeView>,
+    apps: Entity<AppsView>,
     /// La que muestra la barra lateral, para repintar solo cuando cambia.
     docker_availability: Option<Availability>,
     /// `Some(false)` si no hay node, npm ni pnpm.
@@ -65,6 +66,7 @@ impl Shell {
         let explore = cx.new(|cx| ExploreView::new(state.clone(), window, cx));
         let docker = cx.new(|cx| DockerView::new(state.clone(), cx));
         let node = cx.new(|cx| NodeView::new(state.clone(), cx));
+        let apps = cx.new(|cx| AppsView::new(state.clone(), window, cx));
         let views = View::ALL.map(|view| {
             let entity: AnyView = match view {
                 View::Summary => cx.new(|cx| SummaryView::new(state.clone(), cx)).into(),
@@ -72,8 +74,8 @@ impl Shell {
                 View::Clean => cx.new(|cx| CleanView::new(state.clone(), cx)).into(),
                 View::Docker => docker.clone().into(),
                 View::Node => node.clone().into(),
+                View::Apps => apps.clone().into(),
                 View::Settings => cx.new(|_| SettingsView).into(),
-                view => cx.new(|_| PendingView::new(view)).into(),
             };
             (view, entity)
         });
@@ -85,6 +87,7 @@ impl Shell {
             explore,
             docker,
             node,
+            apps,
             docker_availability: None,
             node_installed: None,
             views,
@@ -115,6 +118,13 @@ impl Shell {
                     state.load_node(cx);
                 }
             });
+        } else if view == View::Apps {
+            self.apps.update(cx, |apps, cx| apps.focus(window, cx));
+            self.state.update(cx, |state, cx| {
+                if state.apps.apps.is_none() && state.apps.loading.is_none() {
+                    state.load_apps(cx);
+                }
+            });
         } else {
             self.focus_handle.focus(window, cx);
         }
@@ -129,7 +139,10 @@ impl Shell {
     }
 
     fn find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(self.active, View::Summary | View::Explore) {
+        if self.active == View::Apps {
+            self.apps
+                .update(cx, |apps, cx| apps.focus_search(window, cx));
+        } else if matches!(self.active, View::Summary | View::Explore) {
             self.go_to(View::Explore, window, cx);
             self.explore
                 .update(cx, |explore, cx| explore.focus_search(window, cx));
@@ -148,7 +161,12 @@ impl Shell {
                     state.load_node(cx);
                 }
             }),
-            _ => {}
+            View::Apps => self.state.update(cx, |state, cx| {
+                if state.apps.loading.is_none() {
+                    state.load_apps(cx);
+                }
+            }),
+            View::Settings => {}
         }
     }
 
@@ -168,6 +186,15 @@ impl Shell {
             StateEvent::Cleaned => self.notify_cleaned(window, cx),
             StateEvent::DockerRemoved(report) => self.notify_docker(report, window, cx),
             StateEvent::NodeCacheCleaned(cleaned) => self.notify_node_cache(cleaned, window, cx),
+            StateEvent::UninstallerFailed(name, error) => {
+                let title = tr(
+                    "apps-uninstaller-failed",
+                    [("name", name.clone().into())],
+                    cx,
+                );
+                let note = Notification::error(error.clone()).title(title);
+                window.push_notification(note, cx);
+            }
         }
     }
 
@@ -390,3 +417,6 @@ mod docker_tests;
 
 #[cfg(test)]
 mod node_tests;
+
+#[cfg(test)]
+mod apps_tests;
