@@ -7,6 +7,7 @@ Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpie
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
 - Empaquetado: [`docs/EMPAQUETADO.md`](docs/EMPAQUETADO.md)
+- Mejoras pendientes y seguimiento: [`docs/MEJORAS.md`](docs/MEJORAS.md)
 
 ## Instalación
 
