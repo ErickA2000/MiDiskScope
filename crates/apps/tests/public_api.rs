@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use midiskscope_apps::{
     parse_dpkg, parse_flatpak, parse_pacman_desc, parse_rpm, parse_snap, App, Inventory, Source,
-    SystemInventory, Uninstall, DPKG_FORMAT, FLATPAK_COLUMNS, RPM_FORMAT,
+    Uninstall, DPKG_FORMAT, FLATPAK_COLUMNS, RPM_FORMAT,
 };
 use midiskscope_core::CancelToken;
 
@@ -125,6 +125,8 @@ fn an_inventory_is_usable_as_a_trait_object_and_honours_cancellation() {
 #[test]
 fn the_system_inventory_has_no_uninstaller_to_open_outside_windows() {
     let app = all_fixture_apps().remove(0);
-    let error = SystemInventory.open_uninstaller(&app).unwrap_err();
+    let error = midiskscope_apps::SystemInventory
+        .open_uninstaller(&app)
+        .unwrap_err();
     assert!(error.contains(&app.name), "{error}");
 }

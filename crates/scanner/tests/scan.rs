@@ -2,7 +2,7 @@ mod common;
 
 use common::{run, run_with, write};
 use midiskscope_core::{CancelToken, Category};
-use midiskscope_scanner::{NodeId, NodeKind, Outcome, ScanEvent};
+use midiskscope_scanner::{NodeId, Outcome, ScanEvent};
 use tempfile::TempDir;
 
 #[test]
@@ -151,6 +151,8 @@ mod unix {
     use std::fs;
     use std::os::unix::ffi::OsStrExt as _;
     use std::os::unix::fs::{symlink, PermissionsExt as _};
+
+    use midiskscope_scanner::NodeKind;
 
     use super::*;
 
