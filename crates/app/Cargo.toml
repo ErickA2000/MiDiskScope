@@ -19,6 +19,7 @@ midiskscope-node = { workspace = true }
 # no añadir `gpui` ni `gpui_platform` por separado (docs/NOTAS_GPUI.md).
 gpui-kit = "=0.13.0"
 fluent-bundle = "0.16.0"
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1"
 sys-locale = "0.3.2"
 unic-langid = { version = "0.9.6", features = ["macros"] }

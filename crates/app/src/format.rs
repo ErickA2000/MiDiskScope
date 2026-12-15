@@ -16,6 +16,16 @@ pub fn size(bytes: u64, cx: &App) -> String {
     })
 }
 
+/// Diferencia de tamaño con signo: «+1,2 GiB», «−340 MiB», «0 B».
+pub fn size_delta(delta: i64, cx: &App) -> String {
+    let amount = size(delta.unsigned_abs(), cx);
+    match delta.signum() {
+        1 => format!("+{amount}"),
+        -1 => format!("\u{2212}{amount}"),
+        _ => amount,
+    }
+}
+
 /// Bytes exactos, para los tooltips.
 pub fn exact_size(bytes: u64, cx: &App) -> SharedString {
     tr("size-bytes", [("n", number(bytes, cx).into())], cx)

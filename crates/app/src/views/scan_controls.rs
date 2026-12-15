@@ -22,6 +22,16 @@ pub fn start_scan(state: &Entity<AppState>, root: PathBuf, cx: &mut App) {
 
 /// Abre el selector de carpetas del sistema y escanea la elegida.
 pub fn choose_folder(state: Entity<AppState>, window: &mut Window, cx: &mut App) {
+    pick_folder(window, cx, move |path, cx| start_scan(&state, path, cx));
+}
+
+/// Abre el selector de carpetas del sistema y pasa la elegida a `on_pick`. Si el selector
+/// falla, lo avisa con una notificación.
+pub fn pick_folder(
+    window: &mut Window,
+    cx: &mut App,
+    on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
+) {
     let paths = cx.prompt_for_paths(PathPromptOptions {
         files: false,
         directories: true,
@@ -33,7 +43,7 @@ pub fn choose_folder(state: Entity<AppState>, window: &mut Window, cx: &mut App)
             let error = match paths.await {
                 Ok(Ok(paths)) => {
                     if let Some(path) = paths.and_then(|paths| paths.into_iter().next()) {
-                        let _ = cx.update(|_, cx| start_scan(&state, path, cx));
+                        let _ = cx.update(|_, cx| on_pick(path, cx));
                     }
                     return;
                 }

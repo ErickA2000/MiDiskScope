@@ -5,6 +5,7 @@ mod assets;
 mod format;
 mod i18n;
 mod logging;
+mod settings;
 mod shell;
 mod state;
 mod status_bar;
@@ -33,9 +34,10 @@ fn main() {
         });
 }
 
-/// Inicializa componentes, textos, tema y atajos. También la usan los tests.
+/// Inicializa componentes, ajustes, textos, tema y atajos. También la usan los tests.
 fn init(cx: &mut App) {
     gpui_kit::init(cx);
+    settings::init(cx);
     i18n::init(cx);
     theme::init(cx);
     actions::init(cx);

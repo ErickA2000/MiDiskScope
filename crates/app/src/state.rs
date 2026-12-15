@@ -10,15 +10,16 @@ use midiskscope_cleaner::{CleanItem, CleanPlan, CleanReport, DeleteMode};
 use midiskscope_core::{CancelToken, ProtectedPaths};
 use midiskscope_docker::DockerReport;
 use midiskscope_scanner::{
-    list_drives, scan, Drive, Insights, NodeId, Outcome, ScanEvent, ScanOptions, ScanProgress,
-    SharedTree, Tree,
+    list_drives, scan, Drive, Insights, NodeId, Outcome, ScanEvent, ScanProgress, SharedTree, Tree,
 };
 
+use crate::settings::Settings;
 use crate::views::View;
 
 mod apps;
 mod clean;
 mod docker;
+mod history;
 mod node;
 
 #[cfg(test)]
@@ -28,6 +29,7 @@ pub use clean::CleanState;
 #[cfg(test)]
 pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
 pub use docker::DockerState;
+pub use history::ScanHistory;
 #[cfg(test)]
 pub(crate) use node::fake::{projects as fake_projects, tools as fake_tools, FakeToolchain};
 pub use node::{CacheCleaned, NodeState};
@@ -53,6 +55,8 @@ pub struct Scan {
     /// Elemento seleccionado, el mismo en árbol, treemap y detalle.
     pub selected: NodeId,
     pub expanded: HashSet<NodeId>,
+    /// Comparación con el escaneo anterior de la misma carpeta, si se guardó.
+    pub history: Option<ScanHistory>,
     started: Instant,
     cancel: CancelToken,
     id: u64,
@@ -152,6 +156,8 @@ pub struct AppState {
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
+    /// Carpeta del historial de escaneos; `None` en los tests, salvo que la fijen.
+    pub(crate) history_dir: Option<std::path::PathBuf>,
     /// Cambia cada vez que cambian los datos del árbol.
     revision: u64,
     next_scan: u64,
@@ -173,6 +179,7 @@ impl AppState {
             apps: AppsState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),
+            history_dir: history::history_dir(),
             revision: 0,
             next_scan: 0,
         };
@@ -229,14 +236,16 @@ impl AppState {
             current: NodeId::ROOT,
             selected: NodeId::ROOT,
             expanded: HashSet::from([NodeId::ROOT]),
+            history: None,
             started: Instant::now(),
             cancel: cancel.clone(),
             id,
         });
         self.data_changed(cx);
 
+        let options = Settings::get(cx).scan_options();
         cx.background_spawn(async move {
-            scan(&tree, &ScanOptions::default(), &cancel, &events);
+            scan(&tree, &options, &cancel, &events);
         })
         .detach();
         cx.spawn(async move |this, cx| {
@@ -301,6 +310,7 @@ impl AppState {
                 scan.progress = progress;
                 scan.insights = insights;
                 scan.finished_at = Some(Local::now());
+                let completed = outcome == Outcome::Completed;
                 scan.status = match outcome {
                     Outcome::Completed => ScanStatus::Completed,
                     Outcome::Cancelled => ScanStatus::Cancelled,
@@ -310,6 +320,9 @@ impl AppState {
                     }
                 };
                 self.refresh_drives(cx);
+                if completed {
+                    self.record_history(id, cx);
+                }
             }
         }
         self.data_changed(cx);

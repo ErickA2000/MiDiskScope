@@ -21,6 +21,7 @@ use crate::ui_kit::{
     card, card_header, section_title, swatch, usage_color, view_layout, StackedBar, UsageBar,
 };
 
+mod history;
 mod reclaimable;
 
 const LARGEST: usize = 20;
@@ -395,6 +396,7 @@ impl Render for SummaryView {
                 Some((
                     self.render_categories(scan, cx).into_any_element(),
                     self.render_largest(scan, cx).into_any_element(),
+                    self.render_history(scan, cx).map(|h| h.into_any_element()),
                 )),
                 !scan.is_running(),
             ),
@@ -421,7 +423,7 @@ impl Render for SummaryView {
                         None => {
                             this.child(centered(start_screen(&self.state, "empty-summary", cx)))
                         }
-                        Some((categories, largest)) => this
+                        Some((categories, largest, history)) => this
                             .child(
                                 div()
                                     .grid()
@@ -431,6 +433,7 @@ impl Render for SummaryView {
                                     .child(categories)
                                     .child(reclaimable),
                             )
+                            .children(history)
                             .child(largest),
                     }),
             )

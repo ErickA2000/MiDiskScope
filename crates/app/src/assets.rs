@@ -36,6 +36,8 @@ gpui_kit::assets::icon_assets!(
         SlidersVertical,
         Sparkles,
         Trash,
+        TrendingDown,
+        TrendingUp,
         TriangleAlert,
         Usb,
     ]
