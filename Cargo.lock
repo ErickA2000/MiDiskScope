@@ -4578,6 +4578,9 @@ name = "midiskscope-apps"
 version = "0.1.0"
 dependencies = [
  "midiskscope-core",
+ "tempfile",
+ "tracing",
+ "winreg",
 ]
 
 [[package]]
