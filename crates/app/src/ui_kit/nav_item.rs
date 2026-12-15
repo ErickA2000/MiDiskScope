@@ -126,10 +126,13 @@ impl RenderOnce for NavItem {
                     this.w_full()
                         .px(px(10.))
                         .child(div().flex_1().truncate().child(self.label))
-                        .when_some(self.badge, |this, text| {
-                            this.child(crate::ui_kit::badge(text, theme.muted_foreground))
+                        // Como en el diseño, la insignia ocupa el sitio del atajo.
+                        .map(|this| match self.badge {
+                            Some(text) => {
+                                this.child(crate::ui_kit::badge(text, theme.muted_foreground))
+                            }
+                            None => this.child(crate::ui_kit::kbd(self.shortcut.into(), cx)),
                         })
-                        .child(crate::ui_kit::kbd(self.shortcut.into(), cx))
                 }
             })
     }

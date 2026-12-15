@@ -4614,7 +4614,13 @@ dependencies = [
 name = "midiskscope-node"
 version = "0.1.0"
 dependencies = [
+ "filesize",
  "midiskscope-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "winapi-util",
 ]
 
 [[package]]

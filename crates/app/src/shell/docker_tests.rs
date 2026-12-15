@@ -89,7 +89,11 @@ fn the_badge_shows_when_docker_is_not_installed_and_only_on_docker(cx: &mut Test
     let (shell, _, cx) = open(cx, Err(LoadError::Unavailable(Availability::NotInstalled)));
     let expected = unavailable_text(cx);
     assert_eq!(badge(&shell, View::Docker, cx), Some(expected));
-    for view in View::ALL.into_iter().filter(|v| *v != View::Docker) {
+    // Node tiene su propia insignia (en los tests no hay node, npm ni pnpm).
+    let others = View::ALL
+        .into_iter()
+        .filter(|v| !matches!(v, View::Docker | View::Node));
+    for view in others {
         assert_eq!(badge(&shell, view, cx), None, "{view:?}");
     }
 }

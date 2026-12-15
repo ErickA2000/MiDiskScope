@@ -34,6 +34,8 @@ pub const CONTEXT: &str = "MiDiskScope";
 pub const EXPLORE_CONTEXT: &str = "Explore";
 /// Vista Docker, dentro de [`CONTEXT`].
 pub const DOCKER_CONTEXT: &str = "Docker";
+/// Vista Node, dentro de [`CONTEXT`].
+pub const NODE_CONTEXT: &str = "Node";
 
 pub fn init(cx: &mut App) {
     let context = Some(CONTEXT);
@@ -68,5 +70,11 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("delete", DeleteSelected, docker),
         KeyBinding::new("ctrl-a", SelectAll, docker),
+    ]);
+
+    let node = Some(NODE_CONTEXT);
+    cx.bind_keys([
+        KeyBinding::new("delete", DeleteSelected, node),
+        KeyBinding::new("ctrl-a", SelectAll, node),
     ]);
 }
