@@ -370,8 +370,8 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 **Aceptación:** el tamaño del store de pnpm no se duplica en los proyectos que lo enlazan; las limpiezas usan las herramientas oficiales cuando existen.
 
 ### Fase 5 — Aplicaciones instaladas (3–5 días)
-- [ ] `apps` para Linux (gestores detectados) y Windows (registro).
-- [ ] Vista "Aplicaciones": tabla con nombre, tamaño, origen, fecha y botón "Abrir desinstalador".
+- [x] `apps` para Linux (gestores detectados) y Windows (registro).
+- [x] Vista "Aplicaciones": tabla con nombre, tamaño, origen, fecha y botón "Abrir desinstalador".
 
 ### Fase 6 — Pulido y distribución (1 semana)
 - [ ] Ajustes: carpetas excluidas, cruzar sistemas de archivos, idioma (es/en), tema.
