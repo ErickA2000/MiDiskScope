@@ -8,7 +8,6 @@ view-settings = Settings
 
 view-apps-empty = This view will show how much space each installed application takes.
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
-view-node-empty = This view will show node_modules folders and the npm and pnpm caches.
 view-pending = This view is not available yet
 
 sidebar-label = Views
@@ -377,3 +376,62 @@ docker-cancelled = { $n ->
    *[other] Cancelled: { $n } items were not deleted.
 }
 docker-failed = Could not delete { $item }: { $error }
+
+# Node
+node-title-note = (npm / pnpm)
+node-selected = Selected:
+node-inspecting = Reading npm and pnpm…
+node-no-tools = npm and pnpm are not in the PATH
+node-npm-cache = npm cache
+node-pnpm-store = pnpm store
+node-npm-globals = npm globals
+node-pnpm-globals = pnpm globals
+node-clean-npm = Clean
+node-prune-pnpm = Prune
+node-cache-unknown = Could not read where it is
+node-packages = { $n ->
+    [one] 1 package
+   *[other] { $n } packages
+}
+node-not-in-path = Not found in the PATH
+node-search-still-works = Searching for node_modules still works.
+node-tab-projects = Projects with node_modules
+node-tab-globals = Globals
+node-search-in = Search in
+node-change = Change
+node-search = Search
+node-searching-in = Searching in
+node-found = { $n } found
+node-age-filter = Filter by age
+node-age-all = All
+node-age-30 = > 30 days
+node-age-90 = > 90 days
+node-age-365 = > 1 year
+node-pnpm-note = In pnpm projects most of node_modules is linked to the store; deleting it here frees little space. We show what is really freed, without counting hard links.
+node-searching = Searching for node_modules folders…
+node-none = There are no node_modules folders in this folder.
+node-none-filtered = No project matches the age filter.
+node-select-all = Select all
+node-select = Select { $name }
+node-col-project = Project
+node-col-path = Path
+node-col-size = Size
+node-col-manager = Manager
+node-col-activity = Last activity
+node-col-name = Name
+node-col-version = Version
+node-frees = · frees { $size }
+node-will-free = will free
+node-delete = Delete node_modules…
+node-no-globals = There are no global npm or pnpm packages.
+node-confirm-npm-title = Clean the npm cache?
+node-confirm-npm-text = npm will download packages again when it needs them. Projects are not touched.
+node-confirm-pnpm-title = Prune the pnpm store?
+node-confirm-pnpm-text = Packages no project uses any more are removed from the store. Linked ones are kept.
+node-confirm-command = Command
+node-confirm-folder = Folder
+node-confirm-size = Current size
+node-cleaning = Cleaning the { $tool } cache…
+node-searching-status = Searching for node_modules · { $n } found
+node-cache-done = { $tool } cache cleaned: { $size } freed.
+node-cache-failed = Could not clean the { $tool } cache: { $error }

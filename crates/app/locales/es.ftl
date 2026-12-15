@@ -8,7 +8,6 @@ view-settings = Ajustes
 
 view-apps-empty = Aquí verás cuánto ocupa cada aplicación instalada.
 view-docker-empty = Aquí verás el espacio de imágenes, contenedores, volúmenes y caché de build.
-view-node-empty = Aquí verás las carpetas node_modules y las cachés de npm y pnpm.
 view-pending = Esta vista aún no está disponible
 
 sidebar-label = Vistas
@@ -377,3 +376,65 @@ docker-cancelled = { $n ->
    *[other] Se canceló: { $n } elementos no se borraron.
 }
 docker-failed = No se pudo borrar { $item }: { $error }
+
+# Node
+node-title-note = (npm / pnpm)
+node-selected = Seleccionados:
+node-inspecting = Leyendo npm y pnpm…
+node-no-tools = npm y pnpm no están en el PATH
+node-npm-cache = Caché npm
+node-pnpm-store = Store pnpm
+node-npm-globals = Globales npm
+node-pnpm-globals = Globales pnpm
+node-clean-npm = Limpiar
+node-prune-pnpm = Prune
+node-cache-unknown = No se pudo leer dónde está
+node-packages = { $n ->
+    [one] 1 paquete
+   *[other] { $n } paquetes
+}
+node-not-in-path = No encontrado en el PATH
+node-search-still-works = La búsqueda de node_modules sigue funcionando.
+node-tab-projects = Proyectos con node_modules
+node-tab-globals = Globales
+node-search-in = Buscar en
+node-change = Cambiar
+node-search = Buscar
+node-searching-in = Buscando en
+node-found = { $n ->
+    [one] 1 encontrado
+   *[other] { $n } encontrados
+}
+node-age-filter = Filtro por antigüedad
+node-age-all = Todos
+node-age-30 = > 30 días
+node-age-90 = > 90 días
+node-age-365 = > 1 año
+node-pnpm-note = En proyectos de pnpm la mayor parte de node_modules está enlazada al store; borrar aquí libera poco espacio. Mostramos lo que se libera de verdad, sin contar los enlaces duros.
+node-searching = Buscando carpetas node_modules…
+node-none = No hay carpetas node_modules en esta carpeta.
+node-none-filtered = Ningún proyecto cumple el filtro de antigüedad.
+node-select-all = Seleccionar todos
+node-select = Seleccionar { $name }
+node-col-project = Proyecto
+node-col-path = Ruta
+node-col-size = Tamaño
+node-col-manager = Gestor
+node-col-activity = Última actividad
+node-col-name = Nombre
+node-col-version = Versión
+node-frees = · libera { $size }
+node-will-free = se liberarán
+node-delete = Borrar node_modules…
+node-no-globals = No hay paquetes globales de npm ni pnpm.
+node-confirm-npm-title = ¿Limpiar la caché de npm?
+node-confirm-npm-text = npm volverá a descargar los paquetes cuando los necesite. Los proyectos no se tocan.
+node-confirm-pnpm-title = ¿Hacer prune del store de pnpm?
+node-confirm-pnpm-text = Se borran del store los paquetes que ya no usa ningún proyecto. Lo que está enlazado se conserva.
+node-confirm-command = Comando
+node-confirm-folder = Carpeta
+node-confirm-size = Tamaño actual
+node-cleaning = Limpiando la caché de { $tool }…
+node-searching-status = Buscando node_modules · { $n } encontrados
+node-cache-done = Caché de { $tool } limpia: se liberaron { $size }.
+node-cache-failed = No se pudo limpiar la caché de { $tool }: { $error }

@@ -2,7 +2,6 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -22,6 +21,8 @@ use crate::ui_kit::{
     card, card_header, section_title, swatch, usage_color, view_layout, StackedBar, UsageBar,
 };
 
+mod reclaimable;
+
 const LARGEST: usize = 20;
 
 pub struct SummaryView {
@@ -38,7 +39,7 @@ impl SummaryView {
         }
     }
 
-    fn navigate(&self, view: View, cx: &mut Context<Self>) {
+    pub(super) fn navigate(&self, view: View, cx: &mut Context<Self>) {
         self.state
             .update(cx, |_, cx| cx.emit(StateEvent::Navigate(view)));
     }
@@ -259,77 +260,6 @@ impl SummaryView {
                             .children(legend),
                     ),
             )
-    }
-
-    fn render_reclaimable(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let state = self.state.read(cx);
-        let clean = &state.clean;
-        let system_size = clean.total_size().map(|size| format::size(size, cx));
-        let docker_size = (state.docker.snapshot.as_ref())
-            .filter(|_| state.docker.is_available())
-            .map(|snapshot| format::size(snapshot.totals.reclaimable(), cx));
-        let is_calculating = clean.analyzing.is_some();
-        let is_docker_loading = state.docker.loading.is_some();
-        let rows = [
-            ("summary-reclaim-system", View::Clean),
-            ("summary-reclaim-docker", View::Docker),
-            ("summary-reclaim-node", View::Node),
-        ]
-        .map(|(key, view)| {
-            let hover = cx.theme().surface_hover();
-            let ring = cx.theme().ring;
-            div()
-                .id(key)
-                .role(gpui_kit::Role::Link)
-                .aria_label(t(key, cx))
-                .tab_index(0)
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .h(px(34.))
-                .px(px(8.))
-                .rounded(px(4.))
-                .border_1()
-                .border_color(cx.theme().transparent)
-                .cursor_pointer()
-                .hover(|style| style.bg(hover))
-                .focus_visible(|style| style.border_color(ring))
-                .on_click(cx.listener(move |this, _, _, cx| this.navigate(view, cx)))
-                .child(div().flex_1().truncate().child(t(key, cx)))
-                .map(|this| {
-                    let (is_loading, size) = match view {
-                        View::Clean => (is_calculating, &system_size),
-                        View::Docker => (is_docker_loading, &docker_size),
-                        _ => (false, &None),
-                    };
-                    match size {
-                        _ if is_loading => this.child(Spinner::new().xsmall()),
-                        Some(size) => {
-                            this.child(div().font_weight(FontWeight::SEMIBOLD).child(size.clone()))
-                        }
-                        None => {
-                            this.child(div().text_color(cx.theme().muted_foreground).child("—"))
-                        }
-                    }
-                })
-                .child(
-                    Icon::new(IconName::ChevronRight)
-                        .size(px(14.))
-                        .text_color(cx.theme().muted_foreground),
-                )
-        });
-        let hint = (system_size.is_none() && !is_calculating).then(|| {
-            div()
-                .text_size(px(12.))
-                .text_color(cx.theme().muted_foreground)
-                .child(t("summary-reclaim-hint", cx))
-                .into_any_element()
-        });
-        card(cx)
-            .col_span(2)
-            .min_w_0()
-            .child(card_header(t("summary-reclaimable", cx), hint, cx))
-            .child(div().px(px(8.)).py(px(6.)).children(rows))
     }
 
     fn render_largest(&self, scan: &Scan, cx: &Context<Self>) -> impl IntoElement {

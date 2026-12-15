@@ -1,19 +1,14 @@
 //! Pie de la tabla: lo seleccionado, por qué hay filas sin casilla y el botón de eliminar.
 
-use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _};
-use gpui_kit::{
-    div, px, App, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _};
+use gpui_kit::{div, px, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled};
 use midiskscope_docker::DockerPlan;
 
 use super::table::Tab;
 use super::DockerView;
 use crate::format;
 use crate::i18n::t;
-use crate::theme::DesignTokens as _;
-use crate::ui_kit::kbd;
+use crate::ui_kit::delete_button;
 use crate::views::confirm_docker::plan_kind;
 
 /// Texto del botón: el tipo si todo lo seleccionado es de uno; si no, genérico. Sin selección,
@@ -88,25 +83,9 @@ impl DockerView {
                     .child(t(hint_key(self.tab), cx)),
             )
             .child(
-                delete_button(label, cx)
+                delete_button("delete-docker", label, cx)
                     .disabled(!can_delete)
                     .on_click(cx.listener(|this, _, window, cx| this.delete_selected(window, cx))),
             )
     }
-}
-
-/// Botón normal con el texto en rojo y la tecla del atajo.
-fn delete_button(label: SharedString, cx: &App) -> Button {
-    let theme = cx.theme();
-    let variant = ButtonCustomVariant::new(cx)
-        .color(theme.secondary)
-        .foreground(theme.error_text())
-        .hover(theme.secondary_hover)
-        .active(theme.secondary_active);
-    Button::new("delete-docker")
-        .small()
-        .custom(variant)
-        .icon(IconName::Trash)
-        .label(label)
-        .child(kbd(t("key-delete", cx), cx))
 }

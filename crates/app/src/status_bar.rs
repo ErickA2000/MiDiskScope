@@ -141,6 +141,10 @@ impl StatusBar {
             elements.push(self.render_cancel(cx));
             return elements;
         }
+        if let Some(kind) = state.node.cleaning {
+            let label = tr("node-cleaning", [("tool", kind.name().into())], cx);
+            return self.render_task(label, None, cx);
+        }
         if state.clean.analyzing.is_some() && !state.is_scanning() {
             let mut elements = self.render_task(t("clean-analyzing", cx), None, cx);
             elements.push(self.render_cancel(cx));
@@ -148,6 +152,13 @@ impl StatusBar {
         }
         if state.docker.loading.is_some() && !state.is_scanning() {
             let mut elements = self.render_task(t("docker-loading", cx), None, cx);
+            elements.push(self.render_cancel(cx));
+            return elements;
+        }
+        if state.node.search.is_some() && !state.is_scanning() {
+            let found = format::number(state.node.projects.len() as u64, cx);
+            let label = tr("node-searching-status", [("n", found.into())], cx);
+            let mut elements = self.render_task(label, None, cx);
             elements.push(self.render_cancel(cx));
             return elements;
         }

@@ -18,11 +18,15 @@ use crate::views::View;
 
 mod clean;
 mod docker;
+mod node;
 
 pub use clean::CleanState;
 #[cfg(test)]
 pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
 pub use docker::DockerState;
+#[cfg(test)]
+pub(crate) use node::fake::{projects as fake_projects, tools as fake_tools, FakeToolchain};
+pub use node::{CacheCleaned, NodeState};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ScanStatus {
@@ -126,6 +130,7 @@ pub enum StateEvent {
     /// Terminó una limpieza; el resultado está en [`CleanState::result`].
     Cleaned,
     DockerRemoved(DockerReport),
+    NodeCacheCleaned(CacheCleaned),
 }
 
 pub struct AppState {
@@ -136,6 +141,7 @@ pub struct AppState {
     pub deleting: Option<Deleting>,
     pub clean: CleanState,
     pub docker: DockerState,
+    pub node: NodeState,
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
@@ -148,8 +154,10 @@ impl EventEmitter<StateEvent> for AppState {}
 
 impl AppState {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
         let mut this = Self {
-            home: std::env::home_dir().unwrap_or_else(|| PathBuf::from("/")),
+            node: NodeState::new(home.clone()),
+            home,
             drives: None,
             scan: None,
             deleting: None,
@@ -162,6 +170,7 @@ impl AppState {
         };
         this.refresh_drives(cx);
         this.detect_docker(cx);
+        this.detect_node(cx);
         this
     }
 
@@ -261,6 +270,10 @@ impl AppState {
             analysis.cancel();
         } else if let Some(loading) = &self.docker.loading {
             loading.cancel();
+        } else if let Some(search) = &self.node.search {
+            search.cancel();
+        } else if let Some(inspecting) = &self.node.inspecting {
+            inspecting.cancel();
         }
     }
 
@@ -373,6 +386,7 @@ impl AppState {
             let _ = this.update(cx, |this, cx| {
                 this.deleting = None;
                 this.apply_removed(insights);
+                this.forget_node_modules(&report);
                 if mode == DeleteMode::Permanent {
                     this.freed += report.done_size();
                 }

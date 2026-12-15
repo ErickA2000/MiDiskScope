@@ -3,6 +3,7 @@
 mod badge;
 mod bars;
 mod card;
+mod controls;
 mod empty_state;
 mod nav_item;
 mod segmented;
@@ -10,6 +11,7 @@ mod segmented;
 pub use badge::{admin_badge, badge, kbd, risk_badge, warning_badge};
 pub use bars::{swatch, usage_color, StackedBar, UsageBar};
 pub use card::{card, card_header, section_title};
+pub use controls::{chip, delete_button, info_note};
 pub use empty_state::{EmptyState, Tone};
 pub use nav_item::NavItem;
 pub use segmented::Segmented;
@@ -34,6 +36,7 @@ pub fn view_layout(title: SharedString, cx: &App) -> ViewLayout {
             .border_b_1()
             .border_color(theme.border),
         title,
+        title_note: None,
         subtitle: None,
         muted: theme.muted_foreground,
         actions: Vec::new(),
@@ -44,6 +47,8 @@ pub fn view_layout(title: SharedString, cx: &App) -> ViewLayout {
 pub struct ViewLayout {
     header: Div,
     title: SharedString,
+    /// Texto secundario junto al título, como «(npm / pnpm)».
+    title_note: Option<SharedString>,
     subtitle: Option<SharedString>,
     muted: gpui_kit::Hsla,
     actions: Vec<AnyElement>,
@@ -51,6 +56,11 @@ pub struct ViewLayout {
 }
 
 impl ViewLayout {
+    pub fn title_note(mut self, note: SharedString) -> Self {
+        self.title_note = Some(note);
+        self
+    }
+
     pub fn subtitle(mut self, subtitle: Option<SharedString>) -> Self {
         self.subtitle = subtitle;
         self
@@ -84,10 +94,20 @@ impl IntoElement for ViewLayout {
             .min_w_0()
             .child(
                 div()
+                    .flex()
+                    .gap(px(6.))
                     .text_size(px(20.))
                     .line_height(px(26.))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(self.title),
+                    .child(self.title)
+                    .when_some(self.title_note, |this, note| {
+                        this.child(
+                            div()
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(self.muted)
+                                .child(note),
+                        )
+                    }),
             )
             .when_some(self.subtitle, |this, subtitle| {
                 this.child(

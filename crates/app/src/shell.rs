@@ -9,18 +9,16 @@ use gpui_kit::{
     InteractiveElement as _, IntoElement, ParentElement, Render, StatefulInteractiveElement as _,
     Styled, Subscription, Window,
 };
-use midiskscope_cleaner::{CleanReport, DeleteMode, FailureReason};
-use midiskscope_docker::{Availability, DockerReport};
+use midiskscope_docker::Availability;
 
 use crate::actions::*;
-use crate::format;
 use crate::i18n::{t, tr};
 use crate::state::{AppState, StateEvent};
 use crate::status_bar::StatusBar;
 use crate::theme::ThemePreference;
 use crate::ui_kit::NavItem;
 use crate::views::{
-    removal_label, CleanView, DockerView, ExploreView, PendingView, SettingsView, SummaryView, View,
+    CleanView, DockerView, ExploreView, NodeView, PendingView, SettingsView, SummaryView, View,
 };
 
 pub struct Shell {
@@ -30,8 +28,11 @@ pub struct Shell {
     state: Entity<AppState>,
     explore: Entity<ExploreView>,
     docker: Entity<DockerView>,
+    node: Entity<NodeView>,
     /// La que muestra la barra lateral, para repintar solo cuando cambia.
     docker_availability: Option<Availability>,
+    /// `Some(false)` si no hay node, npm ni pnpm.
+    node_installed: Option<bool>,
     views: [(View, AnyView); View::ALL.len()],
     status_bar: Entity<StatusBar>,
     _subscriptions: [Subscription; 3],
@@ -53,20 +54,24 @@ impl Shell {
             this.handle_event(event, window, cx);
         });
         let observe = cx.observe(&state, |this: &mut Self, state, cx| {
-            let availability = state.read(cx).docker.availability;
-            if availability != this.docker_availability {
+            let state = state.read(cx);
+            let (availability, installed) = (state.docker.availability, state.node.installed);
+            if availability != this.docker_availability || installed != this.node_installed {
                 this.docker_availability = availability;
+                this.node_installed = installed;
                 cx.notify();
             }
         });
         let explore = cx.new(|cx| ExploreView::new(state.clone(), window, cx));
         let docker = cx.new(|cx| DockerView::new(state.clone(), cx));
+        let node = cx.new(|cx| NodeView::new(state.clone(), cx));
         let views = View::ALL.map(|view| {
             let entity: AnyView = match view {
                 View::Summary => cx.new(|cx| SummaryView::new(state.clone(), cx)).into(),
                 View::Explore => explore.clone().into(),
                 View::Clean => cx.new(|cx| CleanView::new(state.clone(), cx)).into(),
                 View::Docker => docker.clone().into(),
+                View::Node => node.clone().into(),
                 View::Settings => cx.new(|_| SettingsView).into(),
                 view => cx.new(|_| PendingView::new(view)).into(),
             };
@@ -79,7 +84,9 @@ impl Shell {
             collapsed: false,
             explore,
             docker,
+            node,
             docker_availability: None,
+            node_installed: None,
             views,
             status_bar: cx.new(|cx| StatusBar::new(state.clone(), cx)),
             state,
@@ -98,6 +105,14 @@ impl Shell {
             self.state.update(cx, |state, cx| {
                 if state.docker.snapshot.is_none() && state.docker.loading.is_none() {
                     state.load_docker(cx);
+                }
+            });
+        } else if view == View::Node {
+            self.node.update(cx, |node, cx| node.focus(window, cx));
+            self.state.update(cx, |state, cx| {
+                let node = &state.node;
+                if node.tools.is_none() && !node.searched && !node.is_busy() {
+                    state.load_node(cx);
                 }
             });
         } else {
@@ -128,6 +143,11 @@ impl Shell {
             }
             View::Clean => self.state.update(cx, |state, cx| state.analyze(cx)),
             View::Docker => self.state.update(cx, |state, cx| state.load_docker(cx)),
+            View::Node => self.state.update(cx, |state, cx| {
+                if !state.node.is_busy() {
+                    state.load_node(cx);
+                }
+            }),
             _ => {}
         }
     }
@@ -147,94 +167,7 @@ impl Shell {
             StateEvent::Deleted(report, mode) => self.notify_deleted(report, *mode, window, cx),
             StateEvent::Cleaned => self.notify_cleaned(window, cx),
             StateEvent::DockerRemoved(report) => self.notify_docker(report, window, cx),
-        }
-    }
-
-    fn notify_docker(&self, report: &DockerReport, window: &mut Window, cx: &mut Context<Self>) {
-        if !report.removed.is_empty() {
-            let size = format::size(report.freed, cx);
-            let text = tr("docker-done", [("size", size.into())], cx);
-            window.push_notification(Notification::success(text), cx);
-        }
-        if !report.cancelled.is_empty() {
-            let text = tr(
-                "docker-cancelled",
-                [("n", report.cancelled.len().into())],
-                cx,
-            );
-            window.push_notification(Notification::warning(text), cx);
-        }
-        for (removal, error) in &report.failed {
-            let text = tr(
-                "docker-failed",
-                [
-                    ("item", removal_label(removal, cx).to_string().into()),
-                    ("error", error.clone().into()),
-                ],
-                cx,
-            );
-            window.push_notification(Notification::error(text), cx);
-        }
-    }
-
-    /// En Limpieza ya se ve el resultado: solo avisa desde otra vista.
-    fn notify_cleaned(&self, window: &mut Window, cx: &mut Context<Self>) {
-        let state = self.state.read(cx);
-        let Some(result) = state.clean.result.as_ref() else {
-            return;
-        };
-        if self.active == View::Clean {
-            return;
-        }
-        let key = match result.mode {
-            DeleteMode::ToTrash => "delete-done-trash",
-            DeleteMode::Permanent => "delete-done",
-        };
-        let size = format::size(result.outcome.size, cx);
-        let mut text = tr(key, [("size", size.into())], cx).to_string();
-        let left = result.outcome.count(false) + result.outcome.count(true);
-        let note = if left > 0 {
-            text = format!("{text} {}", tr("clean-left", [("n", left.into())], cx));
-            Notification::warning(text)
-        } else {
-            Notification::success(text)
-        };
-        let shell = cx.weak_entity();
-        let note = note.on_click(move |_, window, cx| {
-            let _ = shell.update(cx, |shell, cx| shell.go_to(View::Clean, window, cx));
-        });
-        window.push_notification(note, cx);
-    }
-
-    fn notify_deleted(
-        &self,
-        report: &CleanReport,
-        mode: DeleteMode,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !report.done.is_empty() {
-            let key = match mode {
-                DeleteMode::ToTrash => "delete-done-trash",
-                DeleteMode::Permanent => "delete-done",
-            };
-            let size = format::size(report.done_size(), cx);
-            let text = tr(key, [("size", size.into())], cx);
-            window.push_notification(Notification::success(text), cx);
-        }
-        for failure in &report.failed {
-            let error = match &failure.reason {
-                FailureReason::Protected => t("delete-failed-protected", cx).to_string(),
-                FailureReason::Cancelled => t("delete-failed-cancelled", cx).to_string(),
-                FailureReason::Error(message) => message.clone(),
-            };
-            let path = format::path(&failure.item.path, &self.state.read(cx).home);
-            let text = tr(
-                "delete-failed",
-                [("path", path.into()), ("error", error.into())],
-                cx,
-            );
-            window.push_notification(Notification::error(text), cx);
+            StateEvent::NodeCacheCleaned(cleaned) => self.notify_node_cache(cleaned, window, cx),
         }
     }
 
@@ -244,10 +177,13 @@ impl Shell {
     }
 
     fn nav_item(&self, view: View, cx: &mut Context<Self>) -> NavItem {
-        let unavailable = view == View::Docker
-            && self
+        let unavailable = match view {
+            View::Docker => self
                 .docker_availability
-                .is_some_and(|a| a != Availability::Available);
+                .is_some_and(|a| a != Availability::Available),
+            View::Node => self.node_installed == Some(false),
+            _ => false,
+        };
         NavItem::new(
             view.title_key(),
             view.icon(),
@@ -441,6 +377,8 @@ mod tests {
     }
 }
 
+mod notify;
+
 #[cfg(test)]
 mod scan_tests;
 
@@ -449,3 +387,6 @@ mod clean_tests;
 
 #[cfg(test)]
 mod docker_tests;
+
+#[cfg(test)]
+mod node_tests;

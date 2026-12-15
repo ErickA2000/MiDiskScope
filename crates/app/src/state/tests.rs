@@ -44,6 +44,13 @@ fn events(cx: &mut TestAppContext, state: &Entity<AppState>) -> Rc<RefCell<Vec<S
                 }
                 StateEvent::Cleaned => "cleaned".to_owned(),
                 StateEvent::DockerRemoved(report) => format!("docker:{}", report.removed.len()),
+                StateEvent::NodeCacheCleaned(cleaned) => {
+                    format!(
+                        "node-cache:{}:{}",
+                        cleaned.kind.name(),
+                        cleaned.result.is_ok()
+                    )
+                }
             });
         })
         .detach();
