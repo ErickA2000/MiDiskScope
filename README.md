@@ -30,6 +30,9 @@ Los ajustes se guardan en `settings.json`, en la carpeta de configuración del u
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo deny check   # licencias y avisos de seguridad (cargo install cargo-deny --locked)
+# Código solo de Windows, desde Linux (CI lo comprueba en windows-latest):
+cargo clippy --workspace --exclude midiskscope --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 ```
 
 Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren administrador usan además `midiskscope-helper`, que se busca junto al ejecutable: compílalo con `cargo build --workspace`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
@@ -50,6 +53,10 @@ midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete] [--permanent]
 Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
 La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
+
+## Licencia
+
+Doble licencia, a tu elección: [MIT](LICENSE-MIT) o [Apache 2.0](LICENSE-APACHE). Los paquetes instalan ambos textos (`/usr/share/doc/midiskscope/` en Debian y Ubuntu, `/usr/share/licenses/midiskscope/` en Fedora).
 
 ## Dependencias de sistema
 

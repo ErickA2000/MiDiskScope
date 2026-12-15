@@ -20,7 +20,7 @@ cargo tree -d --depth 0 --prefix none | grep '^gpui'   # debe salir vacío (gpui
 scripts/package.sh [deb|rpm|appimage|nsis|wix]         # paquetes en target/release/packages
 ```
 
-CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con `-D warnings`, tests (todo con `--locked`) y la comprobación de gpui duplicado. En Linux hacen falta las dependencias de sistema de GPUI (lista en `README.md`).
+CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con `-D warnings`, tests (todo con `--locked`) y la comprobación de gpui duplicado; un job aparte pasa `cargo-deny` (`deny.toml`: licencias permisivas, RustSec, fuentes). Dependabot (`.github/dependabot.yml`) excluye `gpui-kit`. En Linux hacen falta las dependencias de sistema de GPUI (lista en `README.md`).
 
 ## Arquitectura
 

@@ -20,7 +20,7 @@ Complementa a los otros documentos, no los sustituye:
 
 | Fase | Objetivo | Puntos | Hechos |
 |---|---|---|---|
-| A | Base del proyecto: CI, licencias y dependencias | 5 | 0 |
+| A | Base del proyecto: CI, licencias y dependencias | 5 | 4 (falta A1) |
 | B | Listo para la primera versión pública | 6 | 0 |
 | C | Mejoras rápidas de lo que ya existe | 9 | 0 |
 | D | Rendimiento y escaneo | 4 | 0 |
@@ -37,17 +37,17 @@ Lo más urgente: sin esto, los cambios llegan a `dev` sin que nadie los comprueb
   - **Por qué:** `ci.yml` solo se lanza con push o PR a `main`. Los PR #8 y #9, hacia `dev`, no pasaron por la CI en Linux ni en Windows; por eso dos imports que rompían el clippy de Windows llegaron a `dev`.
   - **Qué:** añadir `dev` a `branches` en `push` y `pull_request` de `.github/workflows/ci.yml`.
   - **Hecho cuando:** un PR hacia `dev` muestra las comprobaciones de Ubuntu y Windows.
-- [ ] **A2 · Archivos de licencia** · S
+- [x] **A2 · Archivos de licencia** · S
   - **Por qué:** `Cargo.toml` y los paquetes declaran «MIT OR Apache-2.0», pero no hay texto de licencia en el repositorio.
   - **Qué:** `LICENSE-MIT` y `LICENSE-APACHE` en la raíz, con el titular acordado; incluirlos en los paquetes (`.deb`, `.rpm`, instaladores) y mencionarlos en el README.
   - **Hecho cuando:** los paquetes los instalan (`/usr/share/doc/midiskscope/`) y el README los enlaza.
-- [ ] **A3 · Revisión de dependencias en CI** · M
+- [x] **A3 · Revisión de dependencias en CI** · M
   - **Qué:** `cargo-deny` (licencias permitidas, vulnerabilidades de RustSec, fuentes y crates duplicados) con `deny.toml`, ejecutado en CI. Tendrá que convivir con los duplicados que arrastra GPUI.
   - **Hecho cuando:** un paso de CI falla si entra una dependencia con licencia no permitida o con un aviso de seguridad.
-- [ ] **A4 · Actualización automática de dependencias** · S
+- [x] **A4 · Actualización automática de dependencias** · S
   - **Qué:** `.github/dependabot.yml` para Cargo y GitHub Actions, agrupando las actualizaciones menores. `gpui-kit` sigue fijado con `=0.13.0` (ver `NOTAS_GPUI.md`) y se excluye.
   - **Depende de:** A1, para que los PR de Dependabot pasen CI.
-- [ ] **A5 · Clippy de Windows para todos los crates en CI** · S
+- [x] **A5 · Clippy de Windows para todos los crates en CI** · S
   - **Por qué:** CI ya compila en `windows-latest`, pero conviene que ese paso sea explícito y que el target `x86_64-pc-windows-msvc` quede documentado para quien trabaje desde Linux.
   - **Qué:** mantener el job de Windows con `clippy -D warnings` y anotar en `CONTRIBUTING.md` (C9) cómo comprobarlo en local.
 
@@ -178,7 +178,10 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 
 | Punto | Fecha | PR | Notas |
 |---|---|---|---|
-| — | — | — | Ningún punto terminado todavía |
+| A5 | 2026-12-15 | — | El paso `clippy -D warnings` ya corre en `windows-latest` (matriz de `ci.yml`); se anota en el workflow. Cómo comprobarlo desde Linux (`--target x86_64-pc-windows-msvc`) queda en el README hasta que exista `CONTRIBUTING.md` (C9). |
+| A4 | 2026-12-15 | — | `.github/dependabot.yml` (Cargo y Actions, semanal, agrupa minor/patch, PR hacia `dev`, `gpui-kit` excluido). Sus PR solo pasarán CI cuando se haga A1. |
+| A3 | 2026-12-15 | — | `deny.toml` + job `deny` en CI. Licencias permisivas, fuentes solo crates.io, duplicados en aviso. Ignora RUSTSEC-2026-0543 (chrono sin mantenimiento, sin vulnerabilidad). |
+| A2 | 2026-12-15 | — | `LICENSE-MIT` y `LICENSE-APACHE` con titular «MiDiskScope contributors» (**confirmar el titular**). Los paquetes los instalan; el README los enlaza. |
 
 ## Ideas descartadas o aplazadas
 
