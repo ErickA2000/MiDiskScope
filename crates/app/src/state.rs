@@ -16,10 +16,14 @@ use midiskscope_scanner::{
 
 use crate::views::View;
 
+mod apps;
 mod clean;
 mod docker;
 mod node;
 
+#[cfg(test)]
+pub(crate) use apps::fake::{app as fake_app, apps as fake_apps, FakeInventory};
+pub use apps::AppsState;
 pub use clean::CleanState;
 #[cfg(test)]
 pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
@@ -131,6 +135,8 @@ pub enum StateEvent {
     Cleaned,
     DockerRemoved(DockerReport),
     NodeCacheCleaned(CacheCleaned),
+    /// No se pudo abrir el desinstalador de la aplicación: nombre y error.
+    UninstallerFailed(String, String),
 }
 
 pub struct AppState {
@@ -142,6 +148,7 @@ pub struct AppState {
     pub clean: CleanState,
     pub docker: DockerState,
     pub node: NodeState,
+    pub apps: AppsState,
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
@@ -163,6 +170,7 @@ impl AppState {
             deleting: None,
             clean: CleanState::default(),
             docker: DockerState::default(),
+            apps: AppsState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),
             revision: 0,
@@ -274,6 +282,8 @@ impl AppState {
             search.cancel();
         } else if let Some(inspecting) = &self.node.inspecting {
             inspecting.cancel();
+        } else if let Some(loading) = &self.apps.loading {
+            loading.cancel();
         }
     }
 

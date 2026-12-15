@@ -51,6 +51,7 @@ fn events(cx: &mut TestAppContext, state: &Entity<AppState>) -> Rc<RefCell<Vec<S
                         cleaned.result.is_ok()
                     )
                 }
+                StateEvent::UninstallerFailed(name, _) => format!("uninstaller:{name}"),
             });
         })
         .detach();

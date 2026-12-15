@@ -107,6 +107,18 @@ pub fn exact_date(timestamp: i64, cx: &App) -> SharedString {
     }
 }
 
+/// Solo el día: «14/03/2026» o «2026-03-14». `—` si no se conoce.
+pub fn date(timestamp: i64, cx: &App) -> SharedString {
+    let pattern = match language(cx) {
+        Language::Spanish => "%d/%m/%Y",
+        Language::English => "%Y-%m-%d",
+    };
+    match Local.timestamp_opt(timestamp, 0).single() {
+        Some(date) if timestamp > 0 => date.format(pattern).to_string().into(),
+        _ => "—".into(),
+    }
+}
+
 pub fn date_time(date: DateTime<Local>, cx: &App) -> SharedString {
     let pattern = match language(cx) {
         Language::Spanish => "%d/%m/%Y, %H:%M",
@@ -207,6 +219,27 @@ mod tests {
             assert_eq!(exact_date(date.timestamp(), cx), expected);
             assert_eq!(exact_date(0, cx), "—");
             assert_eq!(exact_date(-5, cx), "—");
+        });
+    }
+
+    #[gpui_kit::test]
+    fn date_shows_only_the_day_in_each_language(cx: &mut TestAppContext) {
+        let day = Local.with_ymd_and_hms(2026, 3, 4, 23, 59, 0).unwrap();
+        both(cx, |language, cx| {
+            let expected = match language {
+                Language::Spanish => "04/03/2026",
+                Language::English => "2026-03-04",
+            };
+            assert_eq!(date(day.timestamp(), cx), expected);
+        });
+    }
+
+    #[gpui_kit::test]
+    fn date_of_unknown_timestamps_is_a_dash(cx: &mut TestAppContext) {
+        both(cx, |_, cx| {
+            assert_eq!(date(0, cx), "—");
+            assert_eq!(date(-86_400, cx), "—");
+            assert_eq!(date(i64::MAX, cx), "—", "fuera de rango no debe fallar");
         });
     }
 
