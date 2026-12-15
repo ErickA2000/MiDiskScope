@@ -46,10 +46,11 @@ category = "Utility"
 description = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
 long-description = "Muestra qué ocupa espacio en disco, limpia temporales y cachés, y revisa Docker, Node y las aplicaciones instaladas. Nunca borra nada sin preguntar."
 copyright = "MIT OR Apache-2.0"
-before-packaging-command = "cargo build --release --locked -p midiskscope -p midiskscope-cleaner"
+before-packaging-command = "cargo build --release --locked -p midiskscope -p midiskscope-cleaner -p midiskscope-cli"
 binaries = [
     { path = "midiskscope", main = true },
     { path = "midiskscope-helper", main = false },
+    { path = "midiskscope-cli", main = false },
 ]
 icons = [
     "../../packaging/icons/32x32.png",
@@ -101,6 +102,7 @@ summary = "Analiza el uso del disco y limpia temporales, Docker y Node de forma 
 assets = [
     { source = "../../target/release/midiskscope", dest = "/usr/bin/midiskscope", mode = "755" },
     { source = "../../target/release/midiskscope-helper", dest = "/usr/bin/midiskscope-helper", mode = "755" },
+    { source = "../../target/release/midiskscope-cli", dest = "/usr/bin/midiskscope-cli", mode = "755" },
     { source = "../../packaging/linux/midiskscope.desktop", dest = "/usr/share/applications/midiskscope.desktop", mode = "644" },
     { source = "../../packaging/linux/midiskscope.metainfo.xml", dest = "/usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml", mode = "644" },
     { source = "../../packaging/linux/io.github.ericka2000.midiskscope.policy", dest = "/usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy", mode = "644" },

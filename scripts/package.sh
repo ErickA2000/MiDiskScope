@@ -34,7 +34,7 @@ for format in "${formats[@]}"; do
 done
 
 # La aplicación y el auxiliar elevado van siempre juntos.
-cargo build --release --locked -p midiskscope -p midiskscope-cleaner
+cargo build --release --locked -p midiskscope -p midiskscope-cleaner -p midiskscope-cli
 mkdir -p "$out"
 
 if [[ ${#packager[@]} -gt 0 ]]; then

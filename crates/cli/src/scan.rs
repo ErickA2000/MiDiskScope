@@ -1,0 +1,231 @@
+//! `scan`: recorre una carpeta y muestra lo que más ocupa.
+
+use std::path::PathBuf;
+use std::thread;
+
+use clap::Args;
+use midiskscope_core::CancelToken;
+use midiskscope_scanner::{
+    scan, Insights, NodeId, Outcome, ScanEvent, ScanOptions, ScanProgress, SharedTree, Tree,
+};
+use serde_json::{json, Value};
+
+use crate::output::{self, size, Table};
+use crate::Common;
+
+#[derive(Args, Debug)]
+pub struct ScanArgs {
+    /// Folder to scan (default: the home folder).
+    pub path: Option<PathBuf>,
+    /// How many folders and files to show.
+    #[arg(long, default_value_t = 10)]
+    pub top: usize,
+    /// Folder to skip (repeatable).
+    #[arg(long = "exclude", value_name = "PATH")]
+    pub excluded: Vec<PathBuf>,
+    /// Also enter other file systems (mounted drives, network shares).
+    #[arg(long)]
+    pub cross_file_systems: bool,
+    #[command(flatten)]
+    pub common: Common,
+}
+
+pub fn run(args: &ScanArgs) -> crate::Result {
+    let root = match &args.path {
+        Some(path) => path.clone(),
+        None => crate::home()?,
+    };
+    let root = root
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", root.display()))?;
+    let options = ScanOptions {
+        cross_file_systems: args.cross_file_systems,
+        excluded: args.excluded.clone(),
+    };
+    let tree = SharedTree::new(Tree::new(&root));
+    let (sender, events) = flume::unbounded();
+    let worker = {
+        let tree = tree.clone();
+        thread::spawn(move || scan(&tree, &options, &CancelToken::new(), &sender))
+    };
+    let mut finished = None;
+    for event in events.iter() {
+        match event {
+            ScanEvent::Progress(progress) => output::progress(&format!(
+                "{} files · {}",
+                progress.files,
+                size(progress.size)
+            )),
+            ScanEvent::Finished {
+                outcome,
+                progress,
+                insights,
+            } => finished = Some((outcome, progress, insights)),
+        }
+    }
+    output::progress_done();
+    let _ = worker.join();
+    let Some((outcome, progress, insights)) = finished else {
+        return Err("the scan stopped unexpectedly".into());
+    };
+    if let Outcome::Failed(message) = outcome {
+        return Err(format!("{}: {message}", root.display()).into());
+    }
+    let tree = tree.read();
+    let report = Report::new(&tree, &progress, &insights, args.top);
+    if args.common.json {
+        println!("{:#}", report.json());
+    } else {
+        print!("{}", report.text());
+    }
+    Ok(())
+}
+
+/// Lo que se muestra de un escaneo terminado.
+pub struct Report {
+    root: PathBuf,
+    size: u64,
+    progress: ScanProgress,
+    /// Ruta, tamaño y si es una carpeta.
+    children: Vec<(PathBuf, u64, bool)>,
+    largest: Vec<(PathBuf, u64)>,
+}
+
+impl Report {
+    pub fn new(tree: &Tree, progress: &ScanProgress, insights: &Insights, top: usize) -> Self {
+        let children = (tree.children_by_size(NodeId::ROOT).into_iter().take(top))
+            .map(|id| (tree.path(id), tree.node(id).size, tree.node(id).is_dir()))
+            .collect();
+        let largest = (insights.largest.iter().take(top))
+            .map(|&id| (tree.path(id), tree.node(id).size))
+            .collect();
+        Self {
+            root: tree.root().to_path_buf(),
+            size: tree.node(NodeId::ROOT).size,
+            progress: *progress,
+            children,
+            largest,
+        }
+    }
+
+    pub fn text(&self) -> String {
+        let p = &self.progress;
+        let mut text = format!(
+            "{}: {} in {} files and {} folders ({:.1} s)\n",
+            self.root.display(),
+            size(self.size),
+            p.files,
+            p.dirs,
+            p.elapsed.as_secs_f64()
+        );
+        if p.issues > 0 {
+            text.push_str(&format!("{} entries could not be read\n", p.issues));
+        }
+        let mut table = Table::new(&[("SIZE", true), ("%", true), ("NAME", false)]);
+        for (path, bytes, is_dir) in &self.children {
+            let name = path
+                .file_name()
+                .unwrap_or(path.as_os_str())
+                .to_string_lossy();
+            let slash = if *is_dir { "/" } else { "" };
+            table.row(vec![
+                size(*bytes),
+                percent(*bytes, self.size),
+                format!("{name}{slash}"),
+            ]);
+        }
+        if !table.is_empty() {
+            text.push('\n');
+            text.push_str(&table.render());
+        }
+        let mut table = Table::new(&[("SIZE", true), ("LARGEST FILES", false)]);
+        for (path, bytes) in &self.largest {
+            table.row(vec![size(*bytes), path.display().to_string()]);
+        }
+        if !table.is_empty() {
+            text.push('\n');
+            text.push_str(&table.render());
+        }
+        text
+    }
+
+    pub fn json(&self) -> Value {
+        let p = &self.progress;
+        json!({
+            "path": self.root,
+            "size": self.size,
+            "files": p.files,
+            "dirs": p.dirs,
+            "issues": p.issues,
+            "seconds": p.elapsed.as_secs_f64(),
+            "children": self.children.iter().map(|(path, size, is_dir)| json!({
+                "path": path, "size": size, "dir": is_dir,
+            })).collect::<Vec<_>>(),
+            "largest_files": self.largest.iter().map(|(path, size)| json!({
+                "path": path, "size": size,
+            })).collect::<Vec<_>>(),
+        })
+    }
+}
+
+/// Porcentaje con un decimal; `—` si el total es cero.
+fn percent(part: u64, total: u64) -> String {
+    if total == 0 {
+        return "—".into();
+    }
+    format!("{:.1}", part as f64 * 100. / total as f64)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    /// Escanea `root` como lo hace `run`, sin imprimir nada.
+    fn report(root: &std::path::Path, top: usize) -> Report {
+        let tree = SharedTree::new(Tree::new(root));
+        let (sender, events) = flume::unbounded();
+        scan(&tree, &ScanOptions::default(), &CancelToken::new(), &sender);
+        let Some(ScanEvent::Finished {
+            progress, insights, ..
+        }) = events.drain().last()
+        else {
+            panic!("no Finished event");
+        };
+        let tree = tree.read();
+        Report::new(&tree, &progress, &insights, top)
+    }
+
+    #[test]
+    fn shows_the_largest_children_and_files_first() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("big")).unwrap();
+        fs::write(dir.path().join("big/a.bin"), vec![0; 40_000]).unwrap();
+        fs::write(dir.path().join("small.txt"), vec![0; 1_000]).unwrap();
+        fs::write(dir.path().join("medium.txt"), vec![0; 5_000]).unwrap();
+
+        let report = report(dir.path(), 2);
+        let names: Vec<_> = report.children.iter().map(|(p, ..)| p.clone()).collect();
+        assert_eq!(
+            names,
+            [dir.path().join("big"), dir.path().join("medium.txt")]
+        );
+        assert_eq!(report.largest[0].0, dir.path().join("big/a.bin"));
+        assert_eq!(report.largest.len(), 2);
+
+        let text = report.text();
+        assert!(text.contains("big/"), "{text}");
+        assert!(!text.contains("small.txt"), "{text}");
+        let json = report.json();
+        assert_eq!(json["files"], 3);
+        assert_eq!(json["children"][0]["dir"], true);
+        assert_eq!(json["children"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn percentages_never_divide_by_zero() {
+        assert_eq!(percent(1, 4), "25.0");
+        assert_eq!(percent(0, 0), "—");
+    }
+}
