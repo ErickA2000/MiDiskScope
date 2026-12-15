@@ -23,6 +23,9 @@ pub struct Settings {
     pub cross_file_systems: bool,
     /// Guardar el último escaneo de cada carpeta para compararlo con el siguiente.
     pub keep_history: bool,
+    /// Windows: leer la MFT al escanear una unidad NTFS entera (Fase 7). Solo funciona con la
+    /// aplicación abierta como administrador; si no, se hace el escaneo normal.
+    pub fast_ntfs: bool,
 }
 
 impl Default for Settings {
@@ -33,6 +36,7 @@ impl Default for Settings {
             excluded: Vec::new(),
             cross_file_systems: false,
             keep_history: true,
+            fast_ntfs: false,
         }
     }
 }
@@ -131,6 +135,7 @@ impl Settings {
         ScanOptions {
             cross_file_systems: self.cross_file_systems,
             excluded: self.excluded.clone(),
+            fast_ntfs: self.fast_ntfs,
         }
     }
 

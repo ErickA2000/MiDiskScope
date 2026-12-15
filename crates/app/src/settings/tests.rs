@@ -54,6 +54,7 @@ fn save_then_load_round_trips() {
         excluded: vec![PathBuf::from("/a"), PathBuf::from("/b")],
         cross_file_systems: true,
         keep_history: false,
+        fast_ntfs: true,
     };
     settings.save(&file).unwrap();
     assert_eq!(Settings::load(&file), settings);

@@ -53,6 +53,11 @@ impl SettingsView {
         cx.notify();
     }
 
+    fn set_fast_ntfs(&mut self, fast: bool, cx: &mut Context<Self>) {
+        Settings::update(cx, |settings| settings.fast_ntfs = fast);
+        cx.notify();
+    }
+
     fn render_general(&self, cx: &Context<Self>) -> Div {
         let language = LanguagePreference::current(cx);
         let language_label = t("settings-language", cx);
@@ -149,6 +154,21 @@ impl SettingsView {
                 });
             }));
         let cross_label = t("settings-cross-fs", cx);
+        let fast_label = t("settings-fast-ntfs", cx);
+        // Solo hay MFT que leer en Windows.
+        let fast_ntfs = cfg!(windows).then(|| {
+            row(
+                fast_label.clone(),
+                Some(t("settings-fast-ntfs-desc", cx)),
+                Switch::new("fast-ntfs")
+                    .checked(settings.fast_ntfs)
+                    .accessibility_label(fast_label)
+                    .on_click(
+                        cx.listener(|this, checked: &bool, _, cx| this.set_fast_ntfs(*checked, cx)),
+                    ),
+                cx,
+            )
+        });
 
         section(t("settings-scan", cx), cx)
             .child(
@@ -179,6 +199,7 @@ impl SettingsView {
                     })),
                 cx,
             ))
+            .children(fast_ntfs)
             .child(
                 div()
                     .px(px(16.))

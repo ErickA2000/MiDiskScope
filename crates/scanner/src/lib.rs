@@ -4,6 +4,7 @@ mod drives;
 mod history;
 mod insights;
 mod metadata;
+mod ntfs;
 mod scan;
 mod tree;
 

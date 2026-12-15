@@ -26,6 +26,10 @@ pub struct ScanArgs {
     /// Also enter other file systems (mounted drives, network shares).
     #[arg(long)]
     pub cross_file_systems: bool,
+    /// Windows: read the MFT when scanning a whole NTFS drive (needs an administrator
+    /// terminal; otherwise the normal scan is used).
+    #[arg(long)]
+    pub fast_ntfs: bool,
     #[command(flatten)]
     pub common: Common,
 }
@@ -41,6 +45,7 @@ pub fn run(args: &ScanArgs) -> crate::Result {
     let options = ScanOptions {
         cross_file_systems: args.cross_file_systems,
         excluded: args.excluded.clone(),
+        fast_ntfs: args.fast_ntfs,
     };
     let tree = SharedTree::new(Tree::new(&root));
     let (sender, events) = flume::unbounded();
