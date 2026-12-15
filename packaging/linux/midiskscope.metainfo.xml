@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ericka2000.midiskscope</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>MiDiskScope</name>
+  <summary>See what takes up disk space and clean it safely</summary>
+  <summary xml:lang="es">Mira qué ocupa tu disco y límpialo de forma segura</summary>
+  <description>
+    <p>Native desktop application to analyze disk usage, clean temporary files and caches, and review Docker, Node and the installed applications. Nothing is deleted without asking first.</p>
+    <p xml:lang="es">Aplicación de escritorio nativa para analizar el uso del disco, limpiar temporales y cachés, y revisar Docker, Node y las aplicaciones instaladas. Nunca borra nada sin preguntar.</p>
+  </description>
+  <launchable type="desktop-id">midiskscope.desktop</launchable>
+  <url type="homepage">https://github.com/ErickA2000/MiDiskScope</url>
+  <provides>
+    <binary>midiskscope</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-15"/>
+  </releases>
+</component>

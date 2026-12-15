@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Permite a pkexec mostrar un mensaje claro al ejecutar el auxiliar de limpieza.
+     midiskscope-helper solo acepta identificadores de operaciones, nunca rutas. -->
+<policyconfig>
+  <vendor>MiDiskScope</vendor>
+  <vendor_url>https://github.com/ErickA2000/MiDiskScope</vendor>
+  <action id="io.github.ericka2000.midiskscope.helper">
+    <description>Clean system caches and logs</description>
+    <description xml:lang="es">Limpiar cachés y registros del sistema</description>
+    <message>MiDiskScope needs administrator permissions to clean system caches and logs</message>
+    <message xml:lang="es">MiDiskScope necesita permisos de administrador para limpiar cachés y registros del sistema</message>
+    <icon_name>midiskscope</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/midiskscope-helper</annotate>
+  </action>
+</policyconfig>

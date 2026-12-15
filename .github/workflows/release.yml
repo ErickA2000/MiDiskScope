@@ -1,0 +1,90 @@
+name: Paquetes
+
+# Genera los paquetes de Linux (deb, rpm para Fedora y AppImage) y Windows (NSIS y MSI).
+# Con una etiqueta v* los adjunta a un borrador de release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    # La glibc más antigua soportada da paquetes que funcionan en más distribuciones.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Dependencias de sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev \
+            libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 \
+            libfuse2 file
+      - name: Herramientas de empaquetado
+        run: cargo install cargo-packager cargo-generate-rpm --locked
+      - name: Paquetes
+        env:
+          # linuxdeploy es un AppImage: sin FUSE en el runner, se extrae y se ejecuta.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: scripts/package.sh deb rpm appimage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            target/release/packages/*.deb
+            target/release/packages/*.rpm
+            target/release/packages/*.AppImage
+
+  # Comprueba que el .rpm se instala en Fedora con sus dependencias.
+  fedora:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: Instalar el paquete
+        run: |
+          dnf install -y ./*.rpm
+          rpm -ql midiskscope
+          test -x /usr/bin/midiskscope
+          test -x /usr/bin/midiskscope-helper
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Herramientas de empaquetado
+        run: cargo install cargo-packager --locked
+      - name: Paquetes
+        shell: bash
+        run: scripts/package.sh nsis wix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            target/release/packages/*.exe
+            target/release/packages/*.msi
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, fedora, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: packages/*

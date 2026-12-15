@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=MiDiskScope
+GenericName=Disk Usage Analyzer
+GenericName[es]=Analizador de uso de disco
+Comment=See what takes up disk space and clean temporary files, Docker and Node safely
+Comment[es]=Mira qué ocupa tu disco y limpia temporales, Docker y Node de forma segura
+Exec=midiskscope
+Icon=midiskscope
+Terminal=false
+Categories=System;Utility;Filesystem;
+Keywords=disk;space;usage;clean;cache;docker;node;npm;pnpm;
+Keywords[es]=disco;espacio;uso;limpiar;caché;docker;node;npm;pnpm;
+StartupWMClass=midiskscope
