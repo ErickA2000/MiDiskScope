@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas. Estado: Fase 5 (Aplicaciones). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos) y `docs/NOTAS_GPUI.md`.
+MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas. Estado: Fase 6 (pulido y distribución). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos), `docs/NOTAS_GPUI.md` y `docs/EMPAQUETADO.md`.
 
 ## Comandos
 
@@ -14,6 +14,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo test -p midiskscope <nombre_del_test>   # un solo test
 cargo tree -d --depth 0 --prefix none | grep '^gpui'   # debe salir vacío (gpui duplicado)
+scripts/package.sh [deb|rpm|appimage|nsis|wix]         # paquetes en target/release/packages
 ```
 
 CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con `-D warnings`, tests (todo con `--locked`) y la comprobación de gpui duplicado. En Linux hacen falta las dependencias de sistema de GPUI (lista en `README.md`).
@@ -23,14 +24,15 @@ CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con
 Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI**; `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
 
 Dentro de `crates/app/src`:
-- `main.rs`: `init(cx)` registra, en este orden, gpui-kit, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
+- `main.rs`: `init(cx)` registra, en este orden, gpui-kit, ajustes, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
+- `settings.rs`: `Settings` (idioma, tema, carpetas excluidas, cruzar sistemas de archivos, historial) en `settings.json`; `Settings::get` y `Settings::update`, que guarda al momento. En los tests nunca se lee ni escribe el archivo del equipo (`init_with_file` para probarlo con uno temporal).
 - `shell.rs`: `Shell` es la vista raíz (barra lateral, contenido, barra de estado) y toma el foco al crearse para que lleguen los atajos con contexto.
-- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados; la limpieza, en `state/clean.rs`, y Docker, en `state/docker.rs`. El trabajo pesado va en `background_spawn`.
+- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados; la limpieza, en `state/clean.rs`; Docker, en `state/docker.rs`, y el historial de escaneos, en `state/history.rs` (`Snapshot` y `Comparison` del crate `scanner`; `history_dir` es `None` en los tests). El trabajo pesado va en `background_spawn`.
 - `views/`: enum `View` con `title_key` e icono; las vistas aún no implementadas usan `pending.rs`.
 - `widgets/treemap.rs`: cálculo del treemap, puro y sin GPUI.
 - `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`, tarjetas y barras) sobre gpui-component.
-- `theme.rs` + `themes/midiskscope.json`: los colores viven en el JSON (temas Noche/Lavanda); los tokens sin equivalente directo, en `DesignTokens`. El tema sigue al sistema y aún no se persiste (Fase 6).
-- `i18n.rs` + `locales/{es,en}.ftl`: Fluent. Todo texto visible va por `i18n::t(clave)`; nunca texto fijo en las vistas. Hay tests que exigen las mismas claves en ambos idiomas y un título por vista.
+- `theme.rs` + `themes/midiskscope.json`: los colores viven en el JSON (temas Noche/Lavanda); los tokens sin equivalente directo, en `DesignTokens`. La preferencia (sistema, claro u oscuro) se guarda en los ajustes. Un test exige contraste WCAG AA (4,5:1) en todos los textos: compruébalo si cambias un color.
+- `i18n.rs` + `locales/{es,en}.ftl`: Fluent. Todo texto visible va por `i18n::t(clave)`; nunca texto fijo en las vistas. Hay tests que exigen las mismas claves en ambos idiomas y un título por vista. El idioma se cambia en caliente: una vista que guarde un texto (p. ej. el placeholder de un `InputState`) debe actualizarlo al cambiar el global `i18n::Texts` (`i18n::localized_placeholder`).
 - `assets.rs`: solo se embeben los iconos por defecto; los demás se declaran con `icon_assets!`.
 
 Todo borrado pasa por `midiskscope-cleaner` (`preview` y `execute`; `preview_rules` y `clean` para la limpieza por reglas), que comprueba `ProtectedPaths`; nunca borres archivos desde otro sitio. Las reglas de limpieza están en `crates/cleaner/rules/*.toml` y cada una necesita `rule-<id>` y `rule-<id>-desc` en ambos `.ftl`. El auxiliar elevado solo acepta identificadores de `AdminTask`, nunca rutas.
@@ -40,6 +42,8 @@ Docker se borra solo con `midiskscope_docker::execute` sobre un `DockerPlan` con
 Node: las carpetas `node_modules` se borran como cualquier otra ruta (`node_plan` → `confirm_delete` → `AppState::delete`, que pasa por `midiskscope-cleaner`); las cachés solo con el comando oficial (`npm cache clean --force`, `pnpm store prune`). Lo «liberable» no cuenta los enlaces duros a archivos de fuera de la carpeta (el store de pnpm). `NodeState` usa el trait `Toolchain`: en los tests es falso (`state/node/fake.rs`) y nunca se recorre el disco ni se ejecuta npm o pnpm.
 
 Aplicaciones: **la app nunca desinstala**. En Linux muestra el comando para copiar (`sudo apt remove …`); en Windows solo abre el `UninstallString` del registro. `AppsState` usa el trait `Inventory`: en los tests es falso (`state/apps/fake.rs`) y nunca se leen los paquetes del equipo. El código de Windows (`crates/apps/src/windows.rs`, `winreg`) solo se compila allí: compruébalo con `cargo clippy -p midiskscope-apps --target x86_64-pc-windows-msvc`.
+
+Empaquetado (`docs/EMPAQUETADO.md`): configuración en `[package.metadata.packager]` y `[package.metadata.generate-rpm]` de `crates/app/Cargo.toml`; lanzador, AppStream y política de polkit en `packaging/linux/`, e iconos generados desde `crates/app/assets/logo.svg` en `packaging/icons/`. Los paquetes siempre incluyen `midiskscope-helper`.
 
 ## GPUI: reglas que no son obvias
 

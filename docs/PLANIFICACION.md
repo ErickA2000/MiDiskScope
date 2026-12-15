@@ -374,10 +374,10 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 - [x] Vista "Aplicaciones": tabla con nombre, tamaño, origen, fecha y botón "Abrir desinstalador".
 
 ### Fase 6 — Pulido y distribución (1 semana)
-- [ ] Ajustes: carpetas excluidas, cruzar sistemas de archivos, idioma (es/en), tema.
-- [ ] Historial: guardar el último escaneo (opcional, comprimido) para comparar.
-- [ ] Empaquetado: AppImage y `.deb` en Linux (`cargo-packager` o `cargo-deb`); instalador MSI o NSIS en Windows; icono y metadatos.
-- [ ] Revisión de accesibilidad: navegación completa con teclado y contraste.
+- [x] Ajustes: carpetas excluidas, cruzar sistemas de archivos, idioma (es/en), tema.
+- [x] Historial: guardar el último escaneo (opcional, comprimido) para comparar.
+- [x] Empaquetado: AppImage y `.deb` en Linux (`cargo-packager` o `cargo-deb`), `.rpm` para Fedora (`cargo-generate-rpm`); instalador MSI o NSIS en Windows; icono y metadatos. Ver `docs/EMPAQUETADO.md`.
+- [x] Revisión de accesibilidad: navegación completa con teclado y contraste.
 
 ### Fase 7 — Opcional
 - Escaneo rápido NTFS por MFT.

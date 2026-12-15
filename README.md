@@ -1,11 +1,23 @@
 # MiDiskScope
 
-Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker y Node.
+Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas.
 
-Estado: Fase 3 (Docker). Funcionan Resumen, Explorar, Limpieza y Docker; las demás vistas aún están vacías.
+Estado: Fase 6 (pulido y distribución). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Node y Ajustes, con historial para comparar escaneos.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
+- Empaquetado: [`docs/EMPAQUETADO.md`](docs/EMPAQUETADO.md)
+
+## Instalación
+
+Los paquetes se generan con `scripts/package.sh` (o en CI con el flujo «Paquetes»):
+
+- Debian y Ubuntu: `sudo apt install ./midiskscope_<versión>_amd64.deb`
+- Fedora: `sudo dnf install ./midiskscope-<versión>-1.x86_64.rpm`
+- Cualquier Linux: `MiDiskScope_<versión>_x86_64.AppImage` (sin las limpiezas que piden administrador)
+- Windows: `MiDiskScope_<versión>_x64-setup.exe` o el `.msi`
+
+Los ajustes se guardan en `settings.json`, en la carpeta de configuración del usuario (`~/.config/midiskscope` en Linux, `%APPDATA%\midiskscope` en Windows); el registro y el historial de escaneos, en la de datos (`~/.local/share/midiskscope`, `%LOCALAPPDATA%\midiskscope`).
 
 ## Estructura
 
