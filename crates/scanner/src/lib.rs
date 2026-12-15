@@ -1,12 +1,14 @@
 //! Recorrido del disco, árbol de tamaños y agregados. Sin dependencias de la interfaz.
 
 mod drives;
+mod history;
 mod insights;
 mod metadata;
 mod scan;
 mod tree;
 
 pub use drives::{list_drives, Drive};
+pub use history::{clear_history, relative_path, Change, Comparison, Snapshot};
 pub use insights::{ExtensionTotal, Insights};
 pub use scan::{scan, Outcome, ScanEvent, ScanOptions, ScanProgress};
 pub use tree::{CategoryTotal, Node, NodeId, NodeKind, ScanIssue, SharedTree, Tree};
