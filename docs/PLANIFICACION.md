@@ -363,9 +363,9 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 **Aceptación:** con Docker apagado o sin instalar la vista muestra un estado claro, sin errores; los tamaños coinciden con `docker system df`.
 
 ### Fase 4 — Node (npm / pnpm) (3–5 días)
-- [ ] `node` con búsqueda de `node_modules`, cachés y globales.
-- [ ] Vista "Node": lista de proyectos con `node_modules` (ordenable por tamaño y antigüedad), tarjetas de caché npm y store pnpm, y globales.
-- [ ] Selección múltiple ("todos los de más de 90 días") y borrado.
+- [x] `node` con búsqueda de `node_modules`, cachés y globales.
+- [x] Vista "Node": lista de proyectos con `node_modules` (ordenable por tamaño y antigüedad), tarjetas de caché npm y store pnpm, y globales.
+- [x] Selección múltiple ("todos los de más de 90 días") y borrado.
 
 **Aceptación:** el tamaño del store de pnpm no se duplica en los proyectos que lo enlazan; las limpiezas usan las herramientas oficiales cuando existen.
 
