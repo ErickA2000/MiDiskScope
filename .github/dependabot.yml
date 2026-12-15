@@ -1,0 +1,28 @@
+# Actualización automática de dependencias (docs/MEJORAS.md, A4).
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Los PR van a dev, como el resto del trabajo.
+    target-branch: dev
+    commit-message:
+      prefix: "chore: ⬆️"
+    ignore:
+      # Fijado con `=` a propósito (docs/NOTAS_GPUI.md): se actualiza a mano.
+      - dependency-name: gpui-kit
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: dev
+    commit-message:
+      prefix: "chore: ⬆️"
+    groups:
+      actions:
+        update-types: [minor, patch]
