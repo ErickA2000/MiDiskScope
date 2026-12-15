@@ -97,6 +97,7 @@ fn snapshot() -> Snapshot {
             },
             ..Totals::default()
         },
+        daemon: Default::default(),
     }
 }
 

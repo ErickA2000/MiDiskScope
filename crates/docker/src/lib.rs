@@ -11,7 +11,8 @@ mod plan;
 
 pub use engine::{DockerEngine, Engine, LoadError};
 pub use model::{
-    Availability, CacheEntry, Container, ContainerState, Image, Snapshot, Totals, Usage, Volume,
+    Availability, CacheEntry, Container, ContainerState, Daemon, Image, Snapshot, Totals, Usage,
+    Volume,
 };
 pub use parse::human_size;
 pub use plan::{execute, DockerPlan, DockerReport, QuickClean, Removal, Target};
