@@ -59,7 +59,7 @@ fn zero_days_makes_any_past_change_older() {
 #[test]
 fn node_modules_hangs_from_the_project_folder() {
     assert_eq!(
-        project(0).node_modules(),
+        project(0).build_dir(),
         PathBuf::from("/p").join("node_modules")
     );
 }

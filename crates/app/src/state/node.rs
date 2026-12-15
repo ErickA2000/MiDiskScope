@@ -138,7 +138,7 @@ impl NodeState {
     /// Olvida los proyectos cuyo `node_modules` se ha borrado.
     fn forget(&mut self, report: &CleanReport) {
         let removed: HashSet<&Path> = report.done.iter().map(|i| i.path.as_path()).collect();
-        let gone = |project: &Project| removed.contains(project.node_modules().as_path());
+        let gone = |project: &Project| removed.contains(project.build_dir().as_path());
         for project in self.projects.iter().filter(|p| gone(p)) {
             self.selected.remove(&project.path);
         }
@@ -285,7 +285,7 @@ impl AppState {
     pub fn node_plan(&self) -> CleanPlan {
         let items = (self.node.selected().into_iter())
             .map(|project| CleanItem {
-                path: project.node_modules(),
+                path: project.build_dir(),
                 size: project.freeable,
             })
             .collect();

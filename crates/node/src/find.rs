@@ -1,4 +1,4 @@
-//! Búsqueda de carpetas `node_modules` bajo una ruta.
+//! Búsqueda de carpetas `node_modules` y `target` de Rust bajo una ruta.
 
 use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
@@ -22,10 +22,12 @@ pub enum SearchEvent {
 /// Carpetas del sistema que no tiene sentido recorrer.
 const SKIPPED: &[&str] = &["/proc", "/sys", "/dev", "/run"];
 
-/// Busca proyectos con `node_modules` bajo `root` y avisa de cada uno al encontrarlo.
+/// Busca proyectos con `node_modules` (o con `target`, los de Rust) bajo `root` y avisa de
+/// cada uno al encontrarlo.
 ///
-/// No entra en `node_modules` (ni en los anidados), en carpetas ocultas ni en enlaces
-/// simbólicos. Las carpetas `node_modules` de `excluded` (las de los paquetes globales) no se
+/// No entra en `node_modules` (ni en los anidados), en `target`, en carpetas ocultas ni en
+/// enlaces simbólicos. Una carpeta `target` solo cuenta si la creó Cargo: tiene `CACHEDIR.TAG`
+/// y está junto a un `Cargo.toml`. Las carpetas `node_modules` de `excluded` (las de los paquetes globales) no se
 /// devuelven: borrarlas desinstalaría esos paquetes. Devuelve `false` si se canceló.
 pub fn find_projects(
     root: &Path,
@@ -56,7 +58,13 @@ pub fn find_projects(
                 if excluded.iter().any(|e| same_path(e, &path)) {
                     continue;
                 }
-                let project = project(&dir, cancel);
+                let project = project(&dir, manager(&dir), cancel);
+                if cancel.is_cancelled() {
+                    return false;
+                }
+                on_event(SearchEvent::Found(project));
+            } else if entry.file_name() == "target" && is_cargo_target(&dir) {
+                let project = project(&dir, Manager::Cargo, cancel);
                 if cancel.is_cancelled() {
                     return false;
                 }
@@ -99,11 +107,20 @@ fn has_hidden_attribute(_: &DirEntry) -> bool {
     false
 }
 
-/// Lee un proyecto y mide su `node_modules`.
-pub(crate) fn project(dir: &Path, cancel: &CancelToken) -> Project {
-    let usage = measure(&dir.join("node_modules"), cancel);
+/// `true` si `dir/target` es la carpeta de compilación de Cargo.
+fn is_cargo_target(dir: &Path) -> bool {
+    dir.join("Cargo.toml").is_file() && dir.join("target/CACHEDIR.TAG").is_file()
+}
+
+/// Lee un proyecto y mide su carpeta de dependencias o de compilación.
+pub(crate) fn project(dir: &Path, manager: Manager, cancel: &CancelToken) -> Project {
+    let usage = measure(&dir.join(manager.build_dir()), cancel);
+    let name = match manager {
+        Manager::Cargo => crate_name(dir),
+        _ => package_name(dir),
+    };
     Project {
-        name: package_name(dir).unwrap_or_else(|| {
+        name: name.unwrap_or_else(|| {
             dir.file_name().map_or_else(
                 || dir.display().to_string(),
                 |name| name.to_string_lossy().into(),
@@ -112,8 +129,8 @@ pub(crate) fn project(dir: &Path, cancel: &CancelToken) -> Project {
         path: dir.to_path_buf(),
         size: usage.size,
         freeable: usage.freeable,
-        manager: manager(dir),
-        last_activity: last_activity(dir),
+        manager,
+        last_activity: last_activity(dir, manager.build_dir()),
     }
 }
 
@@ -122,6 +139,24 @@ fn package_name(dir: &Path) -> Option<String> {
     let value: serde_json::Value = serde_json::from_str(&text).ok()?;
     let name = value.get("name")?.as_str()?.trim();
     (!name.is_empty()).then(|| name.to_owned())
+}
+
+/// El `name` de la sección `[package]` de `Cargo.toml`. Un workspace no tiene.
+fn crate_name(dir: &Path) -> Option<String> {
+    let text = fs::read_to_string(dir.join("Cargo.toml")).ok()?;
+    let mut in_package = false;
+    for line in text.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_package = line == "[package]";
+        } else if in_package {
+            let value = line.strip_prefix("name").map(str::trim_start);
+            if let Some(value) = value.and_then(|value| value.strip_prefix('=')) {
+                let name = value.trim().trim_matches(|c| c == '"' || c == '\'').trim();
+                return (!name.is_empty()).then(|| name.to_owned());
+            }
+        }
+    }
+    None
 }
 
 /// El gestor por el archivo de bloqueo o, si no hay, por cómo está hecho `node_modules`.
@@ -138,8 +173,8 @@ pub(crate) fn manager(dir: &Path) -> Manager {
     }
 }
 
-/// Fecha más reciente de la carpeta y de lo que tiene dentro, sin contar `node_modules`.
-pub(crate) fn last_activity(dir: &Path) -> i64 {
+/// Fecha más reciente de la carpeta y de lo que tiene dentro, sin contar `build_dir`.
+pub(crate) fn last_activity(dir: &Path, build_dir: &str) -> i64 {
     let seconds = |path: &Path| {
         fs::symlink_metadata(path)
             .and_then(|m| m.modified())
@@ -149,7 +184,7 @@ pub(crate) fn last_activity(dir: &Path) -> i64 {
     };
     let entries = fs::read_dir(dir).into_iter().flatten().flatten();
     entries
-        .filter(|entry| entry.file_name() != "node_modules")
+        .filter(|entry| entry.file_name() != build_dir)
         .map(|entry| seconds(&entry.path()))
         .chain([seconds(dir)])
         .max()

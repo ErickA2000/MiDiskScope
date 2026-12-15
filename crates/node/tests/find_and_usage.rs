@@ -57,7 +57,7 @@ fn finds_projects_but_not_nested_or_hidden_node_modules() {
     assert!(api.size >= 10_000, "{}", api.size);
     assert_eq!(api.size, api.freeable);
     assert!(api.last_activity > 0);
-    assert_eq!(api.node_modules(), root.join("api/node_modules"));
+    assert_eq!(api.build_dir(), root.join("api/node_modules"));
 }
 
 #[test]

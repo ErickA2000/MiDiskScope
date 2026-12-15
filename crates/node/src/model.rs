@@ -8,6 +8,8 @@ pub enum Manager {
     Npm,
     Pnpm,
     Yarn,
+    /// Un proyecto de Rust: su carpeta `target` (Fase 7).
+    Cargo,
     /// Sin archivo de bloqueo conocido.
     Unknown,
 }
@@ -18,31 +20,41 @@ impl Manager {
             Self::Npm => "npm",
             Self::Pnpm => "pnpm",
             Self::Yarn => "yarn",
+            Self::Cargo => "cargo",
             Self::Unknown => "—",
+        }
+    }
+
+    /// Carpeta del proyecto que se puede borrar: se vuelve a generar al compilar o instalar.
+    pub fn build_dir(self) -> &'static str {
+        match self {
+            Self::Cargo => "target",
+            _ => "node_modules",
         }
     }
 }
 
-/// Un proyecto con su carpeta `node_modules`.
+/// Un proyecto con su carpeta `node_modules` o, en uno de Rust, `target`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Project {
     /// El `name` de `package.json` o, si no hay, el nombre de la carpeta.
     pub name: String,
     /// Carpeta del proyecto.
     pub path: PathBuf,
-    /// Lo que ocupa `node_modules` en disco, cada archivo una sola vez.
+    /// Lo que ocupa esa carpeta en disco, cada archivo una sola vez.
     pub size: u64,
     /// Lo que se libera al borrarla: sin los enlaces duros a archivos de fuera (el store de
     /// pnpm), que siguen ocupando espacio.
     pub freeable: u64,
     pub manager: Manager,
-    /// Último cambio en el proyecto, fuera de `node_modules`. Segundos desde 1970.
+    /// Último cambio en el proyecto, fuera de esa carpeta. Segundos desde 1970.
     pub last_activity: i64,
 }
 
 impl Project {
-    pub fn node_modules(&self) -> PathBuf {
-        self.path.join("node_modules")
+    /// La carpeta que se borra: `node_modules` o `target`.
+    pub fn build_dir(&self) -> PathBuf {
+        self.path.join(self.manager.build_dir())
     }
 
     /// `true` si lleva más de `days` días sin cambios.
