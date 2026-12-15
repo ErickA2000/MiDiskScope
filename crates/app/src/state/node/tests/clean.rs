@@ -52,7 +52,7 @@ fn on_disk(cx: &mut TestAppContext, root: &Path) -> Entity<AppState> {
 
 fn select(cx: &mut TestAppContext, state: &Entity<AppState>, root: &Path, names: &[&str]) {
     for name in names {
-        let path = root.join(name);
+        let path = root.join(name).join("node_modules");
         state.update(cx, |s, cx| s.set_node_selected(path, true, cx));
     }
 }
@@ -105,7 +105,7 @@ fn deleting_removes_the_projects_and_their_selection(cx: &mut TestAppContext) {
     state.read_with(cx, |s, _| {
         assert_eq!(s.node.projects[0].name, "landing");
         assert!(s.node.selected().is_empty());
-        assert!(!s.node.is_selected(&root.join("mi-api")));
+        assert!(!s.node.is_selected(&root.join("mi-api/node_modules")));
         assert_eq!(s.freed, 620 + 50);
         // Lo recuperable ya no cuenta lo borrado: caché 1400 + landing 38.
         assert_eq!(s.node.reclaimable(), Some(1400 + 38));
@@ -128,8 +128,8 @@ fn a_failed_deletion_keeps_the_project_in_the_list(cx: &mut TestAppContext) {
     state.read_with(cx, |s, _| {
         let names: Vec<_> = s.node.projects.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["mi-api", "nuevo"]);
-        assert!(s.node.is_selected(&root.join("nuevo")));
-        assert!(!s.node.is_selected(&root.join("landing")));
+        assert!(s.node.is_selected(&root.join("nuevo/node_modules")));
+        assert!(!s.node.is_selected(&root.join("landing/node_modules")));
     });
 }
 

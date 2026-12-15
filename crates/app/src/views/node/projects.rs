@@ -200,7 +200,7 @@ impl NodeView {
 
     fn render_row(&self, project: &Project, position: usize, cx: &mut Context<Self>) -> AnyElement {
         let state = self.state.read(cx);
-        let is_selected = state.node.is_selected(&project.path);
+        let is_selected = state.node.is_selected(&project.build_dir());
         let home = state.home.clone();
         let theme = cx.theme();
         let (muted, secondary, hover, selected_bg, accent) = (
@@ -211,7 +211,7 @@ impl NodeView {
             theme.accent_text(),
         );
         let mono = theme.mono_font_family.clone();
-        let path = project.path.clone();
+        let path = project.build_dir();
         let check = Checkbox::new(("node-check", position))
             .accessibility_label(tr(
                 "node-select",
