@@ -7,10 +7,10 @@ mod empty_state;
 mod nav_item;
 mod segmented;
 
-pub use badge::{admin_badge, badge, risk_badge, warning_badge};
+pub use badge::{admin_badge, badge, kbd, risk_badge, warning_badge};
 pub use bars::{swatch, usage_color, StackedBar, UsageBar};
 pub use card::{card, card_header, section_title};
-pub use empty_state::EmptyState;
+pub use empty_state::{EmptyState, Tone};
 pub use nav_item::NavItem;
 pub use segmented::Segmented;
 

@@ -58,3 +58,20 @@ pub fn warning_badge(text: SharedString, cx: &App) -> Div {
 fn with_icon(badge: Div, icon: impl gpui_kit::IntoElement) -> Div {
     badge.flex_row_reverse().child(icon)
 }
+
+/// Tecla de un atajo (`.k` del diseño).
+pub fn kbd(key: SharedString, cx: &App) -> Div {
+    let theme = cx.theme();
+    div()
+        .flex_none()
+        .px(px(5.))
+        .border_1()
+        .border_color(theme.window_border)
+        .rounded(px(4.))
+        .font_family(theme.mono_font_family.clone())
+        .font_weight(FontWeight::NORMAL)
+        .text_size(px(11.))
+        .line_height(px(16.))
+        .text_color(theme.muted_foreground)
+        .child(key)
+}

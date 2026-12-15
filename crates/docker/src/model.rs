@@ -148,6 +148,11 @@ pub struct Totals {
 }
 
 impl Totals {
+    /// Lo que ocupa Docker en total.
+    pub fn size(&self) -> u64 {
+        self.images.size + self.containers.size + self.volumes.size + self.build_cache.size
+    }
+
     pub fn reclaimable(&self) -> u64 {
         self.images.reclaimable
             + self.containers.reclaimable
@@ -164,6 +169,26 @@ pub struct Snapshot {
     pub volumes: Vec<Volume>,
     pub build_cache: Vec<CacheEntry>,
     pub totals: Totals,
+    pub daemon: Daemon,
+}
+
+/// Daemon del que se leyó: su versión, si la dio, y su dirección.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Daemon {
+    pub version: Option<String>,
+    /// Socket, named pipe o URL, sin el esquema de los sockets locales.
+    pub host: String,
+}
+
+impl Daemon {
+    /// `unix:///var/run/docker.sock` se muestra como `/var/run/docker.sock`.
+    pub fn new(version: Option<String>, host: &str) -> Self {
+        let host = host.strip_prefix("unix://").unwrap_or(host);
+        Self {
+            version,
+            host: host.to_owned(),
+        }
+    }
 }
 
 impl Snapshot {

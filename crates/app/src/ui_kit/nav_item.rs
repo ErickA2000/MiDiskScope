@@ -129,20 +129,7 @@ impl RenderOnce for NavItem {
                         .when_some(self.badge, |this, text| {
                             this.child(crate::ui_kit::badge(text, theme.muted_foreground))
                         })
-                        .child(
-                            div()
-                                .flex_none()
-                                .px(px(5.))
-                                .border_1()
-                                .border_color(theme.window_border)
-                                .rounded(px(4.))
-                                .font_family(theme.mono_font_family.clone())
-                                .font_weight(FontWeight::NORMAL)
-                                .text_size(px(11.))
-                                .line_height(px(16.))
-                                .text_color(theme.muted_foreground)
-                                .child(self.shortcut),
-                        )
+                        .child(crate::ui_kit::kbd(self.shortcut.into(), cx))
                 }
             })
     }

@@ -1,8 +1,8 @@
 //! Modelo y planes a través de la API pública del crate.
 
 use midiskscope_docker::{
-    CacheEntry, Container, ContainerState, DockerPlan, Image, QuickClean, Snapshot, Target, Totals,
-    Usage, Volume,
+    CacheEntry, Container, ContainerState, Daemon, DockerPlan, Image, QuickClean, Snapshot, Target,
+    Totals, Usage, Volume,
 };
 
 fn image(id: &str, size: u64, shared: Option<u64>, used_by: &[&str]) -> Image {
@@ -99,7 +99,7 @@ fn estimate_totals_counts_each_kind_and_what_is_reclaimable() {
             volume("unknown", None, None),
         ],
         build_cache: vec![cache(200, false), cache(50, true)],
-        totals: Totals::default(),
+        ..Snapshot::default()
     };
     let totals = snapshot.estimate_totals();
     // Tamaño único (70 + 40) más la mayor parte compartida (30), contada una vez.
@@ -213,4 +213,30 @@ fn an_empty_plan_has_no_size_and_is_not_high_risk() {
     assert!(plan.is_empty());
     assert_eq!(plan.total_size(), 0);
     assert!(!plan.is_high_risk());
+}
+
+#[test]
+fn daemon_host_drops_the_unix_scheme_only() {
+    let local = Daemon::new(Some("27.4.1".into()), "unix:///var/run/docker.sock");
+    assert_eq!(local.host, "/var/run/docker.sock");
+    assert_eq!(local.version.as_deref(), Some("27.4.1"));
+    let pipe = Daemon::new(None, "npipe:////./pipe/docker_engine");
+    assert_eq!(pipe.host, "npipe:////./pipe/docker_engine");
+    let tcp = Daemon::new(None, "tcp://10.0.0.2:2375");
+    assert_eq!(tcp.host, "tcp://10.0.0.2:2375");
+}
+
+#[test]
+fn totals_size_adds_every_kind() {
+    let usage = |size| Usage {
+        size,
+        ..Usage::default()
+    };
+    let totals = Totals {
+        images: usage(1),
+        containers: usage(20),
+        volumes: usage(300),
+        build_cache: usage(4000),
+    };
+    assert_eq!(totals.size(), 4321);
 }

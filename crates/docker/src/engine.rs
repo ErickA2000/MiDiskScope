@@ -4,6 +4,7 @@ use std::future::Future;
 use std::process::Command;
 use std::time::Duration;
 
+use bollard::context::resolve_host;
 use bollard::query_parameters::{
     DataUsageOptionsBuilder, InspectImageOptions, ListContainersOptionsBuilder,
     ListImagesOptionsBuilder, PruneBuildOptionsBuilder, RemoveContainerOptionsBuilder,
@@ -12,7 +13,7 @@ use bollard::query_parameters::{
 use bollard::Docker;
 
 use crate::availability::{classify, is_installed};
-use crate::model::{Availability, Snapshot};
+use crate::model::{Availability, Daemon, Snapshot};
 use crate::parse::{self, DiskUsage};
 use crate::plan::Target;
 
@@ -42,6 +43,13 @@ pub trait Engine: Send + Sync {
     fn remove(&self, target: &Target) -> Result<Option<u64>, String>;
 }
 
+/// Dirección por defecto, la misma que usa la CLI (bollard no la exporta).
+const DEFAULT_DOCKER_HOST: &str = if cfg!(windows) {
+    "npipe:////./pipe/docker_engine"
+} else {
+    "unix:///var/run/docker.sock"
+};
+
 /// Lo que tarda como mucho en responder un daemon que está en marcha.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -58,19 +66,23 @@ impl DockerEngine {
     }
 
     /// Conecta como la CLI (`DOCKER_HOST`, contexto o socket por defecto) y acuerda la versión.
-    async fn connect() -> Result<Docker, LoadError> {
+    /// Devuelve también la dirección, para mostrarla.
+    async fn connect() -> Result<(Docker, String), LoadError> {
         let unavailable = |error: bollard::errors::Error| match classify(&error, is_installed()) {
             Some(availability) => LoadError::Unavailable(availability),
             None => LoadError::Failed(error.to_string()),
         };
-        let docker = Docker::connect_with_defaults().map_err(unavailable)?;
+        let host = resolve_host(DEFAULT_DOCKER_HOST).map_err(unavailable)?;
+        let docker = Docker::connect_with_host(&host).map_err(unavailable)?;
         match tokio::time::timeout(CONNECT_TIMEOUT, docker.negotiate_version()).await {
-            Ok(result) => result.map_err(unavailable),
+            Ok(result) => result.map(|docker| (docker, host)).map_err(unavailable),
             Err(_) => Err(LoadError::Unavailable(Availability::DaemonStopped)),
         }
     }
 
-    async fn load(docker: &Docker) -> Result<Snapshot, bollard::errors::Error> {
+    async fn load(docker: &Docker, host: &str) -> Result<Snapshot, bollard::errors::Error> {
+        // La versión solo se muestra: si falla, no impide leer el resto.
+        let version = docker.version().await.ok().and_then(|v| v.version);
         let images = ListImagesOptionsBuilder::new().shared_size(true).build();
         let containers = ListContainersOptionsBuilder::new()
             .all(true)
@@ -84,6 +96,7 @@ impl DockerEngine {
         let mut snapshot = Snapshot {
             images: images.into_iter().map(parse::image).collect(),
             containers: containers.into_iter().map(parse::container).collect(),
+            daemon: Daemon::new(version, host),
             ..Snapshot::default()
         };
         snapshot.link_containers();
@@ -169,8 +182,8 @@ impl Engine for DockerEngine {
 
     fn snapshot(&self) -> Result<Snapshot, LoadError> {
         Self::block_on(async {
-            let docker = Self::connect().await?;
-            Self::load(&docker)
+            let (docker, host) = Self::connect().await?;
+            Self::load(&docker, &host)
                 .await
                 .map_err(|error| match classify(&error, true) {
                     Some(availability) => LoadError::Unavailable(availability),
@@ -182,7 +195,7 @@ impl Engine for DockerEngine {
 
     fn remove(&self, target: &Target) -> Result<Option<u64>, String> {
         Self::block_on(async {
-            let docker = Self::connect().await.map_err(|error| error.to_string())?;
+            let (docker, _) = Self::connect().await.map_err(|error| error.to_string())?;
             Self::remove_target(&docker, target).await
         })?
     }

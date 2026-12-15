@@ -1,29 +1,30 @@
 //! Vista Docker (DISENO.md §4.5).
 
 mod cells;
+mod footer;
+mod quick_clean;
 mod states;
 mod table;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, Sizable as _};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Context, Entity, FocusHandle, Focusable, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement as _, Styled,
+    div, px, App, Context, Entity, FocusHandle, Focusable, FontWeight, Hsla,
+    InteractiveElement as _, IntoElement, ParentElement, Render, SharedString, Styled,
     Subscription, Window,
 };
-use midiskscope_docker::{DockerPlan, QuickClean, Snapshot, Usage};
+use midiskscope_docker::Snapshot;
 
 use super::confirm_docker::confirm_docker;
-use super::{tooltip, View};
+use super::View;
 use crate::actions::{DeleteSelected, SelectAll, DOCKER_CONTEXT};
 use crate::format;
 use crate::i18n::{t, tr};
 use crate::state::AppState;
 use crate::theme::DesignTokens as _;
-use crate::ui_kit::{card, section_title, view_layout};
+use crate::ui_kit::{card, view_layout};
 
 use table::Sort;
 pub use table::Tab;
@@ -72,120 +73,130 @@ impl DockerView {
         confirm_docker(self.state.clone(), plan, window, cx);
     }
 
-    fn subtitle(&self, cx: &Context<Self>) -> Option<SharedString> {
+    /// «Docker 27.4.1 · /var/run/docker.sock · total 20,9 GiB».
+    pub(crate) fn subtitle(&self, cx: &App) -> Option<SharedString> {
         let docker = &self.state.read(cx).docker;
         if docker.loading.is_some() {
             return Some(t("docker-loading", cx));
         }
-        let date = format::date_time(docker.loaded_at?, cx).to_string();
-        let total = docker.snapshot.as_ref()?.totals.reclaimable();
-        let args = [
-            ("date", date.into()),
-            ("size", format::size(total, cx).into()),
-        ];
-        Some(tr("docker-summary", args, cx))
-    }
-
-    fn render_quick_clean(&self, is_disabled: bool, cx: &Context<Self>) -> impl IntoElement {
-        let state = self.state.clone();
-        Button::new("quick-clean")
-            .small()
-            .icon(IconName::ChevronDown)
-            .label(t("docker-quick-clean", cx))
-            .disabled(is_disabled)
-            .dropdown_menu(move |mut menu, _, cx| {
-                let Some(snapshot) = state.read(cx).docker.snapshot.clone() else {
-                    return menu;
-                };
-                for clean in QuickClean::ALL {
-                    let plan = DockerPlan::quick(&snapshot, clean);
-                    let label = format!(
-                        "{} · {}",
-                        t(quick_clean_key(clean), cx),
-                        format::size(plan.total_size(), cx)
-                    );
-                    let mut item = PopupMenuItem::new(label).disabled(plan.is_empty());
-                    if clean == QuickClean::UnusedVolumes {
-                        item = item.icon(IconName::TriangleAlert);
-                    }
-                    let state = state.clone();
-                    menu = menu.item(item.on_click(move |_, window, cx| {
-                        confirm_docker(state.clone(), plan.clone(), window, cx);
-                    }));
-                }
-                menu
-            })
+        let snapshot = docker.snapshot.as_ref()?;
+        let daemon = &snapshot.daemon;
+        let size = format::size(snapshot.totals.size(), cx);
+        let (host, size) = (daemon.host.clone().into(), size.into());
+        Some(match &daemon.version {
+            Some(version) => tr(
+                "docker-subtitle",
+                [
+                    ("version", version.clone().into()),
+                    ("host", host),
+                    ("size", size),
+                ],
+                cx,
+            ),
+            None => tr(
+                "docker-subtitle-no-version",
+                [("host", host), ("size", size)],
+                cx,
+            ),
+        })
     }
 
     fn render_cards(&self, snapshot: &Snapshot, cx: &Context<Self>) -> impl IntoElement {
         let totals = snapshot.totals;
+        let accent = cx.theme().accent_text();
+        let secondary = cx.theme().text_secondary();
+        let reclaimable = |size| {
+            tr(
+                "docker-reclaimable",
+                [("size", format::size(size, cx).into())],
+                cx,
+            )
+        };
+        let idle = |usage: midiskscope_docker::Usage| usage.count.saturating_sub(usage.active);
         let cards = [
-            ("docker-images", totals.images, Some("docker-shared-hint")),
-            ("docker-containers", totals.containers, None),
-            ("docker-volumes", totals.volumes, None),
-            ("docker-build-cache", totals.build_cache, None),
+            (
+                "docker-images",
+                totals.images.size,
+                reclaimable(totals.images.reclaimable),
+                accent,
+            ),
+            (
+                "docker-containers",
+                totals.containers.size,
+                tr(
+                    "docker-containers-count",
+                    [
+                        ("n", totals.containers.count.into()),
+                        ("stopped", idle(totals.containers).into()),
+                    ],
+                    cx,
+                ),
+                secondary,
+            ),
+            (
+                "docker-volumes",
+                totals.volumes.size,
+                tr(
+                    "docker-volumes-count",
+                    [
+                        ("n", totals.volumes.count.into()),
+                        ("unused", idle(totals.volumes).into()),
+                    ],
+                    cx,
+                ),
+                secondary,
+            ),
+            (
+                "docker-build-cache",
+                totals.build_cache.size,
+                reclaimable(totals.build_cache.reclaimable),
+                accent,
+            ),
         ]
-        .map(|(key, usage, hint)| stat_card(key, usage, hint, cx));
-        div().grid().grid_cols(4).gap(px(16.)).children(cards)
+        .map(|(key, size, detail, color)| stat_card(t(key, cx), size, detail, color, cx));
+        div()
+            .grid()
+            .grid_cols(4)
+            .gap(px(16.))
+            .flex_none()
+            .children(cards)
     }
 }
 
-pub fn quick_clean_key(clean: QuickClean) -> &'static str {
-    match clean {
-        QuickClean::DanglingImages => "docker-quick-dangling",
-        QuickClean::UnusedImages => "docker-quick-unused-images",
-        QuickClean::StoppedContainers => "docker-quick-stopped",
-        QuickClean::BuildCache => "docker-quick-build-cache",
-        QuickClean::UnusedVolumes => "docker-quick-volumes",
-    }
-}
-
-/// Tarjeta con el tamaño de un tipo y lo que se puede recuperar.
-fn stat_card(key: &'static str, usage: Usage, hint: Option<&str>, cx: &App) -> impl IntoElement {
-    let theme = cx.theme();
-    let reclaimable = tr(
-        "docker-reclaimable",
-        [
-            ("size", format::size(usage.reclaimable, cx).into()),
-            ("n", usage.count.into()),
-        ],
-        cx,
-    );
+/// Tarjeta con lo que ocupa un tipo y un detalle debajo.
+fn stat_card(
+    label: SharedString,
+    size: u64,
+    detail: SharedString,
+    color: Hsla,
+    cx: &App,
+) -> impl IntoElement {
     card(cx)
         .flex()
         .flex_col()
         .gap(px(4.))
-        .p(px(14.))
+        .px(px(16.))
+        .py(px(12.))
         .min_w_0()
         .child(
             div()
-                .flex()
-                .items_center()
-                .gap(px(6.))
-                .child(section_title(t(key, cx), cx))
-                .when_some(hint, |this, hint| {
-                    this.child(
-                        div()
-                            .id(key)
-                            .tooltip(tooltip(t(hint, cx)))
-                            .text_color(theme.muted_foreground)
-                            .child(Icon::new(IconName::Info).size(px(14.))),
-                    )
-                }),
+                .text_size(px(12.))
+                .text_color(cx.theme().muted_foreground)
+                .child(label),
         )
         .child(
             div()
                 .text_size(px(20.))
                 .line_height(px(26.))
                 .font_weight(FontWeight::SEMIBOLD)
-                .child(format::size(usage.size, cx)),
+                .child(format::size(size, cx)),
         )
         .child(
             div()
                 .truncate()
                 .text_size(px(12.))
-                .text_color(theme.text_secondary())
-                .child(reclaimable),
+                .text_color(color)
+                .child(detail),
         )
 }
 
@@ -201,7 +212,6 @@ impl Render for DockerView {
         let docker = &state.docker;
         let is_loading = docker.loading.is_some();
         let can_remove = state.can_remove_docker();
-        let selected = docker.selected();
         let snapshot = docker.snapshot.clone();
         let is_available = docker.is_available();
         let title = t(View::Docker.title_key(), cx);
@@ -211,18 +221,6 @@ impl Render for DockerView {
             return self.wrap(layout, cx);
         };
 
-        let delete_label = if selected.is_empty() {
-            t("docker-delete", cx)
-        } else {
-            tr(
-                "docker-delete-n",
-                [
-                    ("n", selected.removals.len().into()),
-                    ("size", format::size(selected.total_size(), cx).into()),
-                ],
-                cx,
-            )
-        };
         let content = div()
             .flex()
             .flex_col()
@@ -248,15 +246,6 @@ impl Render for DockerView {
                     .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
             )
             .action(self.render_quick_clean(!can_remove, cx))
-            .action(
-                Button::new("delete-docker")
-                    .small()
-                    .primary()
-                    .icon(IconName::Trash)
-                    .label(delete_label)
-                    .disabled(!can_remove || selected.is_empty())
-                    .on_click(cx.listener(|this, _, window, cx| this.delete_selected(window, cx))),
-            )
             .child(content);
         self.wrap(layout, cx)
     }
@@ -282,5 +271,7 @@ impl DockerView {
     }
 }
 
+#[cfg(test)]
+mod design_tests;
 #[cfg(test)]
 mod tests;

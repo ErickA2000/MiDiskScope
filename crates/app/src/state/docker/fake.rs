@@ -3,8 +3,8 @@
 use std::sync::Mutex;
 
 use midiskscope_docker::{
-    Availability, CacheEntry, Container, ContainerState, Engine, Image, LoadError, Snapshot,
-    Target, Totals, Usage, Volume,
+    Availability, CacheEntry, Container, ContainerState, Daemon, Engine, Image, LoadError,
+    Snapshot, Target, Totals, Usage, Volume,
 };
 
 /// Devuelve `snapshot` y, al borrar, quita el elemento de él.
@@ -117,5 +117,6 @@ pub fn snapshot() -> Snapshot {
             volumes: usage(1500, 500),
             build_cache: usage(200, 200),
         },
+        daemon: Daemon::new(Some("27.4.1".into()), "unix:///var/run/docker.sock"),
     }
 }

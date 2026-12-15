@@ -271,16 +271,16 @@ action-load = Leer Docker
 action-copy = Copiar
 docker-checking = Comprobando si Docker está disponible…
 docker-loading = Leyendo Docker…
-docker-summary = Leído { $date } · { $size } recuperables
+docker-subtitle = Docker { $version } · { $host } · total { $size }
+docker-subtitle-no-version = Docker · { $host } · total { $size }
 docker-empty-title = Docker está disponible
-docker-not-installed-title = Docker no está instalado
-docker-not-installed = Docker no está instalado en este equipo.
-docker-install = Cómo instalar Docker
-docker-stopped-title = Docker no está en ejecución
-docker-stopped = Docker está instalado pero no está en ejecución. Inícialo y pulsa Reintentar.
-docker-denied-title = Sin acceso a Docker
-docker-denied = Tu usuario no tiene acceso al socket de Docker.
-docker-denied-hint = Ejecuta este comando y vuelve a iniciar sesión para que se aplique.
+docker-not-installed-title = Docker no está instalado en este equipo.
+docker-not-installed = Cuando lo instales, esta vista mostrará imágenes, contenedores y volúmenes.
+docker-install = Guía de instalación
+docker-stopped-title = Docker está instalado pero no está en ejecución.
+docker-stopped = Inicia el servicio y vuelve a intentarlo.
+docker-denied-title = Tu usuario no tiene acceso al socket de Docker.
+docker-denied = Añádete al grupo de Docker y vuelve a iniciar sesión.
 docker-error-title = No se pudo leer Docker
 docker-images = Imágenes
 docker-containers = Contenedores
@@ -290,18 +290,39 @@ docker-images-none = No hay imágenes.
 docker-containers-none = No hay contenedores.
 docker-volumes-none = No hay volúmenes.
 docker-build-cache-none = La caché de build está vacía.
-docker-reclaimable = { $size } recuperables · { $n } en total
-docker-shared-hint = Las capas compartidas entre imágenes se cuentan una sola vez en el total, aunque cada imagen muestre su tamaño completo.
+docker-reclaimable = { $size } recuperables
+docker-containers-count = { $n } · { $stopped } detenidos
+docker-volumes-count = { $n } · { $unused } sin usar
+docker-shared-hint = Las capas compartidas entre imágenes se cuentan una sola vez en el total.
 docker-quick-clean = Limpieza rápida
 docker-quick-dangling = Imágenes huérfanas
+docker-quick-dangling-desc = Capas sin etiqueta (<none>)
 docker-quick-unused-images = Imágenes sin usar
+docker-quick-unused-images-desc = Sin ningún contenedor asociado
 docker-quick-stopped = Contenedores detenidos
+docker-quick-stopped-desc = { $n ->
+    [one] 1 contenedor en estado «exited»
+   *[other] { $n } contenedores en estado «exited»
+}
 docker-quick-build-cache = Caché de build
-docker-quick-volumes = Volúmenes sin usar
-docker-delete = Borrar seleccionados
-docker-delete-n = Borrar { $n } · { $size }
+docker-quick-build-cache-desc = Se regenera en el próximo build
+docker-quick-volumes = Volúmenes sin usar…
+docker-quick-volumes-desc = Riesgo alto: pueden contener datos
+docker-selected = Seleccionados:
+docker-hint-images = Las imágenes en uso no se pueden marcar.
+docker-hint-containers = Los contenedores en marcha no se pueden marcar.
+docker-hint-volumes = Los volúmenes en uso no se pueden marcar.
+docker-hint-build-cache = La caché de build se borra desde Limpieza rápida.
+docker-delete = Eliminar seleccionados…
+docker-delete-images = Eliminar imágenes…
+docker-delete-containers = Eliminar contenedores…
+docker-delete-volumes = Eliminar volúmenes…
+key-delete = Supr
 docker-select-all = Seleccionar todo lo que se puede borrar
+docker-col-repo-tag = Repositorio:etiqueta
 docker-col-id = ID
+docker-col-shared = Compartido
+docker-col-created-image = Creada
 docker-col-created = Creado
 docker-col-status = Estado
 docker-col-image = Imagen
@@ -309,16 +330,17 @@ docker-col-driver = Driver
 docker-col-description = Descripción
 docker-col-type = Tipo
 docker-col-last-used = Último uso
-docker-in-use = En uso
-docker-unused = Sin usar
-docker-dangling = Huérfana
-docker-shared = Compartida
-docker-unknown = Desconocido
-docker-state-running = En ejecución
-docker-state-paused = En pausa
-docker-state-created = Creado
-docker-state-exited = Detenido
-docker-state-dead = Muerto
+docker-in-use = en uso
+docker-in-use-by = en uso · { $name }
+docker-unused = sin usar
+docker-dangling = huérfana
+docker-shared = compartida
+docker-unknown = desconocido
+docker-state-running = en ejecución
+docker-state-paused = en pausa
+docker-state-created = creado
+docker-state-exited = detenido
+docker-state-dead = muerto
 docker-used-by = Usada por el contenedor { $name }
 docker-running-hint = Está activo: detenlo antes de borrarlo.
 docker-volume-used-hint = Lo usa un contenedor, o Docker no sabe si está en uso.
@@ -326,13 +348,28 @@ docker-item-container = Contenedor { $name }
 docker-item-volume = Volumen { $name }
 docker-item-build-cache = Caché de build sin usar
 docker-confirm-title = { $n ->
-    [one] ¿Borrar 1 elemento de Docker?
-   *[other] ¿Borrar { $n } elementos de Docker?
+    [one] ¿Eliminar 1 elemento de Docker?
+   *[other] ¿Eliminar { $n } elementos de Docker?
 }
-docker-confirm-text = Docker no tiene papelera: no se podrá recuperar.
-docker-confirm-volumes = Los volúmenes pueden guardar datos que no están en ningún otro sitio, como bases de datos.
-docker-confirm-total = Se liberará aproximadamente
-docker-confirm-do = Borrar
+docker-confirm-title-images = { $n ->
+    [one] ¿Eliminar 1 imagen?
+   *[other] ¿Eliminar { $n } imágenes?
+}
+docker-confirm-title-containers = { $n ->
+    [one] ¿Eliminar 1 contenedor?
+   *[other] ¿Eliminar { $n } contenedores?
+}
+docker-confirm-title-volumes = { $n ->
+    [one] ¿Eliminar 1 volumen sin usar?
+   *[other] ¿Eliminar { $n } volúmenes sin usar?
+}
+docker-confirm-text = Docker no tiene papelera: se eliminan de forma permanente.
+docker-confirm-volumes = Los volúmenes pueden guardar bases de datos y archivos de tus contenedores. Se eliminan de forma permanente: no pasan por la papelera.
+docker-confirm-total = Total que se liberará
+docker-confirm-do = Eliminar
+docker-confirm-do-images = Eliminar imágenes
+docker-confirm-do-containers = Eliminar contenedores
+docker-confirm-do-volumes = Eliminar volúmenes
 docker-removing = Borrando en Docker…
 docker-done = Se liberaron { $size } en Docker.
 docker-cancelled = { $n ->

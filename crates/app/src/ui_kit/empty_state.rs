@@ -8,12 +8,22 @@ use gpui_kit::{
 
 use crate::theme::DesignTokens as _;
 
+/// Color del icono: acento por defecto; el resto, para estados que no son una invitación.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    #[default]
+    Accent,
+    Neutral,
+    Warning,
+    Error,
+}
+
 #[derive(IntoElement)]
 pub struct EmptyState {
     icon: IconName,
     title: SharedString,
     text: SharedString,
-    is_error: bool,
+    tone: Tone,
     actions: Vec<AnyElement>,
 }
 
@@ -23,13 +33,17 @@ impl EmptyState {
             icon,
             title,
             text,
-            is_error: false,
+            tone: Tone::Accent,
             actions: Vec::new(),
         }
     }
 
-    pub fn error(mut self) -> Self {
-        self.is_error = true;
+    pub fn error(self) -> Self {
+        self.tone(Tone::Error)
+    }
+
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = tone;
         self
     }
 
@@ -42,10 +56,11 @@ impl EmptyState {
 impl RenderOnce for EmptyState {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = cx.theme();
-        let (icon_bg, icon_color) = if self.is_error {
-            (theme.error_text().opacity(0.12), theme.error_text())
-        } else {
-            (theme.accent_subtle(), theme.accent_text())
+        let (icon_bg, icon_color) = match self.tone {
+            Tone::Accent => (theme.accent_subtle(), theme.accent_text()),
+            Tone::Neutral => (theme.track(), theme.text_secondary()),
+            Tone::Warning => (theme.warning.opacity(0.12), theme.warning),
+            Tone::Error => (theme.error_text().opacity(0.12), theme.error_text()),
         };
         div()
             .flex()
