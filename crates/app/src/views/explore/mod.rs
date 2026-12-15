@@ -53,7 +53,7 @@ pub struct ExploreView {
     seen_revision: u64,
     seen_selection: Option<NodeId>,
     selected_protected: bool,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl ExploreView {
@@ -61,6 +61,7 @@ impl ExploreView {
         let placeholder = t("explore-search", cx);
         let search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let subscriptions = [
+            crate::i18n::localized_placeholder(&search, "explore-search", window, cx),
             cx.observe(&state, |this, _, cx| this.state_changed(cx)),
             cx.subscribe(&search, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {

@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
 
 [lints]
 workspace = true
@@ -19,6 +22,7 @@ midiskscope-node = { workspace = true }
 # no añadir `gpui` ni `gpui_platform` por separado (docs/NOTAS_GPUI.md).
 gpui-kit = "=0.13.0"
 fluent-bundle = "0.16.0"
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1"
 sys-locale = "0.3.2"
 unic-langid = { version = "0.9.6", features = ["macros"] }
@@ -31,3 +35,86 @@ chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 [dev-dependencies]
 gpui-kit = { version = "=0.13.0", features = ["test-support"] }
 tempfile = "3.27.0"
+
+# Empaquetado (docs/EMPAQUETADO.md). Las rutas son relativas a este archivo.
+# Linux: .deb y AppImage; Windows: instalador NSIS y MSI. `scripts/package.sh` lo ejecuta todo.
+[package.metadata.packager]
+product-name = "MiDiskScope"
+identifier = "io.github.ericka2000.midiskscope"
+publisher = "MiDiskScope"
+category = "Utility"
+description = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
+long-description = "Muestra qué ocupa espacio en disco, limpia temporales y cachés, y revisa Docker, Node y las aplicaciones instaladas. Nunca borra nada sin preguntar."
+copyright = "MIT OR Apache-2.0"
+before-packaging-command = "cargo build --release --locked -p midiskscope -p midiskscope-cleaner"
+binaries = [
+    { path = "midiskscope", main = true },
+    { path = "midiskscope-helper", main = false },
+]
+icons = [
+    "../../packaging/icons/32x32.png",
+    "../../packaging/icons/48x48.png",
+    "../../packaging/icons/64x64.png",
+    "../../packaging/icons/128x128.png",
+    "../../packaging/icons/256x256.png",
+    "../../packaging/icons/512x512.png",
+    "../../packaging/icons/midiskscope.ico",
+]
+
+[package.metadata.packager.deb]
+section = "utils"
+desktop-template = "../../packaging/linux/midiskscope.desktop"
+depends = [
+    "libc6",
+    "libfontconfig1",
+    "libfreetype6",
+    "libwayland-client0",
+    "libxcb1",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+    "libvulkan1",
+    "pkexec | policykit-1",
+]
+
+[package.metadata.packager.deb.files]
+"../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
+"../../packaging/linux/io.github.ericka2000.midiskscope.policy" = "usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy"
+"../../packaging/icons/midiskscope.svg" = "usr/share/icons/hicolor/scalable/apps/midiskscope.svg"
+
+[package.metadata.packager.appimage.files]
+"../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
+
+[package.metadata.packager.nsis]
+installer-icon = "../../packaging/icons/midiskscope.ico"
+installMode = "perMachine"
+languages = ["Spanish", "English"]
+appdata-paths = ["$LOCALAPPDATA\\midiskscope", "$APPDATA\\midiskscope"]
+
+[package.metadata.packager.wix]
+languages = ["es-ES", "en-US"]
+
+# Fedora (y otras distribuciones con RPM). Las rutas son relativas a este archivo.
+# Las bibliotecas enlazadas se detectan solas; Vulkan y Wayland se cargan en tiempo de ejecución.
+[package.metadata.generate-rpm]
+name = "midiskscope"
+summary = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
+assets = [
+    { source = "../../target/release/midiskscope", dest = "/usr/bin/midiskscope", mode = "755" },
+    { source = "../../target/release/midiskscope-helper", dest = "/usr/bin/midiskscope-helper", mode = "755" },
+    { source = "../../packaging/linux/midiskscope.desktop", dest = "/usr/share/applications/midiskscope.desktop", mode = "644" },
+    { source = "../../packaging/linux/midiskscope.metainfo.xml", dest = "/usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml", mode = "644" },
+    { source = "../../packaging/linux/io.github.ericka2000.midiskscope.policy", dest = "/usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy", mode = "644" },
+    { source = "../../packaging/icons/midiskscope.svg", dest = "/usr/share/icons/hicolor/scalable/apps/midiskscope.svg", mode = "644" },
+    { source = "../../packaging/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/48x48.png", dest = "/usr/share/icons/hicolor/48x48/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/64x64.png", dest = "/usr/share/icons/hicolor/64x64/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/512x512.png", dest = "/usr/share/icons/hicolor/512x512/apps/midiskscope.png", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+vulkan-loader = "*"
+libwayland-client = "*"
+polkit = "*"
+hicolor-icon-theme = "*"

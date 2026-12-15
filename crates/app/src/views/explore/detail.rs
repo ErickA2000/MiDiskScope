@@ -5,11 +5,11 @@ use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement as _, Styled,
 };
-use midiskscope_scanner::NodeId;
+use midiskscope_scanner::{relative_path, NodeId, Snapshot};
 
 use super::ExploreView;
 use crate::format;
-use crate::i18n::t;
+use crate::i18n::{t, tr};
 use crate::theme::DesignTokens as _;
 use crate::ui_kit::swatch;
 use crate::views::tooltip;
@@ -27,6 +27,18 @@ impl ExploreView {
         let parent_size = node.parent().map_or(node.size, |p| tree.node(p).size);
         let (size, disk, files) = (node.size, node.disk, node.files);
         let (modified, category) = (node.modified, node.category);
+        // Antes: tamaño en el escaneo anterior, si se guardó esta carpeta.
+        let history = scan
+            .history
+            .as_ref()
+            .filter(|_| node.is_dir())
+            .map(|history| {
+                let relative = relative_path(&tree, id);
+                (
+                    history.previous.size_of(&relative),
+                    history.previous.taken_at,
+                )
+            });
         drop(tree);
 
         let theme = cx.theme();
@@ -72,6 +84,35 @@ impl ExploreView {
             ),
             field("col-category", format::category(category, cx), None),
         ];
+        let change = history.map(|(before, taken_at)| {
+            let date = format::exact_date(taken_at, cx);
+            match before {
+                Some(before) => field(
+                    "col-change",
+                    format::size_delta(size as i64 - before as i64, cx).into(),
+                    Some(tr(
+                        "history-before",
+                        [
+                            ("size", format::size(before, cx).into()),
+                            ("date", date.to_string().into()),
+                        ],
+                        cx,
+                    )),
+                ),
+                None => field(
+                    "col-change",
+                    "—".into(),
+                    Some(tr(
+                        "history-before-small",
+                        [
+                            ("size", format::size(Snapshot::MIN_SIZE, cx).into()),
+                            ("date", date.to_string().into()),
+                        ],
+                        cx,
+                    )),
+                ),
+            }
+        });
         let blocked = if id == NodeId::ROOT {
             Some("explore-root")
         } else if self.selected_protected {
@@ -129,7 +170,8 @@ impl ExploreView {
                         .flex_col()
                         .gap(px(8.))
                         .text_size(px(12.))
-                        .children(fields),
+                        .children(fields)
+                        .children(change),
                 )
                 .child(div().flex_none().h(px(1.)).bg(theme.border))
                 .child(

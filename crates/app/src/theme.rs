@@ -3,13 +3,17 @@
 use std::rc::Rc;
 
 use gpui_kit::component::{Theme, ThemeMode, ThemeSet};
-use gpui_kit::{rgb, App, Global, Hsla, Window};
+use gpui_kit::{rgb, App, Hsla, Window};
 use midiskscope_core::Category;
+use serde::{Deserialize, Serialize};
+
+use crate::settings::Settings;
 
 const THEMES: &str = include_str!("../themes/midiskscope.json");
 
 /// Tema elegido por el usuario en Ajustes.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ThemePreference {
     #[default]
     System,
@@ -17,13 +21,11 @@ pub enum ThemePreference {
     Dark,
 }
 
-impl Global for ThemePreference {}
-
 impl ThemePreference {
     pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
 
     pub fn current(cx: &App) -> Self {
-        *cx.global::<Self>()
+        Settings::get(cx).theme
     }
 
     pub fn label_key(self) -> &'static str {
@@ -34,8 +36,9 @@ impl ThemePreference {
         }
     }
 
+    /// Guarda la preferencia y la aplica.
     pub fn set(self, window: &mut Window, cx: &mut App) {
-        cx.set_global(self);
+        Settings::update(cx, |settings| settings.theme = self);
         self.apply(window, cx);
     }
 
@@ -119,24 +122,14 @@ impl DesignTokens for Theme {
     }
 }
 
-/// Texto legible (negro o blanco) sobre `background`.
+/// Texto legible (negro o blanco) sobre `background`: el de más contraste.
 pub fn text_on(background: Hsla) -> Hsla {
-    let color = background.to_rgb();
-    let linear = |c: f32| {
-        if c <= 0.04045 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    let luminance = 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b);
-    // Punto en el que blanco y negro contrastan igual.
-    rgb(if luminance > 0.179 {
-        0x000000
+    let (black, white): (Hsla, Hsla) = (rgb(0x000000).into(), rgb(0xFFFFFF).into());
+    if contrast(black, background) >= contrast(white, background) {
+        black
     } else {
-        0xFFFFFF
-    })
-    .into()
+        white
+    }
 }
 
 pub fn init(cx: &mut App) {
@@ -150,5 +143,24 @@ pub fn init(cx: &mut App) {
             }
         }
     });
-    cx.set_global(ThemePreference::default());
 }
+
+/// Contraste WCAG entre dos colores, de 1 a 21.
+pub fn contrast(a: Hsla, b: Hsla) -> f32 {
+    let luminance = |color: Hsla| {
+        let color = color.to_rgb();
+        let linear = |c: f32| {
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+    };
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+#[cfg(test)]
+mod tests;

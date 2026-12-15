@@ -16,6 +16,16 @@ pub fn size(bytes: u64, cx: &App) -> String {
     })
 }
 
+/// Diferencia de tamaño con signo: «+1,2 GiB», «−340 MiB», «0 B».
+pub fn size_delta(delta: i64, cx: &App) -> String {
+    let amount = size(delta.unsigned_abs(), cx);
+    match delta.signum() {
+        1 => format!("+{amount}"),
+        -1 => format!("\u{2212}{amount}"),
+        _ => amount,
+    }
+}
+
 /// Bytes exactos, para los tooltips.
 pub fn exact_size(bytes: u64, cx: &App) -> SharedString {
     tr("size-bytes", [("n", number(bytes, cx).into())], cx)
@@ -350,5 +360,21 @@ mod tests {
         // Un prefijo de texto que no es una carpeta del home no se abrevia.
         assert_eq!(path(Path::new("/home/anabel/x"), home), "/home/anabel/x");
         assert_eq!(path(Path::new("/tmp/x"), home), "/tmp/x");
+    }
+
+    #[gpui_kit::test]
+    fn size_delta_carries_the_sign(cx: &mut TestAppContext) {
+        both(cx, |language, cx| {
+            let one_and_half = size(1536, cx);
+            assert_eq!(size_delta(1536, cx), format!("+{one_and_half}"));
+            assert_eq!(size_delta(-1536, cx), format!("\u{2212}{one_and_half}"));
+            assert_eq!(size_delta(0, cx), "0 B");
+            let expected = match language {
+                Language::Spanish => "+1,5 KiB",
+                Language::English => "+1.5 KiB",
+            };
+            assert_eq!(size_delta(1536, cx), expected);
+            assert_eq!(size_delta(i64::MIN, cx).chars().next(), Some('\u{2212}'));
+        });
     }
 }

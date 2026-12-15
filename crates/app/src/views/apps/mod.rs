@@ -108,7 +108,7 @@ pub struct AppsView {
     pub(crate) sort: AppSort,
     /// Índices de las aplicaciones que se ven, ya ordenados; se calculan al pintar.
     pub(crate) rows: Vec<usize>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl AppsView {
@@ -116,6 +116,7 @@ impl AppsView {
         let placeholder = t("apps-search", cx);
         let search = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         let subscriptions = [
+            crate::i18n::localized_placeholder(&search, "apps-search", window, cx),
             cx.observe(&state, |_, _, cx| cx.notify()),
             cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {

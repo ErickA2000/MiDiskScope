@@ -1,8 +1,12 @@
 //! Textos de la interfaz desde `locales/*.ftl` (DISENO.md §9).
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
-use gpui_kit::{App, Global, SharedString};
+use gpui_kit::component::input::InputState;
+use gpui_kit::{App, Context, Entity, Global, SharedString, Subscription, Window};
+use serde::{Deserialize, Serialize};
 use unic_langid::{langid, LanguageIdentifier};
+
+use crate::settings::Settings;
 
 const ES: &str = include_str!("../locales/es.ftl");
 const EN: &str = include_str!("../locales/en.ftl");
@@ -14,11 +18,70 @@ pub enum Language {
     English,
 }
 
-struct Texts(FluentBundle<FluentResource>);
+/// Idioma elegido en Ajustes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LanguagePreference {
+    #[default]
+    System,
+    Spanish,
+    English,
+}
+
+impl LanguagePreference {
+    pub const ALL: [Self; 3] = [Self::System, Self::Spanish, Self::English];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::System => "language-system",
+            Self::Spanish => "language-es",
+            Self::English => "language-en",
+        }
+    }
+
+    /// Idioma que resulta: el del sistema si no se eligió otro; si no es español ni inglés,
+    /// español.
+    pub fn resolve(self) -> Language {
+        match self {
+            Self::Spanish => Language::Spanish,
+            Self::English => Language::English,
+            Self::System => {
+                let locale = sys_locale::get_locale().unwrap_or_default();
+                if locale.to_lowercase().starts_with("en") {
+                    Language::English
+                } else {
+                    Language::Spanish
+                }
+            }
+        }
+    }
+
+    pub fn current(cx: &App) -> Self {
+        Settings::get(cx).language
+    }
+
+    /// Guarda la preferencia y cambia los textos de todas las ventanas.
+    pub fn set(self, cx: &mut App) {
+        Settings::update(cx, |settings| settings.language = self);
+        cx.set_global(Texts::for_language(self.resolve()));
+        cx.refresh_windows();
+    }
+}
+
+/// Textos del idioma activo. Las vistas que guardan algún texto (como el de ayuda de un campo)
+/// lo observan para actualizarlo al cambiar de idioma.
+pub struct Texts(FluentBundle<FluentResource>);
 
 impl Global for Texts {}
 
 impl Texts {
+    fn for_language(language: Language) -> Self {
+        match language {
+            Language::English => Texts::new(langid!("en"), EN),
+            Language::Spanish => Texts::new(langid!("es"), ES),
+        }
+    }
+
     fn new(language: LanguageIdentifier, source: &str) -> Self {
         // Los .ftl van embebidos: un fallo aquí es de programación y lo detecta el test.
         let resource = FluentResource::try_new(source.to_owned()).expect("archivo .ftl no válido");
@@ -42,14 +105,10 @@ impl Texts {
     }
 }
 
-/// Idioma del sistema; si no es español ni inglés, español.
+/// Idioma de los ajustes (por defecto, el del sistema).
 pub fn init(cx: &mut App) {
-    let is_english = sys_locale::get_locale().is_some_and(|l| l.to_lowercase().starts_with("en"));
-    cx.set_global(if is_english {
-        Texts::new(langid!("en"), EN)
-    } else {
-        Texts::new(langid!("es"), ES)
-    });
+    let language = LanguagePreference::current(cx).resolve();
+    cx.set_global(Texts::for_language(language));
 }
 
 /// Texto de `key` en el idioma activo; si falta, devuelve la propia clave.
@@ -74,6 +133,22 @@ pub fn tr<const N: usize>(
         .into()
 }
 
+/// Mantiene el texto de ayuda de `input` en el idioma activo.
+pub fn localized_placeholder<V: 'static>(
+    input: &Entity<InputState>,
+    key: &'static str,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) -> Subscription {
+    let input = input.downgrade();
+    cx.observe_global_in::<Texts>(window, move |_, window, cx| {
+        let text = t(key, cx);
+        if let Some(input) = input.upgrade() {
+            input.update(cx, |state, cx| state.set_placeholder(text, window, cx));
+        }
+    })
+}
+
 pub fn language(cx: &App) -> Language {
     let locales = &cx.global::<Texts>().0.locales;
     if locales.iter().any(|l| l.language.as_str() == "en") {
@@ -86,10 +161,7 @@ pub fn language(cx: &App) -> Language {
 /// Fuerza el idioma en los tests, que no deben depender del sistema.
 #[cfg(test)]
 pub fn set_language(language: Language, cx: &mut App) {
-    cx.set_global(match language {
-        Language::English => Texts::new(langid!("en"), EN),
-        Language::Spanish => Texts::new(langid!("es"), ES),
-    });
+    cx.set_global(Texts::for_language(language));
 }
 
 #[cfg(test)]
@@ -140,3 +212,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod preference_tests;
