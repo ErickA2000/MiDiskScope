@@ -23,19 +23,27 @@ pub struct Entry {
 }
 
 /// Todos los registros, por número.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Table {
     pub entries: Vec<Entry>,
+    /// Registros que tiene la MFT: un número mayor en un registro dañado se ignora.
+    limit: u64,
 }
 
 impl Table {
+    pub fn new(limit: u64) -> Self {
+        Self {
+            entries: Vec::new(),
+            limit,
+        }
+    }
+
     fn entry(&mut self, number: u64) -> Option<&mut Entry> {
+        if number >= self.limit {
+            return None;
+        }
         let index = usize::try_from(number).ok()?;
         if index >= self.entries.len() {
-            // Un número absurdo en un registro dañado no debe reservar memoria sin límite.
-            if index > self.entries.len() + (1 << 20) {
-                return None;
-            }
             self.entries.resize_with(index + 1, Entry::default);
         }
         self.entries.get_mut(index)
@@ -89,7 +97,7 @@ pub fn read_mft<R: Read + Seek>(
         .ok_or(Failure::Unsupported("unreadable $MFT record".into()))?;
     let total = mft.size / boot.record_size;
 
-    let mut table = Table::default();
+    let mut table = Table::new(total);
     let mut number = 0;
     let records_per_chunk = (CHUNK / boot.record_size).max(1);
     let clusters_per_chunk = (records_per_chunk * boot.record_size / boot.cluster_size).max(1);
