@@ -1,3 +1,5 @@
+mod edge_cases;
+
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 

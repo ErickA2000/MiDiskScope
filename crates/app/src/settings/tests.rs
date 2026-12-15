@@ -127,3 +127,22 @@ fn init_with_file_loads_existing_settings(cx: &mut TestAppContext) {
         assert!(Settings::get(cx).cross_file_systems);
     });
 }
+
+#[test]
+fn fast_ntfs_is_off_by_default_and_when_missing_from_the_json() {
+    assert!(!Settings::default().fast_ntfs);
+    let dir = TempDir::new().unwrap();
+    let file = dir.path().join("settings.json");
+    fs::write(&file, r#"{"theme": "dark"}"#).unwrap();
+    assert!(!Settings::load(&file).fast_ntfs);
+    fs::write(&file, r#"{"fast_ntfs": true}"#).unwrap();
+    assert!(Settings::load(&file).fast_ntfs);
+}
+
+#[test]
+fn scan_options_copy_fast_ntfs() {
+    let mut settings = Settings::default();
+    assert!(!settings.scan_options().fast_ntfs);
+    settings.fast_ntfs = true;
+    assert!(settings.scan_options().fast_ntfs);
+}

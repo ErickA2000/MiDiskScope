@@ -78,6 +78,34 @@ pub fn data(size: u64, disk: u64, first_vcn: u64, runs: &[u8]) -> Attribute {
     Attribute(bytes)
 }
 
+/// `$DATA` comprimido o disperso: igual que [`data`] pero con la cabecera de 0x48 bytes, que
+/// añade el tamaño comprimido. `unit` es el tamaño de la unidad de compresión (0: sin ella).
+pub fn data_compressed(
+    size: u64,
+    allocated: u64,
+    compressed: u64,
+    flags: u16,
+    unit: u16,
+    runs: &[u8],
+) -> Attribute {
+    let mut bytes = vec![0; 0x48];
+    bytes[0..4].copy_from_slice(&0x80u32.to_le_bytes());
+    bytes[8] = 1;
+    bytes[0x0A..0x0C].copy_from_slice(&0x48u16.to_le_bytes());
+    bytes[0x0C..0x0E].copy_from_slice(&flags.to_le_bytes());
+    bytes[0x20..0x22].copy_from_slice(&0x48u16.to_le_bytes());
+    bytes[0x22..0x24].copy_from_slice(&unit.to_le_bytes());
+    bytes[0x28..0x30].copy_from_slice(&allocated.to_le_bytes());
+    bytes[0x30..0x38].copy_from_slice(&size.to_le_bytes());
+    bytes[0x38..0x40].copy_from_slice(&size.to_le_bytes());
+    bytes[0x40..0x48].copy_from_slice(&compressed.to_le_bytes());
+    bytes.extend_from_slice(runs);
+    pad8(&mut bytes);
+    let length = bytes.len() as u32;
+    bytes[4..8].copy_from_slice(&length.to_le_bytes());
+    Attribute(bytes)
+}
+
 /// Un tramo: `clusters` desde `offset` (relativo al tramo anterior); sin `offset`, un hueco.
 pub fn run(clusters: u64, offset: Option<i64>) -> Vec<u8> {
     let length: Vec<u8> = minimal(clusters as i64, false);
