@@ -3,9 +3,10 @@
 use std::cmp::Ordering;
 use std::ops::Range;
 
+use gpui_kit::assets::IconName;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::tab::{Tab as TabItem, TabBar};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, uniform_list, AnyElement, App, Context, Div, FontWeight, InteractiveElement as _,
@@ -13,6 +14,7 @@ use gpui_kit::{
 };
 use midiskscope_docker::{Removal, Snapshot, Target};
 
+use super::cells::{columns, Column, Kind};
 use super::DockerView;
 use crate::i18n::{t, tr};
 use crate::theme::DesignTokens as _;
@@ -77,47 +79,6 @@ impl Default for Sort {
             column: SortColumn::Size,
             descending: true,
         }
-    }
-}
-
-/// Columna: clave del texto, ancho (`None` ocupa el resto) y orden que activa.
-struct Column(&'static str, Option<f32>, Option<SortColumn>);
-
-const SIZE: f32 = 90.;
-const DATE: f32 = 110.;
-const STATUS: f32 = 120.;
-
-fn columns(tab: Tab) -> [Column; 5] {
-    use SortColumn::*;
-    match tab {
-        Tab::Images => [
-            Column("col-name", None, Some(Name)),
-            Column("docker-col-id", Some(110.), None),
-            Column("col-size", Some(SIZE), Some(Size)),
-            Column("docker-col-created", Some(DATE), Some(Created)),
-            Column("docker-col-status", Some(STATUS), None),
-        ],
-        Tab::Containers => [
-            Column("col-name", None, Some(Name)),
-            Column("docker-col-image", Some(180.), None),
-            Column("col-size", Some(SIZE), Some(Size)),
-            Column("docker-col-created", Some(DATE), Some(Created)),
-            Column("docker-col-status", Some(STATUS), None),
-        ],
-        Tab::Volumes => [
-            Column("col-name", None, Some(Name)),
-            Column("docker-col-driver", Some(90.), None),
-            Column("col-size", Some(SIZE), Some(Size)),
-            Column("docker-col-created", Some(DATE), Some(Created)),
-            Column("docker-col-status", Some(STATUS), None),
-        ],
-        Tab::BuildCache => [
-            Column("docker-col-description", None, Some(Name)),
-            Column("docker-col-type", Some(140.), None),
-            Column("col-size", Some(SIZE), Some(Size)),
-            Column("docker-col-last-used", Some(DATE), Some(Created)),
-            Column("docker-col-status", Some(STATUS), None),
-        ],
     }
 }
 
@@ -258,8 +219,17 @@ impl DockerView {
                 cx.notify();
             }))
             .children(Tab::ALL.map(|tab| {
-                let label = format!("{} ({})", t(tab.label_key(), cx), tab.len(snapshot));
-                TabItem::new().label(label)
+                let item = TabItem::new().label(t(tab.label_key(), cx));
+                // Como en el diseño, la caché de build no lleva contador.
+                if tab == Tab::BuildCache {
+                    return item;
+                }
+                item.suffix(
+                    div()
+                        .pr(px(8.))
+                        .text_color(cx.theme().muted_foreground)
+                        .child(tab.len(snapshot).to_string()),
+                )
             }));
         let muted = cx.theme().muted_foreground;
         let body = if self.rows.is_empty() {
@@ -284,9 +254,11 @@ impl DockerView {
             .flex_col()
             .flex_1()
             .min_h(px(240.))
+            .overflow_hidden()
             .child(bar)
             .child(self.render_header(cx))
             .child(body)
+            .child(self.render_footer(cx))
     }
 
     fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -312,29 +284,44 @@ impl DockerView {
                     });
                 }))
         });
-        let cells = columns(self.tab).map(|Column(key, width, column)| {
+        let shared_hint = t("docker-shared-hint", cx);
+        let cells = columns(self.tab).iter().map(|column| {
+            let Column {
+                key,
+                width,
+                sort: by,
+                kind,
+                ..
+            } = *column;
             let label = t(key, cx);
-            let is_active = column == Some(sort.column);
+            let is_active = by == Some(sort.column);
             let text: SharedString = match (is_active, sort.descending) {
                 (true, true) => format!("{label} ↓").into(),
                 (true, false) => format!("{label} ↑").into(),
                 _ => label,
             };
-            let cell = sized(div().id(key), width, key == "col-size")
+            let cell = sized(div().id(key), width, kind)
+                .flex()
+                .items_center()
+                .gap(px(4.))
                 .whitespace_nowrap()
                 .when(is_active, |this| this.text_color(secondary))
-                .child(text);
-            match column {
-                Some(column) => cell
+                .child(text)
+                .when(key == "docker-col-shared", |this| {
+                    this.tooltip(tooltip(shared_hint.clone()))
+                        .child(Icon::new(IconName::CircleQuestionMark).size(px(14.)))
+                });
+            match by {
+                Some(by) => cell
                     .cursor_pointer()
                     .hover(|style| style.text_color(foreground))
-                    .on_click(cx.listener(move |this, _, _, cx| this.sort_by(column, cx)))
+                    .on_click(cx.listener(move |this, _, _, cx| this.sort_by(by, cx)))
                     .into_any_element(),
                 None => cell.into_any_element(),
             }
         });
         row_layout()
-            .h(px(32.))
+            .h(px(36.))
             .mx(px(4.))
             .border_b_1()
             .border_color(theme.border)
@@ -374,16 +361,22 @@ impl DockerView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = cx.theme();
-        let (muted, secondary, hover) = (
+        let (muted, secondary, hover, selected_bg) = (
             theme.muted_foreground,
             theme.text_secondary(),
             theme.surface_hover(),
+            theme.accent_subtle(),
         );
-        let check = target(snapshot, self.tab, index, cx).map(|(target, reason)| {
-            let docker = &self.state.read(cx).docker;
-            let is_busy = docker.removing.is_some();
+        let mono = theme.mono_font_family.clone();
+        let docker = &self.state.read(cx).docker;
+        let target = target(snapshot, self.tab, index, cx);
+        let is_selected = target
+            .as_ref()
+            .is_some_and(|(target, _)| docker.is_selected(target));
+        let is_busy = docker.removing.is_some();
+        let check = target.map(|(target, reason)| {
             let checkbox = Checkbox::new(("docker-check", position))
-                .checked(docker.is_selected(&target))
+                .checked(is_selected)
                 .disabled(reason.is_some() || is_busy)
                 .on_change(cx.listener(move |this, checked: &bool, _, cx| {
                     let (checked, target) = (*checked, target.clone());
@@ -397,37 +390,45 @@ impl DockerView {
                 .when_some(reason, |this, reason| this.tooltip(tooltip(reason)))
                 .child(checkbox)
         });
-        let [name, second, size, date, status] = self.cells(snapshot, index, cx);
-        let widths = columns(self.tab).map(|Column(_, width, _)| width);
-        let date_hint = date.1.clone();
+        let cells = self.cells(snapshot, index, cx);
+        let cells = columns(self.tab)
+            .iter()
+            .zip(cells)
+            .enumerate()
+            .map(|(i, (column, cell))| {
+                let cell_div = sized(
+                    div().id(("docker-cell", position * 8 + i)),
+                    column.width,
+                    column.kind,
+                )
+                .when_some(cell.hint, |this, hint| this.tooltip(tooltip(hint)));
+                let styled = match column.kind {
+                    Kind::Name => cell_div
+                        .truncate()
+                        .when(cell.is_dim, |this| this.text_color(secondary)),
+                    Kind::Secondary => cell_div.truncate().text_color(secondary),
+                    Kind::Mono => cell_div
+                        .truncate()
+                        .font_family(mono.clone())
+                        .text_color(muted),
+                    Kind::Size => cell_div.font_weight(FontWeight::SEMIBOLD),
+                    Kind::Number => cell_div.text_color(secondary),
+                    Kind::Date => cell_div.text_color(secondary),
+                    Kind::Status => cell_div.flex(),
+                };
+                styled.child(cell.content)
+            });
         row_layout()
             .id(("docker-row", position))
-            .h(px(30.))
+            .h(px(36.))
             .rounded(px(4.))
+            .when(is_selected, |this| this.bg(selected_bg))
             .hover(move |style| style.bg(hover))
             .map(|this| match check {
                 Some(check) => this.child(check),
                 None => this,
             })
-            .child(sized(div(), widths[0], false).truncate().child(name))
-            .child(
-                sized(div(), widths[1], false)
-                    .truncate()
-                    .text_color(secondary)
-                    .child(second),
-            )
-            .child(
-                sized(div(), widths[2], true)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(size),
-            )
-            .child(
-                sized(div().id(("docker-date", position)), widths[3], false)
-                    .text_color(muted)
-                    .when_some(date_hint, |this, hint| this.tooltip(tooltip(hint)))
-                    .child(date.0),
-            )
-            .child(sized(div(), widths[4], false).flex().child(status))
+            .children(cells)
             .into_any_element()
     }
 }
@@ -443,14 +444,14 @@ fn row_layout() -> Div {
         .text_size(px(12.))
 }
 
-/// Aplica el ancho de la columna; sin ancho ocupa lo que sobre.
-fn sized<E: Styled>(element: E, width: Option<f32>, right: bool) -> E {
+/// Aplica el ancho de la columna; sin ancho ocupa lo que sobre. Los números van a la derecha.
+fn sized<E: Styled>(element: E, width: Option<f32>, kind: Kind) -> E {
     let element = match width {
         Some(width) => element.flex_none().w(px(width)),
         None => element.flex_1().min_w_0(),
     };
-    if right {
-        element.text_right()
+    if matches!(kind, Kind::Size | Kind::Number) {
+        element.justify_end().text_right()
     } else {
         element
     }

@@ -7,19 +7,20 @@ use std::sync::Arc;
 
 use gpui_kit::component::{Root, WindowExt as _};
 use gpui_kit::{px, AppContext as _, Entity, TestAppContext, VisualTestContext};
-use midiskscope_docker::{Availability, ContainerState, LoadError, Target};
+use midiskscope_docker::{Availability, ContainerState, LoadError, QuickClean, Target};
 
+use super::quick_clean::quick_clean_key;
 use super::table::{sorted, Sort, SortColumn};
 use super::*;
 use crate::state::{fake_snapshot, DockerState, FakeEngine};
 
-struct Env {
-    view: Entity<DockerView>,
-    state: Entity<AppState>,
+pub(super) struct Env {
+    pub(super) view: Entity<DockerView>,
+    pub(super) state: Entity<AppState>,
     engine: Arc<FakeEngine>,
 }
 
-fn open_with(
+pub(super) fn open_with(
     cx: &mut TestAppContext,
     result: Result<Snapshot, LoadError>,
 ) -> (Env, &mut VisualTestContext) {
@@ -61,12 +62,12 @@ fn wait(cx: &mut VisualTestContext, state: &Entity<AppState>, done: impl Fn(&App
     panic!("la tarea no terminó");
 }
 
-fn load(env: &Env, cx: &mut VisualTestContext) {
+pub(super) fn load(env: &Env, cx: &mut VisualTestContext) {
     env.state.update(cx, |s, cx| s.load_docker(cx));
     wait(cx, &env.state, |s| s.docker.loading.is_none());
 }
 
-fn open_loaded(cx: &mut TestAppContext) -> (Env, &mut VisualTestContext) {
+pub(super) fn open_loaded(cx: &mut TestAppContext) -> (Env, &mut VisualTestContext) {
     let (env, cx) = open_with(cx, Ok(fake_snapshot()));
     load(&env, cx);
     (env, cx)

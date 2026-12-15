@@ -3,9 +3,10 @@
 //! Docker no tiene papelera: no hay casilla de borrado permanente porque siempre lo es. Si el
 //! plan incluye volúmenes, hay que escribir la palabra de confirmación.
 
+use gpui_kit::assets::IconName;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, WindowExt as _};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, FontWeight,
@@ -35,6 +36,27 @@ pub fn confirm_docker(
     let cancel_focus = cx.focus_handle();
     let view = cx.new(|cx| ConfirmDocker::new(state, plan, cancel_focus.clone(), window, cx));
     open_confirm(view, &cancel_focus, window, cx);
+}
+
+/// Tipo común de todo el plan («images», «containers» o «volumes»), para los textos.
+pub fn plan_kind(plan: &DockerPlan) -> Option<&'static str> {
+    let kind = |removal: &Removal| match removal.target {
+        Target::Image { .. } => Some("images"),
+        Target::Container { .. } => Some("containers"),
+        Target::Volume { .. } => Some("volumes"),
+        Target::BuildCache => None,
+    };
+    let mut kinds = plan.removals.iter().map(kind);
+    let first = kinds.next()??;
+    kinds.all(|other| other == Some(first)).then_some(first)
+}
+
+/// `base` o, si todo el plan es de un tipo, `base-<tipo>`.
+fn key_for(base: &str, plan: &DockerPlan) -> String {
+    match plan_kind(plan) {
+        Some(kind) => format!("{base}-{kind}"),
+        None => base.to_owned(),
+    }
 }
 
 /// Nombre de lo que se va a borrar, para listas y avisos.
@@ -146,6 +168,22 @@ impl Render for ConfirmDocker {
         let rows = self.render_items(cx);
         let theme = cx.theme();
 
+        let danger = theme.error_text();
+        let icon = if is_high_risk {
+            IconName::TriangleAlert
+        } else {
+            IconName::Trash
+        };
+        let text = if is_high_risk {
+            "docker-confirm-volumes"
+        } else {
+            "docker-confirm-text"
+        };
+        let title = tr(
+            &key_for("docker-confirm-title", &self.plan),
+            [("n", count.into())],
+            cx,
+        );
         div()
             .flex()
             .flex_col()
@@ -153,30 +191,46 @@ impl Render for ConfirmDocker {
             .child(
                 div()
                     .flex()
-                    .items_center()
-                    .gap(px(8.))
+                    .items_start()
+                    .gap(px(14.))
                     .child(
                         div()
-                            .text_size(px(20.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(tr("docker-confirm-title", [("n", count.into())], cx)),
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size(px(36.))
+                            .rounded(px(8.))
+                            .bg(danger.opacity(0.12))
+                            .text_color(danger)
+                            .child(Icon::new(icon).size(px(20.))),
                     )
-                    .when(is_high_risk, |this| this.child(risk_badge(Risk::High, cx))),
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_wrap()
+                                    .items_center()
+                                    .gap(px(8.))
+                                    .child(
+                                        div()
+                                            .text_size(px(20.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child(title),
+                                    )
+                                    .when(is_high_risk, |this| {
+                                        this.child(risk_badge(Risk::High, cx))
+                                    }),
+                            )
+                            .child(div().text_color(theme.text_secondary()).child(t(text, cx))),
+                    ),
             )
-            .child(
-                div()
-                    .mt(px(6.))
-                    .text_color(theme.text_secondary())
-                    .child(t("docker-confirm-text", cx)),
-            )
-            .when(is_high_risk, |this| {
-                this.child(
-                    div()
-                        .mt(px(6.))
-                        .text_color(theme.warning)
-                        .child(t("docker-confirm-volumes", cx)),
-                )
-            })
             .child(
                 div()
                     .id("confirm-items")
@@ -235,7 +289,7 @@ impl Render for ConfirmDocker {
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     )
                     .child(
-                        danger_button(t("docker-confirm-do", cx), cx)
+                        danger_button(t(&key_for("docker-confirm-do", &self.plan), cx), cx)
                             .disabled(!can_confirm)
                             .on_click(cx.listener(|this, _, window, cx| this.confirm(window, cx))),
                     ),
