@@ -1,0 +1,50 @@
+# cargo-deny (docs/MEJORAS.md, A3). Se ejecuta en CI: `cargo deny check`.
+# Local: `cargo install cargo-deny --locked && cargo deny check`.
+
+[graph]
+# Sin esto solo se miraría la plataforma de quien lo ejecuta.
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+]
+
+[advisories]
+# Avisos de seguridad de RustSec: cualquiera falla. Si uno no se puede evitar
+# (dependencia de GPUI), se añade aquí con el motivo y se anota en docs/DECISIONES.md.
+ignore = [
+    # chrono se declara «sin mantenimiento» (aviso informativo, sin vulnerabilidad). Lo usan la app, el
+    # crate docker y GPUI. Revisar si hay sustituto (p. ej. `time` o `jiff`) cuando se toque el historial.
+    { id = "RUSTSEC-2026-0543", reason = "chrono sin mantenimiento; sin vulnerabilidad conocida" },
+]
+
+[licenses]
+# Solo licencias permisivas. Las dependencias con «MIT OR GPL…» valen con la rama permisiva.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "NCSA",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.8
+
+[bans]
+# GPUI arrastra varias versiones de algunos crates: se avisa, no se bloquea.
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

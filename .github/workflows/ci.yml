@@ -34,6 +34,7 @@ jobs:
         run: scripts/sync-agents.sh --check
       - run: cargo fmt --all -- --check
       - run: cargo build --workspace --all-targets --locked
+      # En Windows este paso es el clippy del código exclusivo de Windows (apps/windows.rs, ntfs, UAC).
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - name: Comprobar que no hay gpui duplicado
@@ -43,3 +44,12 @@ jobs:
             echo "::error::Hay más de una versión de gpui en el árbol"
             exit 1
           fi
+
+  # Licencias, avisos de seguridad (RustSec), fuentes y duplicados: ver deny.toml.
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
