@@ -8,6 +8,7 @@ members = [
     "crates/docker",
     "crates/node",
     "crates/app",
+    "crates/cli",
 ]
 
 [workspace.package]

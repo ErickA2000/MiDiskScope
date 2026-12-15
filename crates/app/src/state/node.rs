@@ -50,6 +50,8 @@ pub struct NodeState {
     /// `true` cuando ya terminó alguna búsqueda (aunque se cancelara).
     pub searched: bool,
     pub cleaning: Option<ToolKind>,
+    /// Por la carpeta que se borra (`Project::build_dir`): un proyecto con `node_modules` y
+    /// `target` aparece dos veces y cada fila se marca por separado.
     selected: HashSet<PathBuf>,
     next_search: u64,
 }
@@ -102,14 +104,15 @@ impl NodeState {
         }
     }
 
-    pub fn is_selected(&self, project: &Path) -> bool {
-        self.selected.contains(project)
+    /// `build_dir` es la de [`Project::build_dir`].
+    pub fn is_selected(&self, build_dir: &Path) -> bool {
+        self.selected.contains(build_dir)
     }
 
     /// Proyectos marcados, en el orden de la lista.
     pub fn selected(&self) -> Vec<&Project> {
         (self.projects.iter())
-            .filter(|project| self.selected.contains(&project.path))
+            .filter(|project| self.selected.contains(&project.build_dir()))
             .collect()
     }
 
@@ -138,9 +141,9 @@ impl NodeState {
     /// Olvida los proyectos cuyo `node_modules` se ha borrado.
     fn forget(&mut self, report: &CleanReport) {
         let removed: HashSet<&Path> = report.done.iter().map(|i| i.path.as_path()).collect();
-        let gone = |project: &Project| removed.contains(project.node_modules().as_path());
+        let gone = |project: &Project| removed.contains(project.build_dir().as_path());
         for project in self.projects.iter().filter(|p| gone(p)) {
-            self.selected.remove(&project.path);
+            self.selected.remove(&project.build_dir());
         }
         self.projects.retain(|project| !gone(project));
     }
@@ -265,7 +268,7 @@ impl AppState {
         for project in projects {
             if !selected {
                 node.selected.remove(&project);
-            } else if node.projects.iter().any(|p| p.path == project) {
+            } else if node.projects.iter().any(|p| p.build_dir() == project) {
                 node.selected.insert(project);
             }
         }
@@ -285,7 +288,7 @@ impl AppState {
     pub fn node_plan(&self) -> CleanPlan {
         let items = (self.node.selected().into_iter())
             .map(|project| CleanItem {
-                path: project.node_modules(),
+                path: project.build_dir(),
                 size: project.freeable,
             })
             .collect();

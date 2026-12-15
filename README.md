@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas.
 
-Estado: Fase 6 (pulido y distribución). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Node y Ajustes, con historial para comparar escaneos.
+Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Node y Ajustes, con historial para comparar escaneos, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
@@ -21,7 +21,7 @@ Los ajustes se guardan en `settings.json`, en la carpeta de configuración del u
 
 ## Estructura
 
-`crates/core`, `scanner`, `cleaner`, `apps`, `docker`, `node` (lógica, sin GPUI) y `crates/app` (binario GPUI).
+`crates/core`, `scanner`, `cleaner`, `apps`, `docker`, `node` (lógica, sin GPUI), `crates/app` (binario GPUI) y `crates/cli` (`midiskscope-cli`).
 
 ## Desarrollo
 
@@ -32,6 +32,21 @@ cargo test --workspace
 ```
 
 Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren administrador usan además `midiskscope-helper`, que se busca junto al ejecutable: compílalo con `cargo build --workspace`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
+
+## CLI
+
+`midiskscope-cli` (incluida en los paquetes) usa los mismos crates que la aplicación. Todos los subcomandos aceptan `--json`:
+
+```sh
+midiskscope-cli scan [CARPETA] [--top N] [--exclude RUTA] [--fast-ntfs]
+midiskscope-cli clean list
+midiskscope-cli clean run [REGLA…] [--all] [--admin] [--permanent] [--yes]
+midiskscope-cli apps [--top N]
+midiskscope-cli docker
+midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete] [--permanent] [--yes]
+```
+
+Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
 La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
 

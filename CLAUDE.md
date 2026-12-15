@@ -2,13 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas. Estado: Fase 6 (pulido y distribución). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos), `docs/NOTAS_GPUI.md` y `docs/EMPAQUETADO.md`.
+MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas. Estado: Fase 7 (opcional). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos), `docs/NOTAS_GPUI.md` y `docs/EMPAQUETADO.md`.
 
 ## Comandos
 
 ```sh
 cargo run -p midiskscope                      # la aplicación
 cargo run -p midiskscope --example hola_mundo # solo comprueba el entorno gráfico
+cargo run -p midiskscope-cli -- --help        # la CLI
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -21,7 +22,7 @@ CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con
 
 ## Arquitectura
 
-Workspace de 7 crates con la regla de dependencias **app → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI**; `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
+Workspace de 8 crates con la regla de dependencias **app/cli → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI**; `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; `crates/cli` es `midiskscope-cli` (clap, textos en inglés y sin i18n), y el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
 
 Dentro de `crates/app/src`:
 - `main.rs`: `init(cx)` registra, en este orden, gpui-kit, ajustes, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
@@ -39,11 +40,13 @@ Todo borrado pasa por `midiskscope-cleaner` (`preview` y `execute`; `preview_rul
 
 Docker se borra solo con `midiskscope_docker::execute` sobre un `DockerPlan` confirmado, sin forzar nunca. `DockerState` usa el trait `Engine`: en los tests es un motor falso (`state/docker/fake.rs`) y nunca se habla con el daemon del equipo.
 
-Node: las carpetas `node_modules` se borran como cualquier otra ruta (`node_plan` → `confirm_delete` → `AppState::delete`, que pasa por `midiskscope-cleaner`); las cachés solo con el comando oficial (`npm cache clean --force`, `pnpm store prune`). Lo «liberable» no cuenta los enlaces duros a archivos de fuera de la carpeta (el store de pnpm). `NodeState` usa el trait `Toolchain`: en los tests es falso (`state/node/fake.rs`) y nunca se recorre el disco ni se ejecuta npm o pnpm.
+Node: las carpetas `node_modules` (y las `target/` de Rust, con `CACHEDIR.TAG` y `Cargo.toml` al lado; `Project::build_dir`) se borran como cualquier otra ruta (`node_plan` → `confirm_delete` → `AppState::delete`, que pasa por `midiskscope-cleaner`); las cachés solo con el comando oficial (`npm cache clean --force`, `pnpm store prune`). Lo «liberable» no cuenta los enlaces duros a archivos de fuera de la carpeta (el store de pnpm). `NodeState` usa el trait `Toolchain`: en los tests es falso (`state/node/fake.rs`) y nunca se recorre el disco ni se ejecuta npm o pnpm.
+
+Escaneo rápido NTFS (`crates/scanner/src/ntfs/`): lector de la MFT independiente del sistema, probado con imágenes fabricadas (`ntfs/image.rs`); solo se usa en Windows con `ScanOptions::fast_ntfs`, sobre una unidad entera y con permisos, y si falla se hace el recorrido normal.
 
 Aplicaciones: **la app nunca desinstala**. En Linux muestra el comando para copiar (`sudo apt remove …`); en Windows solo abre el `UninstallString` del registro. `AppsState` usa el trait `Inventory`: en los tests es falso (`state/apps/fake.rs`) y nunca se leen los paquetes del equipo. El código de Windows (`crates/apps/src/windows.rs`, `winreg`) solo se compila allí: compruébalo con `cargo clippy -p midiskscope-apps --target x86_64-pc-windows-msvc`.
 
-Empaquetado (`docs/EMPAQUETADO.md`): configuración en `[package.metadata.packager]` y `[package.metadata.generate-rpm]` de `crates/app/Cargo.toml`; lanzador, AppStream y política de polkit en `packaging/linux/`, e iconos generados desde `crates/app/assets/logo.svg` en `packaging/icons/`. Los paquetes siempre incluyen `midiskscope-helper`.
+Empaquetado (`docs/EMPAQUETADO.md`): configuración en `[package.metadata.packager]` y `[package.metadata.generate-rpm]` de `crates/app/Cargo.toml`; lanzador, AppStream y política de polkit en `packaging/linux/`, e iconos generados desde `crates/app/assets/logo.svg` en `packaging/icons/`. Los paquetes siempre incluyen `midiskscope-helper` y `midiskscope-cli`.
 
 ## GPUI: reglas que no son obvias
 

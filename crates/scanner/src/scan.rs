@@ -9,6 +9,7 @@ use midiskscope_core::{CancelToken, Category, CategoryRules};
 
 use crate::insights::Insights;
 use crate::metadata::FileInfo;
+use crate::ntfs;
 use crate::tree::{Node, NodeId, NodeKind, SharedTree, Tree};
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
@@ -23,6 +24,9 @@ const VIRTUAL_DIRS: [&str; 4] = ["/proc", "/sys", "/dev", "/run"];
 pub struct ScanOptions {
     pub cross_file_systems: bool,
     pub excluded: Vec<PathBuf>,
+    /// En Windows, leer la MFT si la raíz es una unidad NTFS entera (requiere administrador).
+    /// Si no se puede, se hace el recorrido normal.
+    pub fast_ntfs: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -78,7 +82,10 @@ pub fn scan(
         stack: vec![NodeId::ROOT],
         hard_links: HashSet::new(),
     };
-    let outcome = scan.run(options, cancel, events);
+    let outcome = match fast_ntfs(tree, options, cancel, events) {
+        Some(outcome) => outcome,
+        None => scan.run(options, cancel, events),
+    };
 
     let mut tree = tree.write();
     tree.shrink_to_fit();
@@ -96,6 +103,27 @@ pub fn scan(
         progress,
         insights,
     });
+}
+
+/// El escaneo leyendo la MFT, si se pidió y se puede. `None`: toca el recorrido normal.
+fn fast_ntfs(
+    tree: &SharedTree,
+    options: &ScanOptions,
+    cancel: &CancelToken,
+    events: &Sender<ScanEvent>,
+) -> Option<Outcome> {
+    if !options.fast_ntfs {
+        return None;
+    }
+    let device = ntfs::device_for(tree.read().root())?;
+    match ntfs::scan(tree, &device, options, cancel, events) {
+        Ok(outcome) => Some(outcome),
+        Err(ntfs::Failure::Cancelled) => Some(Outcome::Cancelled),
+        Err(ntfs::Failure::Unsupported(reason)) => {
+            tracing::info!(%reason, "sin MFT: recorrido normal");
+            None
+        }
+    }
 }
 
 struct Scan<'a> {

@@ -54,6 +54,7 @@ jobs:
           rpm -ql midiskscope
           test -x /usr/bin/midiskscope
           test -x /usr/bin/midiskscope-helper
+          midiskscope-cli --version
 
   windows:
     runs-on: windows-latest

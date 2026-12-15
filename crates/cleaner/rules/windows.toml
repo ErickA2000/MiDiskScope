@@ -52,6 +52,63 @@ risk = "medium"
 [[rule.target]]
 path = "{local_app_data}/CrashDumps"
 
+# Herramientas de desarrollo: se vuelven a descargar cuando hacen falta (Fase 7).
+
+[[rule]]
+id = "cargo-cache"
+risk = "low"
+app = { name = "Cargo", processes = ["cargo.exe"] }
+
+[[rule.target]]
+path = "{home}/.cargo/registry/cache"
+
+[[rule.target]]
+path = "{home}/.cargo/registry/src"
+
+[[rule.target]]
+path = "{home}/.cargo/git/checkouts"
+
+[[rule]]
+id = "pip-cache"
+risk = "low"
+app = { name = "pip", processes = ["pip.exe", "pip3.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/pip/Cache"
+
+[[rule]]
+id = "uv-cache"
+risk = "low"
+app = { name = "uv", processes = ["uv.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/uv/cache"
+
+[[rule]]
+id = "yarn-cache"
+risk = "low"
+app = { name = "Yarn", processes = ["yarn.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Yarn/Cache"
+
+[[rule.target]]
+path = "{local_app_data}/Yarn/Berry/cache"
+
+[[rule]]
+id = "gradle-cache"
+risk = "medium"
+
+[[rule.target]]
+path = "{home}/.gradle/caches"
+
+[[rule]]
+id = "maven-repo"
+risk = "high"
+
+[[rule.target]]
+path = "{home}/.m2/repository"
+
 [[rule]]
 id = "windows-temp"
 risk = "low"

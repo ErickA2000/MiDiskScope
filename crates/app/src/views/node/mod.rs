@@ -130,7 +130,7 @@ impl NodeView {
             let projects = &self.state.read(cx).node.projects;
             self.visible(cx)
                 .into_iter()
-                .map(|i| projects[i].path.clone())
+                .map(|i| projects[i].build_dir())
                 .collect()
         };
         self.state
@@ -150,7 +150,7 @@ impl NodeView {
     fn visible_paths(&self, cx: &App) -> Vec<PathBuf> {
         let projects = &self.state.read(cx).node.projects;
         (self.visible(cx).into_iter())
-            .map(|i| projects[i].path.clone())
+            .map(|i| projects[i].build_dir())
             .collect()
     }
 

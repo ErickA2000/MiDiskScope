@@ -380,9 +380,9 @@ Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings`
 - [x] Revisión de accesibilidad: navegación completa con teclado y contraste.
 
 ### Fase 7 — Opcional
-- Escaneo rápido NTFS por MFT.
-- CLI (`midiskscope-cli`) reutilizando los crates de dominio.
-- Otros ecosistemas: Cargo (`~/.cargo/registry`, `target/`), pip/uv, Gradle, Maven, yarn y caché de Flatpak.
+- [x] Escaneo rápido NTFS por MFT (`scanner::ntfs`; en Windows, al escanear una unidad entera con el ajuste activado y permisos de administrador).
+- [x] CLI (`midiskscope-cli`) reutilizando los crates de dominio: `scan`, `clean list|run`, `apps`, `docker` y `projects`.
+- [x] Otros ecosistemas: Cargo (`~/.cargo/registry`, `target/`), pip/uv, Gradle, Maven, yarn y caché de Flatpak. Las cachés son reglas de Limpieza; las carpetas `target/` aparecen junto a los `node_modules` en la vista Node.
 
 ---
 

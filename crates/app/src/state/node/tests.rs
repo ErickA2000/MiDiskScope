@@ -1,6 +1,7 @@
 //! Estado de Node: búsqueda con eventos, selección y lectura de herramientas. Todo con
 //! herramientas falsas: nunca se recorre el disco del equipo ni se ejecuta npm o pnpm.
 
+mod cargo;
 mod clean;
 
 use std::cell::RefCell;
@@ -136,6 +137,13 @@ pub(super) fn load(cx: &mut TestAppContext, state: &Entity<AppState>) {
 fn paths(cx: &mut TestAppContext, state: &Entity<AppState>) -> Vec<PathBuf> {
     state.read_with(cx, |s, _| {
         s.node.projects.iter().map(|p| p.path.clone()).collect()
+    })
+}
+
+/// Las carpetas que se borran, que es por lo que se marcan las filas.
+fn build_dirs(cx: &mut TestAppContext, state: &Entity<AppState>) -> Vec<PathBuf> {
+    state.read_with(cx, |s, _| {
+        s.node.projects.iter().map(|p| p.build_dir()).collect()
     })
 }
 
@@ -297,7 +305,7 @@ fn a_new_search_clears_the_selection(cx: &mut TestAppContext) {
     let state = fake_state(cx, tools());
     load(cx, &state);
     state.update(cx, |s, cx| {
-        s.set_node_selected("/fake/mi-api".into(), true, cx)
+        s.set_node_selected("/fake/mi-api/node_modules".into(), true, cx)
     });
     state.update(cx, |s, cx| s.search_node("/other".into(), cx));
     wait_until(cx, &state, |s| s.node.search.is_none());
@@ -325,18 +333,18 @@ fn selection_ignores_unknown_projects_and_follows_the_list_order(cx: &mut TestAp
     let state = fake_state(cx, tools());
     load(cx, &state);
     state.update(cx, |s, cx| {
-        s.set_node_selected("/fake/missing".into(), true, cx);
-        s.set_node_selected("/fake/nuevo".into(), true, cx);
-        s.set_node_selected("/fake/mi-api".into(), true, cx);
+        s.set_node_selected("/fake/missing/node_modules".into(), true, cx);
+        s.set_node_selected("/fake/nuevo/node_modules".into(), true, cx);
+        s.set_node_selected("/fake/mi-api/node_modules".into(), true, cx);
     });
     state.read_with(cx, |s, _| {
         let names: Vec<_> = s.node.selected().iter().map(|p| p.name.clone()).collect();
         assert_eq!(names, ["mi-api", "nuevo"]);
-        assert!(!s.node.is_selected(Path::new("/fake/missing")));
+        assert!(!s.node.is_selected(Path::new("/fake/missing/node_modules")));
         assert_eq!(s.node.selected_size(), 620 + 50);
     });
     state.update(cx, |s, cx| {
-        s.set_node_selected("/fake/nuevo".into(), false, cx)
+        s.set_node_selected("/fake/nuevo/node_modules".into(), false, cx)
     });
     state.read_with(cx, |s, _| assert_eq!(s.node.selected_size(), 620));
 }
@@ -346,7 +354,7 @@ fn selected_size_counts_only_what_is_freeable(cx: &mut TestAppContext) {
     let state = fake_state(cx, tools());
     load(cx, &state);
     state.update(cx, |s, cx| {
-        s.set_node_selected("/fake/landing".into(), true, cx)
+        s.set_node_selected("/fake/landing/node_modules".into(), true, cx)
     });
     // landing pesa 410 pero solo libera 38.
     state.read_with(cx, |s, _| assert_eq!(s.node.selected_size(), 38));
@@ -356,7 +364,7 @@ fn selected_size_counts_only_what_is_freeable(cx: &mut TestAppContext) {
 fn selecting_and_unselecting_several_at_once(cx: &mut TestAppContext) {
     let state = fake_state(cx, tools());
     load(cx, &state);
-    let all = paths(cx, &state);
+    let all = build_dirs(cx, &state);
     state.update(cx, |s, cx| s.set_all_node_selected(all.clone(), true, cx));
     state.read_with(cx, |s, _| assert_eq!(s.node.selected().len(), 3));
     state.update(cx, |s, cx| s.set_all_node_selected(all, false, cx));
@@ -367,9 +375,11 @@ fn selecting_and_unselecting_several_at_once(cx: &mut TestAppContext) {
 fn retaining_keeps_only_the_visible_selection(cx: &mut TestAppContext) {
     let state = fake_state(cx, tools());
     load(cx, &state);
-    let all = paths(cx, &state);
+    let all = build_dirs(cx, &state);
     state.update(cx, |s, cx| s.set_all_node_selected(all, true, cx));
-    let visible = [PathBuf::from("/fake/landing")].into_iter().collect();
+    let visible = [PathBuf::from("/fake/landing/node_modules")]
+        .into_iter()
+        .collect();
     state.update(cx, |s, cx| s.retain_node_selected(&visible, cx));
     state.read_with(cx, |s, _| {
         let names: Vec<_> = s.node.selected().iter().map(|p| p.name.clone()).collect();

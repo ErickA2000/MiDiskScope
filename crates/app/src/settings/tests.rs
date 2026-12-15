@@ -54,6 +54,7 @@ fn save_then_load_round_trips() {
         excluded: vec![PathBuf::from("/a"), PathBuf::from("/b")],
         cross_file_systems: true,
         keep_history: false,
+        fast_ntfs: true,
     };
     settings.save(&file).unwrap();
     assert_eq!(Settings::load(&file), settings);
@@ -125,4 +126,23 @@ fn init_with_file_loads_existing_settings(cx: &mut TestAppContext) {
         init_with_file(file, cx);
         assert!(Settings::get(cx).cross_file_systems);
     });
+}
+
+#[test]
+fn fast_ntfs_is_off_by_default_and_when_missing_from_the_json() {
+    assert!(!Settings::default().fast_ntfs);
+    let dir = TempDir::new().unwrap();
+    let file = dir.path().join("settings.json");
+    fs::write(&file, r#"{"theme": "dark"}"#).unwrap();
+    assert!(!Settings::load(&file).fast_ntfs);
+    fs::write(&file, r#"{"fast_ntfs": true}"#).unwrap();
+    assert!(Settings::load(&file).fast_ntfs);
+}
+
+#[test]
+fn scan_options_copy_fast_ntfs() {
+    let mut settings = Settings::default();
+    assert!(!settings.scan_options().fast_ntfs);
+    settings.fast_ntfs = true;
+    assert!(settings.scan_options().fast_ntfs);
 }

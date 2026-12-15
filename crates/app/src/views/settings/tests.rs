@@ -94,6 +94,20 @@ fn cross_file_systems_switch_saves_the_setting(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn fast_ntfs_switch_saves_the_setting_and_reaches_the_scan_options(cx: &mut TestAppContext) {
+    let (fixture, cx) = open(cx);
+    assert!(!settings(cx).fast_ntfs);
+    for value in [true, false] {
+        fixture
+            .view
+            .update(cx, |view, cx| view.set_fast_ntfs(value, cx));
+        assert_eq!(settings(cx).fast_ntfs, value);
+        assert_eq!(Settings::load(&fixture.file).fast_ntfs, value);
+        assert_eq!(settings(cx).scan_options().fast_ntfs, value);
+    }
+}
+
+#[gpui_kit::test]
 fn history_switch_saves_the_setting_and_clears_the_folder(cx: &mut TestAppContext) {
     let (fixture, cx) = open(cx);
     let history = fixture.state.read_with(cx, |s, _| s.history_dir.clone());

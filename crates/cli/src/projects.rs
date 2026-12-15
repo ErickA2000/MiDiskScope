@@ -1,0 +1,259 @@
+//! `projects`: carpetas `node_modules` y `target` de Rust, y su borrado.
+
+use std::path::PathBuf;
+
+use clap::Args;
+use midiskscope_cleaner::{execute, preview, CleanItem, CleanReport, DeleteMode};
+use midiskscope_core::{CancelToken, ProtectedPaths};
+use midiskscope_node::{find_projects, global_roots, Project, SearchEvent};
+use serde_json::{json, Value};
+
+use crate::output::{self, days_ago, size, Table};
+use crate::{Common, Deletion};
+
+#[derive(Args, Debug)]
+pub struct ProjectsArgs {
+    /// Folder to search (default: the home folder).
+    pub path: Option<PathBuf>,
+    /// Only projects without changes for more than this many days.
+    #[arg(long, value_name = "DAYS")]
+    pub older_than: Option<u32>,
+    /// Delete the node_modules / target folder of every project listed.
+    #[arg(long)]
+    pub delete: bool,
+    #[command(flatten)]
+    pub deletion: Deletion,
+    #[command(flatten)]
+    pub common: Common,
+}
+
+pub fn run(args: &ProjectsArgs) -> crate::Result {
+    let root = match &args.path {
+        Some(path) => path.clone(),
+        None => crate::home()?,
+    };
+    let mut projects = Vec::new();
+    find_projects(
+        &root,
+        &global_roots(),
+        &CancelToken::new(),
+        &mut |event| match event {
+            SearchEvent::Visiting(dir) => output::progress(&dir.display().to_string()),
+            SearchEvent::Found(project) => projects.push(project),
+        },
+    );
+    output::progress_done();
+    let now = output::now();
+    let projects = filter(projects, args.older_than, now);
+    if args.common.json {
+        let list = projects.iter().map(project_json).collect();
+        println!("{:#}", Value::Array(list));
+    } else {
+        print!("{}", table(&projects, now));
+    }
+    if args.delete {
+        delete(&projects, args.deletion)?;
+    }
+    Ok(())
+}
+
+/// Los más antiguos que `older_than` días, de mayor a menor.
+pub fn filter(projects: Vec<Project>, older_than: Option<u32>, now: i64) -> Vec<Project> {
+    let mut projects: Vec<_> = (projects.into_iter())
+        .filter(|p| older_than.is_none_or(|days| p.is_older_than(days, now)))
+        .collect();
+    projects.sort_by(|a, b| {
+        b.freeable
+            .cmp(&a.freeable)
+            .then_with(|| a.path.cmp(&b.path))
+    });
+    projects
+}
+
+pub fn table(projects: &[Project], now: i64) -> String {
+    if projects.is_empty() {
+        return "No projects found.\n".into();
+    }
+    let mut table = Table::new(&[
+        ("SIZE", true),
+        ("FREES", true),
+        ("TOOL", false),
+        ("DAYS", true),
+        ("NAME", false),
+        ("FOLDER", false),
+    ]);
+    for project in projects {
+        table.row(vec![
+            size(project.size),
+            size(project.freeable),
+            project.manager.name().into(),
+            days_ago(project.last_activity, now).to_string(),
+            project.name.clone(),
+            project.build_dir().display().to_string(),
+        ]);
+    }
+    let total: u64 = projects.iter().map(|p| p.freeable).sum();
+    format!("{}\nCan free: {}\n", table.render(), size(total))
+}
+
+fn project_json(project: &Project) -> Value {
+    json!({
+        "name": project.name,
+        "path": project.path,
+        "folder": project.build_dir(),
+        "tool": project.manager.name(),
+        "size": project.size,
+        "freeable": project.freeable,
+        "last_activity": project.last_activity,
+    })
+}
+
+/// Lo que se borra: solo la carpeta `node_modules` o `target` de cada proyecto.
+pub fn items(projects: &[Project]) -> Vec<CleanItem> {
+    (projects.iter())
+        .map(|project| CleanItem {
+            path: project.build_dir(),
+            size: project.freeable,
+        })
+        .collect()
+}
+
+fn delete(projects: &[Project], deletion: Deletion) -> crate::Result {
+    let protected = ProtectedPaths::for_this_system();
+    let plan = preview(items(projects), &protected);
+    if !plan.excluded.is_empty() {
+        eprintln!("{} protected items skipped", plan.excluded.len());
+    }
+    if plan.items.is_empty() {
+        println!("Nothing to delete.");
+        return Ok(());
+    }
+    let mode = if deletion.permanent {
+        DeleteMode::Permanent
+    } else {
+        DeleteMode::ToTrash
+    };
+    let how = match mode {
+        DeleteMode::ToTrash => "Move to the trash",
+        DeleteMode::Permanent => "Delete permanently",
+    };
+    let question = format!(
+        "{how} {} folders ({})?",
+        plan.items.len(),
+        size(plan.total_size())
+    );
+    if !output::confirm_deletion(&question, deletion.yes)? {
+        println!("Cancelled.");
+        return Ok(());
+    }
+    let report = execute(plan, mode, &protected, &CancelToken::new());
+    print!("{}", summary(&report));
+    Ok(())
+}
+
+pub fn summary(report: &CleanReport) -> String {
+    let mut text = format!(
+        "Deleted {} folders, freed {}.\n",
+        report.done.len(),
+        size(report.done_size())
+    );
+    for failure in &report.failed {
+        text.push_str(&format!(
+            "Failed: {} ({:?})\n",
+            failure.item.path.display(),
+            failure.reason
+        ));
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use midiskscope_node::Manager;
+
+    use super::*;
+
+    fn project(name: &str, manager: Manager, freeable: u64, last_activity: i64) -> Project {
+        Project {
+            name: name.into(),
+            path: PathBuf::from("/p").join(name),
+            size: freeable * 2,
+            freeable,
+            manager,
+            last_activity,
+        }
+    }
+
+    #[test]
+    fn filters_by_age_and_sorts_by_what_they_free() {
+        let now = 1_000 * 86_400;
+        let projects = vec![
+            project("new", Manager::Npm, 500, now),
+            project("old", Manager::Cargo, 100, now - 100 * 86_400),
+            project("older", Manager::Pnpm, 300, now - 400 * 86_400),
+        ];
+        let names = |p: Vec<Project>| p.into_iter().map(|p| p.name).collect::<Vec<_>>();
+        assert_eq!(
+            names(filter(projects.clone(), None, now)),
+            ["new", "older", "old"]
+        );
+        assert_eq!(
+            names(filter(projects.clone(), Some(90), now)),
+            ["older", "old"]
+        );
+        assert_eq!(names(filter(projects, Some(365), now)), ["older"]);
+    }
+
+    #[test]
+    fn deletes_only_the_build_folder_of_each_project() {
+        let projects = [
+            project("web", Manager::Npm, 1, 0),
+            project("tool", Manager::Cargo, 2, 0),
+        ];
+        let items = items(&projects);
+        assert_eq!(items[0].path, PathBuf::from("/p/web/node_modules"));
+        assert_eq!(items[1].path, PathBuf::from("/p/tool/target"));
+        assert_eq!(items[1].size, 2);
+    }
+
+    #[test]
+    fn the_table_shows_the_tool_and_the_folder() {
+        let text = table(&[project("tool", Manager::Cargo, 2048, 0)], 3 * 86_400);
+        let row = text.lines().nth(1).unwrap();
+        assert!(
+            row.contains("cargo") && row.ends_with("/p/tool/target"),
+            "{text}"
+        );
+        assert!(text.contains(" 3 "), "{text}");
+        assert_eq!(table(&[], 0), "No projects found.\n");
+        assert_eq!(project_json(&projects_one())["tool"], "cargo");
+    }
+
+    fn projects_one() -> Project {
+        project("tool", Manager::Cargo, 1, 0)
+    }
+
+    #[test]
+    fn a_real_deletion_removes_the_folder_and_keeps_the_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("app");
+        fs::create_dir_all(root.join("target/debug")).unwrap();
+        fs::write(root.join("Cargo.toml"), "[package]\nname = \"app\"\n").unwrap();
+        fs::write(root.join("target/CACHEDIR.TAG"), "Signature").unwrap();
+        let mut found = Vec::new();
+        find_projects(dir.path(), &[], &CancelToken::new(), &mut |event| {
+            if let SearchEvent::Found(project) = event {
+                found.push(project);
+            }
+        });
+        assert_eq!(found.len(), 1);
+        let protected = ProtectedPaths::for_this_system();
+        let plan = preview(items(&found), &protected);
+        let report = execute(plan, DeleteMode::Permanent, &protected, &CancelToken::new());
+        assert!(summary(&report).starts_with("Deleted 1 folders"));
+        assert!(!root.join("target").exists());
+        assert!(root.join("Cargo.toml").exists());
+    }
+}
