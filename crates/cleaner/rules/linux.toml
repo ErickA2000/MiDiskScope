@@ -60,7 +60,7 @@ risk = "medium"
 path = "{cache}"
 min-age-hours = 720
 # Tienen regla propia.
-exclude = ["thumbnails", "vscode-cpptools", "google-chrome", "chromium", "BraveSoftware", "microsoft-edge", "mozilla"]
+exclude = ["thumbnails", "vscode-cpptools", "google-chrome", "chromium", "BraveSoftware", "microsoft-edge", "mozilla", "pip", "uv", "yarn"]
 
 [[rule]]
 id = "chrome-cache"
@@ -113,6 +113,71 @@ app = { name = "Firefox", processes = ["firefox", "firefox-bin", "firefox-esr"] 
 
 [[rule.target]]
 path = "{cache}/mozilla/firefox/*/cache2"
+
+# Herramientas de desarrollo: se vuelven a descargar cuando hacen falta (Fase 7).
+
+[[rule]]
+id = "cargo-cache"
+risk = "low"
+app = { name = "Cargo", processes = ["cargo"] }
+
+[[rule.target]]
+path = "{home}/.cargo/registry/cache"
+
+[[rule.target]]
+path = "{home}/.cargo/registry/src"
+
+[[rule.target]]
+path = "{home}/.cargo/git/checkouts"
+
+[[rule]]
+id = "pip-cache"
+risk = "low"
+app = { name = "pip", processes = ["pip", "pip3"] }
+
+[[rule.target]]
+path = "{cache}/pip"
+
+[[rule]]
+id = "uv-cache"
+risk = "low"
+app = { name = "uv", processes = ["uv"] }
+
+[[rule.target]]
+path = "{cache}/uv"
+
+[[rule]]
+id = "yarn-cache"
+risk = "low"
+app = { name = "Yarn", processes = ["yarn"] }
+
+[[rule.target]]
+path = "{cache}/yarn"
+
+[[rule.target]]
+path = "{home}/.yarn/berry/cache"
+
+[[rule]]
+id = "gradle-cache"
+risk = "medium"
+
+[[rule.target]]
+path = "{home}/.gradle/caches"
+
+[[rule]]
+id = "maven-repo"
+risk = "high"
+
+[[rule.target]]
+path = "{home}/.m2/repository"
+
+[[rule]]
+id = "flatpak-cache"
+risk = "medium"
+
+[[rule.target]]
+path = "{home}/.var/app/*/cache"
+min-age-hours = 720
 
 [[rule]]
 id = "apt-cache"
