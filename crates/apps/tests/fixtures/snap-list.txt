@@ -1,0 +1,4 @@
+Name      Version        Rev    Tracking       Publisher     Notes
+blender   4.3.1          5422   4.3/stable     blenderfoundation✓  classic
+core22    20241119       1722   latest/stable  canonical✓    base
+firefox   133.0-2        5437   latest/stable  mozilla**     -
