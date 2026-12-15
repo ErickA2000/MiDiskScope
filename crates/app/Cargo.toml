@@ -81,9 +81,13 @@ depends = [
 "../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
 "../../packaging/linux/io.github.ericka2000.midiskscope.policy" = "usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy"
 "../../packaging/icons/midiskscope.svg" = "usr/share/icons/hicolor/scalable/apps/midiskscope.svg"
+"../../LICENSE-MIT" = "usr/share/doc/midiskscope/LICENSE-MIT"
+"../../LICENSE-APACHE" = "usr/share/doc/midiskscope/LICENSE-APACHE"
 
 [package.metadata.packager.appimage.files]
 "../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
+"../../LICENSE-MIT" = "usr/share/doc/midiskscope/LICENSE-MIT"
+"../../LICENSE-APACHE" = "usr/share/doc/midiskscope/LICENSE-APACHE"
 
 [package.metadata.packager.nsis]
 installer-icon = "../../packaging/icons/midiskscope.ico"
@@ -113,6 +117,8 @@ assets = [
     { source = "../../packaging/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/midiskscope.png", mode = "644" },
     { source = "../../packaging/icons/256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/midiskscope.png", mode = "644" },
     { source = "../../packaging/icons/512x512.png", dest = "/usr/share/icons/hicolor/512x512/apps/midiskscope.png", mode = "644" },
+    { source = "../../LICENSE-MIT", dest = "/usr/share/licenses/midiskscope/LICENSE-MIT", mode = "644", doc = false },
+    { source = "../../LICENSE-APACHE", dest = "/usr/share/licenses/midiskscope/LICENSE-APACHE", mode = "644", doc = false },
 ]
 
 [package.metadata.generate-rpm.requires]
