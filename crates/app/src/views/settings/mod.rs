@@ -309,3 +309,6 @@ impl Render for SettingsView {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

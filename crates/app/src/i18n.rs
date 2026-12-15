@@ -212,3 +212,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod preference_tests;

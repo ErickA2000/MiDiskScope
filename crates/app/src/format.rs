@@ -361,4 +361,20 @@ mod tests {
         assert_eq!(path(Path::new("/home/anabel/x"), home), "/home/anabel/x");
         assert_eq!(path(Path::new("/tmp/x"), home), "/tmp/x");
     }
+
+    #[gpui_kit::test]
+    fn size_delta_carries_the_sign(cx: &mut TestAppContext) {
+        both(cx, |language, cx| {
+            let one_and_half = size(1536, cx);
+            assert_eq!(size_delta(1536, cx), format!("+{one_and_half}"));
+            assert_eq!(size_delta(-1536, cx), format!("\u{2212}{one_and_half}"));
+            assert_eq!(size_delta(0, cx), "0 B");
+            let expected = match language {
+                Language::Spanish => "+1,5 KiB",
+                Language::English => "+1.5 KiB",
+            };
+            assert_eq!(size_delta(1536, cx), expected);
+            assert_eq!(size_delta(i64::MIN, cx).chars().next(), Some('\u{2212}'));
+        });
+    }
 }

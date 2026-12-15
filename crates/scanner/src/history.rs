@@ -256,3 +256,6 @@ fn explains(inner: &Change, outer: &Change) -> bool {
     let (inner, outer) = (inner.delta(), outer.delta());
     inner.signum() == outer.signum() && inner.unsigned_abs() * 5 >= outer.unsigned_abs() * 4
 }
+
+#[cfg(test)]
+mod tests;

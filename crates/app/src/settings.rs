@@ -144,3 +144,6 @@ impl Settings {
         true
     }
 }
+
+#[cfg(test)]
+mod tests;
