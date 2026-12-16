@@ -56,7 +56,7 @@ La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el s
 
 ## Licencia
 
-Doble licencia, a tu elección: [MIT](LICENSE-MIT) o [Apache 2.0](LICENSE-APACHE). Los paquetes instalan ambos textos (`/usr/share/doc/midiskscope/` en Debian y Ubuntu, `/usr/share/licenses/midiskscope/` en Fedora).
+[Apache 2.0](LICENSE), © 2026 Erick Arevalo ([NOTICE](NOTICE)). Los paquetes instalan ambos archivos (`/usr/share/doc/midiskscope/` en Debian y Ubuntu, `/usr/share/licenses/midiskscope/` en Fedora).
 
 ## Dependencias de sistema
 

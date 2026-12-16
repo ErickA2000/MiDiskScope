@@ -45,7 +45,7 @@ publisher = "MiDiskScope"
 category = "Utility"
 description = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
 long-description = "Muestra qué ocupa espacio en disco, limpia temporales y cachés, y revisa Docker, Node y las aplicaciones instaladas. Nunca borra nada sin preguntar."
-copyright = "MIT OR Apache-2.0"
+copyright = "Copyright 2026 Erick Arevalo. Apache-2.0"
 before-packaging-command = "cargo build --release --locked -p midiskscope -p midiskscope-cleaner -p midiskscope-cli"
 binaries = [
     { path = "midiskscope", main = true },
@@ -81,13 +81,13 @@ depends = [
 "../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
 "../../packaging/linux/io.github.ericka2000.midiskscope.policy" = "usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy"
 "../../packaging/icons/midiskscope.svg" = "usr/share/icons/hicolor/scalable/apps/midiskscope.svg"
-"../../LICENSE-MIT" = "usr/share/doc/midiskscope/LICENSE-MIT"
-"../../LICENSE-APACHE" = "usr/share/doc/midiskscope/LICENSE-APACHE"
+"../../LICENSE" = "usr/share/doc/midiskscope/LICENSE"
+"../../NOTICE" = "usr/share/doc/midiskscope/NOTICE"
 
 [package.metadata.packager.appimage.files]
 "../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
-"../../LICENSE-MIT" = "usr/share/doc/midiskscope/LICENSE-MIT"
-"../../LICENSE-APACHE" = "usr/share/doc/midiskscope/LICENSE-APACHE"
+"../../LICENSE" = "usr/share/doc/midiskscope/LICENSE"
+"../../NOTICE" = "usr/share/doc/midiskscope/NOTICE"
 
 [package.metadata.packager.nsis]
 installer-icon = "../../packaging/icons/midiskscope.ico"
@@ -117,8 +117,8 @@ assets = [
     { source = "../../packaging/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/midiskscope.png", mode = "644" },
     { source = "../../packaging/icons/256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/midiskscope.png", mode = "644" },
     { source = "../../packaging/icons/512x512.png", dest = "/usr/share/icons/hicolor/512x512/apps/midiskscope.png", mode = "644" },
-    { source = "../../LICENSE-MIT", dest = "/usr/share/licenses/midiskscope/LICENSE-MIT", mode = "644", doc = false },
-    { source = "../../LICENSE-APACHE", dest = "/usr/share/licenses/midiskscope/LICENSE-APACHE", mode = "644", doc = false },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/midiskscope/LICENSE", mode = "644", doc = false },
+    { source = "../../NOTICE", dest = "/usr/share/licenses/midiskscope/NOTICE", mode = "644", doc = false },
 ]
 
 [package.metadata.generate-rpm.requires]

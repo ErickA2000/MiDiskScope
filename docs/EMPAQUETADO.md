@@ -39,7 +39,7 @@ El `.rpm` declara las bibliotecas enlazadas (las detecta cargo-generate-rpm) y a
 | Lanzador | `/usr/share/applications/midiskscope.desktop` (`packaging/linux/`) |
 | Iconos | `/usr/share/icons/hicolor/<tamaño>/apps/midiskscope.png` y `scalable/…/midiskscope.svg` (`packaging/icons/`) |
 | Metadatos AppStream | `/usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml` |
-| Licencias | `/usr/share/doc/midiskscope/LICENSE-MIT` y `LICENSE-APACHE` (`.deb`); `/usr/share/licenses/midiskscope/` (`.rpm`) |
+| Licencias | `LICENSE` y `NOTICE` en `/usr/share/doc/midiskscope/` (`.deb`); `/usr/share/licenses/midiskscope/` (`.rpm`) |
 | Política de polkit | `/usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy`: `pkexec` muestra un mensaje propio al pedir la contraseña para el auxiliar |
 
 El nombre del lanzador coincide con el `app_id` de la ventana (`midiskscope`), así Wayland asocia la ventana a su icono.

@@ -181,7 +181,7 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 | A5 | 2026-12-15 | — | El paso `clippy -D warnings` ya corre en `windows-latest` (matriz de `ci.yml`); se anota en el workflow. Cómo comprobarlo desde Linux (`--target x86_64-pc-windows-msvc`) queda en el README hasta que exista `CONTRIBUTING.md` (C9). |
 | A4 | 2026-12-15 | — | `.github/dependabot.yml` (Cargo y Actions, semanal, agrupa minor/patch, PR hacia `dev`, `gpui-kit` excluido). Sus PR solo pasarán CI cuando se haga A1. |
 | A3 | 2026-12-15 | — | `deny.toml` + job `deny` en CI. Licencias permisivas, fuentes solo crates.io, duplicados en aviso. Ignora RUSTSEC-2026-0543 (chrono sin mantenimiento, sin vulnerabilidad). |
-| A2 | 2026-12-15 | — | `LICENSE-MIT` y `LICENSE-APACHE` con titular «MiDiskScope contributors» (**confirmar el titular**). Los paquetes los instalan; el README los enlaza. |
+| A2 | 2026-12-15 | — | Solo Apache 2.0 (`LICENSE` y `NOTICE`, titular Erick Arevalo). Los paquetes los instalan; el README los enlaza. |
 
 ## Ideas descartadas o aplazadas
 
