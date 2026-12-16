@@ -415,3 +415,35 @@ fn reclaimable_is_zero_for_an_empty_but_finished_search(cx: &mut TestAppContext)
     load(cx, &state);
     state.read_with(cx, |s, _| assert_eq!(s.node.reclaimable(), Some(0)));
 }
+
+#[gpui_kit::test]
+fn node_is_unavailable_only_after_an_empty_search_without_tools(cx: &mut TestAppContext) {
+    let toolchain = Arc::new(FakeToolchain::new(Tools::default(), Vec::new()));
+    let state = new_state(cx, toolchain, "/fake");
+    state.read_with(cx, |s, _| {
+        assert!(!s.node.is_unavailable(), "antes de buscar")
+    });
+    load(cx, &state);
+    state.read_with(cx, |s, _| assert!(s.node.is_unavailable()));
+}
+
+#[gpui_kit::test]
+fn node_is_available_when_projects_exist_even_without_tools(cx: &mut TestAppContext) {
+    let state = fake_state(cx, Tools::default());
+    load(cx, &state);
+    state.read_with(cx, |s, _| {
+        assert_eq!(s.node.installed, Some(false));
+        assert!(!s.node.is_unavailable());
+    });
+}
+
+#[gpui_kit::test]
+fn node_is_available_with_tools_and_no_projects(cx: &mut TestAppContext) {
+    let toolchain = Arc::new(FakeToolchain::new(tools(), Vec::new()));
+    let state = new_state(cx, toolchain, "/fake");
+    load(cx, &state);
+    state.read_with(cx, |s, _| {
+        assert!(s.node.projects.is_empty());
+        assert!(!s.node.is_unavailable());
+    });
+}

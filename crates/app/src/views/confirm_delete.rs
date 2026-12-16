@@ -25,13 +25,7 @@ pub(super) const MAX_VISIBLE: usize = 200;
 /// Pide confirmación. El foco empieza en «Cancelar» e Intro nunca confirma.
 pub fn confirm_delete(state: Entity<AppState>, plan: CleanPlan, window: &mut Window, cx: &mut App) {
     let cancel_focus = cx.focus_handle();
-    let permanent = Settings::get(cx).delete_mode == DeletePreference::Permanent;
-    let view = cx.new(|_| ConfirmDelete {
-        state,
-        plan,
-        permanent,
-        cancel_focus: cancel_focus.clone(),
-    });
+    let view = cx.new(|cx| ConfirmDelete::new(state, plan, cancel_focus.clone(), cx));
     open_confirm(view, &cancel_focus, window, cx);
 }
 
@@ -61,6 +55,16 @@ struct ConfirmDelete {
 }
 
 impl ConfirmDelete {
+    /// Empieza en «permanente» solo si el ajuste `delete_mode` lo dice.
+    fn new(state: Entity<AppState>, plan: CleanPlan, cancel_focus: FocusHandle, cx: &App) -> Self {
+        Self {
+            state,
+            plan,
+            permanent: Settings::get(cx).delete_mode == DeletePreference::Permanent,
+            cancel_focus,
+        }
+    }
+
     fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let mode = if self.permanent {
             DeleteMode::Permanent
@@ -282,3 +286,6 @@ pub(super) fn danger_button(label: SharedString, cx: &App) -> Button {
         .icon(IconName::Trash)
         .label(label)
 }
+
+#[cfg(test)]
+mod tests;

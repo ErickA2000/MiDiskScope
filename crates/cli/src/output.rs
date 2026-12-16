@@ -72,11 +72,16 @@ impl Table {
 pub fn confirm(question: &str, input: &mut impl BufRead, output: &mut impl Write) -> bool {
     let _ = write!(output, "{question} {} ", text::t("confirm-suffix"));
     let _ = output.flush();
+    let spanish = text::decimal_separator() == ',';
+    read_answer(input, spanish)
+}
+
+/// Lee la respuesta; `spanish` añade «s» y «sí» como afirmativas.
+fn read_answer(input: &mut impl BufRead, spanish: bool) -> bool {
     let mut answer = String::new();
     if input.read_line(&mut answer).is_err() {
         return false;
     }
-    let spanish = text::decimal_separator() == ',';
     match answer.trim().to_lowercase().as_str() {
         "y" | "yes" => true,
         "s" | "si" | "sí" => spanish,
@@ -155,6 +160,20 @@ mod tests {
         assert!(!ask("n\n"));
         assert!(!ask("sí\n"));
         assert!(!ask(""));
+    }
+
+    #[test]
+    fn spanish_also_accepts_s_and_si() {
+        let ask = |answer: &str, spanish| read_answer(&mut answer.as_bytes(), spanish);
+        for yes in ["s\n", "sí\n", "SI\n", " Sí \n", "y\n", "yes\n"] {
+            assert!(ask(yes, true), "{yes:?}");
+        }
+        for no in ["n\n", "no\n", "\n", "", "ss\n"] {
+            assert!(!ask(no, true), "{no:?}");
+        }
+        for yes in ["s\n", "sí\n", "si\n"] {
+            assert!(!ask(yes, false), "{yes:?} no vale en inglés");
+        }
     }
 
     #[test]

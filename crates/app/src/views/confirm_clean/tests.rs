@@ -241,3 +241,30 @@ fn the_dialog_renders_with_every_kind_of_rule_and_mode(cx: &mut TestAppContext) 
     cx.run_until_parked();
     assert!(cx.update(|window, cx| window.has_active_dialog(cx)));
 }
+
+#[gpui_kit::test]
+fn the_dialog_opens_in_permanent_mode_when_the_setting_says_so(cx: &mut TestAppContext) {
+    let (env, cx) = open(cx);
+    cx.update(|_, cx| {
+        crate::settings::Settings::update(cx, |s| {
+            s.delete_mode = crate::settings::DeletePreference::Permanent
+        })
+    });
+    let d = dialog(&env, &["low", "apt"], cx);
+    d.read_with(cx, |d, _| {
+        assert_eq!(d.mode, DeleteMode::Permanent);
+        assert_eq!(d.admin_rules().count(), 1, "el plan ya es el permanente");
+    });
+}
+
+#[gpui_kit::test]
+fn the_dialog_opens_in_trash_mode_when_the_setting_says_trash(cx: &mut TestAppContext) {
+    let (env, cx) = open(cx);
+    cx.update(|_, cx| {
+        crate::settings::Settings::update(cx, |s| {
+            s.delete_mode = crate::settings::DeletePreference::Trash
+        })
+    });
+    let d = dialog(&env, &["low"], cx);
+    d.read_with(cx, |d, _| assert_eq!(d.mode, DeleteMode::ToTrash));
+}
