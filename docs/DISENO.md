@@ -70,6 +70,7 @@ Mapa de extensiones en `crates/core/src/category.rs`, sin distinguir mayúsculas
 │  · Apps      │                                                         │
 │  · Docker    │                                                         │
 │  · Proyectos │                                                         │
+│  · Duplicados│                                                         │
 │  ──────────  │                                                         │
 │  · Ajustes   │                                                         │
 ├──────────────┴─────────────────────────────────────────────────────────┤
@@ -113,6 +114,7 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - **Tarjeta de unidad:** nombre, barra de uso (verde < 75 %, ámbar 75–90 %, rojo > 90 %), "usado / total" y botón "Escanear".
 - **Recuperable:** cada fila enlaza a su vista. Muestra "—" si aún no se ha calculado y un spinner mientras calcula.
 - **Vacío:** si no hay escaneo, mostrar las tarjetas de unidad y un botón primario grande "Escanear mi carpeta personal".
+- **Evolución** (con el historial activado y dos o más escaneos completos de la misma carpeta): gráfico de área con el total de cada escaneo (hasta 100 puntos) y, en la cabecera, «N escaneos desde el …». El eje vertical no empieza en cero para que se vean los cambios; si todos los puntos son del mismo día, el eje muestra la hora. Solo hay puntos de escaneos que lanza el usuario (§11). Va antes de «Desde el último escaneo».
 
 ### 4.2 Explorar
 
@@ -132,9 +134,13 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 │                  │                                  │ Modificado     │
 │                  │                                  │ [Acciones]     │
 ├──────────────────┴──────────────────────────────────┴────────────────┤
-│ Pestañas inferiores: [Por tipo] [Por extensión] [Más grandes] [Viejos]│
+│ Pestañas inferiores: [Por tipo] [Por extensión] [Más grandes] [Viejos] [Filtrar]│
 └──────────────────────────────────────────────────────────────────────┘
 ```
+
+**Pestaña «Filtrar»:** cuatro desplegables (categoría, extensión entre las 30 que más ocupan, «sin tocar» desde hace más de 30 días / 90 días / 1 año / 2 años y tamaño mínimo de 10 MiB / 100 MiB / 1 GiB / 10 GiB), «Quitar filtros» si hay alguno y el resumen «N archivos · tamaño». Lista los 200 más grandes que pasan el filtro; el cálculo va en segundo plano y se repite si el árbol cambia.
+
+**Exportar:** en el encabezado, con el escaneo terminado, un botón «Exportar» con un menú JSON / CSV guarda el informe (los mismos campos que `midiskscope-cli scan --json`) donde elija el usuario.
 
 **Árbol:**
 - Lista virtualizada. Columnas: nombre, barra de % relativa al padre, tamaño y nº de archivos.
@@ -178,6 +184,7 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - Reglas que requieren admin muestran un icono de escudo; al limpiar se pide elevación una sola vez para el lote.
 - Reglas con condición (ej.: navegador abierto) se muestran deshabilitadas con el motivo.
 - Al terminar: panel de resultado con liberado, saltados (con motivo) y errores.
+- **Exportar** (JSON / CSV): el resultado de la última limpieza o, si no la hay, el análisis; el mismo formato que `midiskscope-cli clean list --json` y `clean run --json`.
 
 ### 4.4 Aplicaciones
 
@@ -187,6 +194,7 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - Filtros: por origen (chips: apt, dnf, pacman, flatpak, snap, AppImage, Windows) y búsqueda por nombre.
 - Orden por defecto: tamaño descendente. Tamaño desconocido se muestra como "—" y va al final.
 - Acción por fila: "Abrir desinstalador del sistema" (Windows: `UninstallString`; Linux: mostrar el comando sugerido para copiar, ej. `sudo apt remove <paquete>`). **La app no desinstala directamente.**
+- **Mantenimiento** (botón en el encabezado, solo si hay algo que sugerir): comandos para copiar que quitan runtimes de Flatpak sin usar (`flatpak uninstall --unused`), revisiones desactivadas de Snap y kernels antiguos de apt (`sudo apt autoremove --purge`) y dnf (`sudo dnf remove --oldinstallonly`), con cuántos kernels y cuánto ocupan. Tampoco se ejecutan.
 
 ### 4.5 Docker
 
@@ -216,10 +224,12 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - Imágenes en uso: casilla deshabilitada con tooltip "Usada por el contenedor X".
 - Volúmenes: confirmar con un diálogo de riesgo alto (§6.1), escribiendo la palabra `BORRAR`.
 - Explicar con un icono de ayuda que el "tamaño compartido" entre imágenes se cuenta una sola vez en el total.
+- **Podman:** su API es compatible; sin dirección en Ajustes, si no hay socket de Docker en la ruta por defecto se usa el de Podman (`$XDG_RUNTIME_DIR/podman/podman.sock` o `/run/podman/podman.sock`) y el subtítulo dice «Podman». En Windows, la tubería de `podman machine` se elige en Ajustes.
+- **Disco virtual** (solo Windows; botón en el encabezado, también con Docker parado): tamaño de `docker_data.vhdx` / `ext4.vhdx` de Docker Desktop y de las distribuciones de WSL, que no se reducen solos, y el comando para compactarlos (`wsl --shutdown; Optimize-VHD …`, o `diskpart` en Windows Home). Solo se muestra.
 
 ### 4.6 Proyectos (Node · Rust)
 
-**Propósito:** encontrar y liberar el espacio de los proyectos de desarrollo: `node_modules` y las carpetas `target/` de Rust, y las cachés de npm y pnpm. En el código la vista sigue llamándose `Node` (clave `view-node`).
+**Propósito:** encontrar y liberar el espacio de los proyectos de desarrollo: `node_modules`, las carpetas `target/` de Rust y otras de compilación o dependencias (`.venv`/`venv` y `__pycache__` de Python, `build/` de Gradle, `.next`, `dist/`, `vendor/` de Composer y de Go), y las cachés de npm y pnpm. Cada tipo solo cuenta con una señal fiable (p. ej. `pyvenv.cfg`, `CACHEDIR.TAG`, `vendor/modules.txt`, `dist` ignorada en `.gitignore`); la columna «Ruta» muestra la carpeta que se borra. En el código la vista sigue llamándose `Node` (clave `view-node`).
 
 **Layout:**
 ```
@@ -249,6 +259,16 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - **Borrado:** modo por defecto (Papelera / Permanente), modo simulación (sí/no), pedir confirmación siempre (bloqueado en sí).
 - **Avanzado:** ruta del socket de Docker, rutas de npm y pnpm, abrir carpeta de logs.
 - Se guardan en el directorio de configuración del usuario (`settings.json`).
+
+### 4.8 Duplicados
+
+**Propósito:** encontrar archivos repetidos en el último escaneo y dejar una sola copia.
+
+- Compara los archivos de 1 MiB o más: primero por tamaño, luego el hash de los primeros 64 KiB y por último el del archivo entero (SHA-256). Los hard links no son duplicados y un archivo que cambia durante el cálculo se descarta.
+- Estados: sin escaneo (enlace a Explorar), sin buscar («Buscar duplicados»), buscando (progreso «Comparando archivos: N de M», cancelable con `Esc`), sin resultados y con datos.
+- Con datos: grupos con «N copias de tamaño · libera X» y sus archivos (casilla, nombre, carpeta, fecha). **Nunca se pueden marcar todas las copias de un grupo**: la casilla de la última se deshabilita. «Marcar copias» marca todas menos la más antigua de cada grupo.
+- Pie: seleccionados y lo que se liberará; «Borrar marcados…» abre el diálogo de §6.1.
+- Si el árbol cambia después de buscar, un aviso pide buscar de nuevo; lo borrado desde esta vista se quita de los grupos.
 
 ---
 
@@ -318,7 +338,7 @@ Reglas:
 
 | Atajo | Acción | Contexto |
 |---|---|---|
-| `Ctrl+1` … `Ctrl+6` | Ir a Resumen, Explorar, Limpieza, Apps, Docker, Proyectos | Global |
+| `Ctrl+1` … `Ctrl+7` | Ir a Resumen, Explorar, Limpieza, Apps, Docker, Proyectos, Duplicados | Global |
 | `Ctrl+,` | Ajustes | Global |
 | `Ctrl+B` | Plegar barra lateral | Global |
 | `Ctrl+R` / `F5` | Reescanear o recargar la vista actual | Global |
@@ -328,7 +348,7 @@ Reglas:
 | `Enter` / `Backspace` | Entrar / subir nivel | Explorar |
 | `Espacio` | Marcar o desmarcar la fila | Tablas con selección |
 | `Ctrl+A` | Seleccionar todo lo visible | Tablas con selección |
-| `Supr` | Abrir diálogo de mover a papelera | Explorar, Proyectos, Docker |
+| `Supr` | Abrir diálogo de mover a papelera | Explorar, Proyectos, Docker, Duplicados |
 | `Ctrl+C` | Copiar ruta del elemento seleccionado | Explorar, Proyectos |
 
 Definir los atajos con `actions!` y key bindings de GPUI, agrupados por contexto (`key_context`).
@@ -374,7 +394,6 @@ Definir los atajos con `actions!` y key bindings de GPUI, agrupados por contexto
 ## 11. Fuera de alcance (MVP)
 
 - Desinstalar aplicaciones directamente.
-- Buscar archivos duplicados (candidato para una versión posterior).
 - Limpiar el registro de Windows.
 - Monitorización en tiempo real o servicio en segundo plano.
 - Sincronización en la nube o telemetría.
