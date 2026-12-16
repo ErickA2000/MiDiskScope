@@ -15,21 +15,24 @@ mod views;
 mod widgets;
 mod window_geometry;
 
+use std::time::Instant;
+
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
-    application, px, size, App, AppContext as _, QuitMode, WindowDecorations, WindowOptions,
+    application, px, size, App, AppContext as _, QuitMode, Window, WindowDecorations, WindowOptions,
 };
 
 use crate::shell::Shell;
 
 fn main() {
+    let started = Instant::now();
     logging::init();
     application()
         .with_assets(assets::Assets)
         .with_quit_mode(QuitMode::LastWindowClosed)
-        .run(|cx: &mut App| {
+        .run(move |cx: &mut App| {
             init(cx);
-            open_main_window(cx);
+            open_main_window(started, cx);
             cx.activate(true);
         });
 }
@@ -43,7 +46,22 @@ fn init(cx: &mut App) {
     actions::init(cx);
 }
 
-fn open_main_window(cx: &mut App) {
+/// Anota en el registro lo que tarda la ventana en estar pintada desde que arrancó el proceso
+/// (objetivo de DISENO §10: menos de 500 ms). Ver `docs/RENDIMIENTO.md`.
+fn log_startup(started: Instant, window: &mut Window) {
+    // El primer fotograma pinta la ventana; el siguiente ya la tiene en pantalla.
+    window.on_next_frame(move |window, _| {
+        window.on_next_frame(move |_, _| {
+            tracing::info!(
+                target: "rendimiento",
+                "ventana visible en {} ms",
+                started.elapsed().as_millis()
+            );
+        });
+    });
+}
+
+fn open_main_window(started: Instant, cx: &mut App) {
     let mut options = WindowOptions {
         window_bounds: Some(window_geometry::initial_bounds(cx)),
         window_min_size: Some(size(
@@ -59,7 +77,8 @@ fn open_main_window(cx: &mut App) {
         titlebar.title = Some("MiDiskScope".into());
     }
 
-    let window = gpui_kit::open_window(options, cx, |window, cx| {
+    let window = gpui_kit::open_window(options, cx, move |window, cx| {
+        log_startup(started, window);
         cx.new(|cx| Shell::new(window, cx))
     });
     cx.spawn(async move |cx| {

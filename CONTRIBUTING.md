@@ -43,6 +43,8 @@ cargo tree -d --depth 0 --prefix none | grep '^gpui'   # debe salir vacío
 cargo deny check                                        # cargo install cargo-deny --locked
 ```
 
+Los benchmarks (`cargo bench -p midiskscope-scanner --bench scanner`) no corren en la CI normal: hay un flujo semanal y manual (`bench.yml`). Los números de referencia están en `docs/RENDIMIENTO.md`.
+
 ### Clippy de Windows desde Linux
 
 El código solo de Windows (`winreg`, la MFT, UAC) no se compila en Linux. Para revisarlo sin un Windows:

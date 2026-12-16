@@ -148,7 +148,7 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - Selección del árbol y del treemap DEBEN estar siempre sincronizadas (una sola fuente de verdad en la entidad de estado).
 
 **Detalle — acciones:**
-- "Abrir en el gestor de archivos", "Copiar ruta", "Mover a papelera…" (abre el diálogo de confirmación, §6.1).
+- "Abrir en el gestor de archivos", "Copiar ruta", "Reescanear carpeta" (solo en carpetas; vuelve a recorrer ese subárbol sin tocar el resto y no actualiza el historial) y "Mover a papelera…" (abre el diálogo de confirmación, §6.1).
 - Si la ruta está en `ProtectedPaths`, el botón de borrar se muestra deshabilitado con el tooltip "Ruta protegida del sistema".
 
 **Durante el escaneo:**
