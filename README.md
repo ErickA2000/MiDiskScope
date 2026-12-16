@@ -35,6 +35,8 @@ cargo deny check   # licencias y avisos de seguridad (cargo install cargo-deny -
 cargo clippy --workspace --exclude midiskscope --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 ```
 
+Cómo contribuir (ramas, commits, tests y reglas del código): [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren administrador usan además `midiskscope-helper`, que se busca junto al ejecutable: compílalo con `cargo build --workspace`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
 
 ## CLI
@@ -48,6 +50,7 @@ midiskscope-cli clean run [REGLA…] [--all] [--admin] [--permanent] [--yes]
 midiskscope-cli apps [--top N]
 midiskscope-cli docker
 midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete (--older-than DÍAS | --all)] [--permanent] [--yes]
+midiskscope-cli completions bash|zsh|fish|powershell   # los paquetes de Linux ya lo instalan, con man midiskscope-cli
 ```
 
 Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `projects --delete` exige además `--older-than` o `--all`. `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
