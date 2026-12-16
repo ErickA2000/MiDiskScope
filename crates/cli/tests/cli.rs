@@ -195,6 +195,7 @@ fn projects_delete_without_terminal_and_without_yes_fails_and_keeps_everything()
         "projects",
         root.to_str().unwrap(),
         "--delete",
+        "--all",
         "--permanent",
     ]);
     assert!(!output.status.success());
@@ -213,6 +214,7 @@ fn projects_delete_with_yes_and_permanent_removes_only_the_build_folders() {
         "projects",
         root.to_str().unwrap(),
         "--delete",
+        "--all",
         "--yes",
         "--permanent",
     ]);
@@ -233,6 +235,30 @@ fn projects_delete_with_yes_and_permanent_removes_only_the_build_folders() {
     ] {
         assert!(root.join(kept).exists(), "{kept}");
     }
+}
+
+#[test]
+fn projects_delete_without_a_filter_lists_warns_and_keeps_everything() {
+    let env = Env::new();
+    let root = env.path().join("work");
+    make_projects(&root);
+
+    let output = env.run(&[
+        "projects",
+        root.to_str().unwrap(),
+        "--delete",
+        "--yes",
+        "--permanent",
+    ]);
+    assert!(!output.status.success());
+    assert!(
+        stdout(&output).contains("node_modules"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(stderr(&output).contains("--all"), "{}", stderr(&output));
+    assert!(root.join("rust/target/debug/app").exists());
+    assert!(root.join("web/node_modules/dep/index.js").exists());
 }
 
 #[test]

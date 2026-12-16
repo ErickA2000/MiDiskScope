@@ -47,10 +47,10 @@ midiskscope-cli clean list
 midiskscope-cli clean run [REGLA…] [--all] [--admin] [--permanent] [--yes]
 midiskscope-cli apps [--top N]
 midiskscope-cli docker
-midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete] [--permanent] [--yes]
+midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete (--older-than DÍAS | --all)] [--permanent] [--yes]
 ```
 
-Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
+Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `projects --delete` exige además `--older-than` o `--all`. `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
 La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
 

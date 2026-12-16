@@ -18,13 +18,28 @@ pub struct ProjectsArgs {
     /// Only projects without changes for more than this many days.
     #[arg(long, value_name = "DAYS")]
     pub older_than: Option<u32>,
-    /// Delete the node_modules / target folder of every project listed.
+    /// Delete the node_modules / target folder of every project listed. Needs
+    /// --older-than or --all.
     #[arg(long)]
     pub delete: bool,
+    /// With --delete: delete in every project found, whatever its age.
+    #[arg(long, requires = "delete")]
+    pub all: bool,
     #[command(flatten)]
     pub deletion: Deletion,
     #[command(flatten)]
     pub common: Common,
+}
+
+/// `--delete` sin filtro borraría todos los proyectos encontrados: hace falta pedirlo con
+/// `--all` o acotarlo con `--older-than`.
+pub fn check_filter(args: &ProjectsArgs) -> crate::Result {
+    if args.delete && !args.all && args.older_than.is_none() {
+        return Err(crate::Failure(
+            "--delete needs --older-than DAYS or --all; nothing was deleted".into(),
+        ));
+    }
+    Ok(())
 }
 
 pub fn run(args: &ProjectsArgs) -> crate::Result {
@@ -51,6 +66,7 @@ pub fn run(args: &ProjectsArgs) -> crate::Result {
     } else {
         print!("{}", table(&projects, now));
     }
+    check_filter(args)?;
     if args.delete {
         delete(&projects, args.deletion)?;
     }
@@ -229,6 +245,29 @@ mod tests {
         assert!(text.contains(" 3 "), "{text}");
         assert_eq!(table(&[], 0), "No projects found.\n");
         assert_eq!(project_json(&projects_one())["tool"], "cargo");
+    }
+
+    fn parse(args: &[&str]) -> ProjectsArgs {
+        use clap::Parser;
+        #[derive(Parser)]
+        struct Wrapper {
+            #[command(flatten)]
+            args: ProjectsArgs,
+        }
+        let argv = std::iter::once("projects").chain(args.iter().copied());
+        Wrapper::try_parse_from(argv).unwrap().args
+    }
+
+    #[test]
+    fn delete_needs_an_age_filter_or_all() {
+        assert!(check_filter(&parse(&["--delete", "--yes"])).is_err());
+        assert!(check_filter(&parse(&["--delete", "--older-than", "90"])).is_ok());
+        assert!(check_filter(&parse(&["--delete", "--all"])).is_ok());
+        assert!(
+            check_filter(&parse(&[])).is_ok(),
+            "listar no necesita filtro"
+        );
+        assert!(check_filter(&parse(&["--older-than", "30"])).is_ok());
     }
 
     fn projects_one() -> Project {
