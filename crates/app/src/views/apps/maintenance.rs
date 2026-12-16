@@ -11,10 +11,10 @@ use gpui_kit::{
 };
 use midiskscope_apps::{App as InstalledApp, Maintenance};
 
-use super::uninstall::command_box;
 use crate::format;
 use crate::i18n::{t, tr};
 use crate::theme::DesignTokens as _;
+use crate::ui_kit::command_box;
 
 /// «2 kernels · 612 MiB», o nada si no se sabe cuántos hay.
 pub fn summary(task: &Maintenance, cx: &App) -> Option<SharedString> {

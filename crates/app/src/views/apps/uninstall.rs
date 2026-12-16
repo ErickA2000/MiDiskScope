@@ -5,8 +5,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _};
 use gpui_kit::{
-    div, px, Anchor, App, ClipboardItem, Context, FontWeight, IntoElement, ParentElement,
-    SharedString, Styled,
+    div, px, Anchor, App, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled,
 };
 use midiskscope_apps::App as InstalledApp;
 
@@ -14,6 +13,7 @@ use super::AppsView;
 use crate::format;
 use crate::i18n::{t, tr};
 use crate::theme::DesignTokens as _;
+use crate::ui_kit::command_box;
 
 /// «Origen: apt · paquete libreoffice-core · liberaría ≈ 1,1 GiB».
 pub fn details(app: &InstalledApp, cx: &App) -> SharedString {
@@ -101,39 +101,4 @@ pub(super) fn command_popover(
                         .child(details.clone()),
                 )
         })
-}
-
-/// El comando en letra monoespaciada, con un botón para copiarlo.
-pub(super) fn command_box(id: SharedString, command: SharedString, cx: &App) -> impl IntoElement {
-    let theme = cx.theme();
-    div()
-        .flex()
-        .items_center()
-        .gap(px(8.))
-        .min_h(px(36.))
-        .py(px(4.))
-        .pl(px(12.))
-        .pr(px(6.))
-        .border_1()
-        .border_color(theme.border)
-        .rounded(px(4.))
-        .bg(theme.background)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .font_family(theme.mono_font_family.clone())
-                .text_size(px(12.))
-                .child(command.clone()),
-        )
-        .child(
-            Button::new(id)
-                .small()
-                .icon(IconName::Copy)
-                .label(t("action-copy", cx))
-                .on_click(move |_, _, cx| {
-                    let text = command.to_string();
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                }),
-        )
 }

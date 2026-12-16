@@ -361,8 +361,14 @@ action-load = Read Docker
 action-copy = Copy
 docker-checking = Checking whether Docker is available…
 docker-loading = Reading Docker…
-docker-subtitle = Docker { $version } · { $host } · { $size } total
-docker-subtitle-no-version = Docker · { $host } · { $size } total
+docker-subtitle = { $engine } { $version } · { $host } · { $size } total
+docker-subtitle-no-version = { $engine } · { $host } · { $size } total
+docker-vdisk = Virtual disk · { $size }
+docker-vdisk-title = Docker and WSL virtual disks
+docker-vdisk-note = These files grow as you use Docker or WSL, but do not shrink on their own when you delete images or files. To give that space back to Windows they must be compacted: quit Docker Desktop and run the command in PowerShell as administrator. MiDiskScope does not run it.
+docker-vdisk-docker = Docker Desktop data
+docker-vdisk-wsl = WSL distribution
+docker-vdisk-home = Optimize-VHD needs Hyper-V. On Windows Home, use diskpart: select vdisk file="<path>", attach vdisk readonly, compact vdisk and detach vdisk.
 docker-empty-title = Docker is available
 docker-not-installed-title = Docker is not installed on this computer.
 docker-not-installed = Once you install it, this view will show images, containers and volumes.

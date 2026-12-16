@@ -178,6 +178,8 @@ pub struct Daemon {
     pub version: Option<String>,
     /// Socket, named pipe o URL, sin el esquema de los sockets locales.
     pub host: String,
+    /// Es Podman, con su API compatible con la de Docker (MEJORAS E6).
+    pub podman: bool,
 }
 
 impl Daemon {
@@ -186,7 +188,17 @@ impl Daemon {
         let host = host.strip_prefix("unix://").unwrap_or(host);
         Self {
             version,
+            podman: host.contains("podman"),
             host: host.to_owned(),
+        }
+    }
+
+    /// «Docker» o «Podman», igual en todos los idiomas.
+    pub fn engine_name(&self) -> &'static str {
+        if self.podman {
+            "Podman"
+        } else {
+            "Docker"
         }
     }
 }

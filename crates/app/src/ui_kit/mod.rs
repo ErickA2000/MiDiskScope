@@ -11,7 +11,7 @@ mod segmented;
 pub use badge::{admin_badge, badge, kbd, risk_badge, warning_badge};
 pub use bars::{swatch, usage_color, StackedBar, UsageBar};
 pub use card::{card, card_header, section_title};
-pub use controls::{chip, delete_button, info_note};
+pub use controls::{chip, command_box, delete_button, info_note};
 pub use empty_state::{EmptyState, Tone};
 pub use nav_item::NavItem;
 pub use segmented::Segmented;

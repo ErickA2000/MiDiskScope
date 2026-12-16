@@ -1,6 +1,7 @@
 //! Conexión con el daemon mediante bollard, con un runtime de tokio propio por llamada.
 
 use std::future::Future;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
@@ -16,6 +17,7 @@ use crate::availability::{classify, is_installed};
 use crate::model::{Availability, Daemon, Snapshot};
 use crate::parse::{self, DiskUsage};
 use crate::plan::Target;
+use crate::vdisk::{system_virtual_disks, VirtualDisk};
 
 /// Por qué no se pudo leer Docker.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +43,11 @@ pub trait Engine: Send + Sync {
     fn snapshot(&self) -> Result<Snapshot, LoadError>;
     /// Borra un elemento sin forzar. Devuelve lo liberado si Docker lo informa.
     fn remove(&self, target: &Target) -> Result<Option<u64>, String>;
+    /// Discos virtuales de Docker Desktop y WSL (solo Windows). Se leen aunque el daemon esté
+    /// parado: es cuando se pueden compactar.
+    fn virtual_disks(&self) -> Vec<VirtualDisk> {
+        Vec::new()
+    }
 }
 
 /// Dirección por defecto, la misma que usa la CLI (bollard no la exporta).
@@ -49,6 +56,31 @@ const DEFAULT_DOCKER_HOST: &str = if cfg!(windows) {
 } else {
     "unix:///var/run/docker.sock"
 };
+
+/// Sockets de Podman, el del usuario antes que el del sistema. Su API es compatible con la de
+/// Docker.
+pub fn podman_sockets() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        return Vec::new();
+    }
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    runtime
+        .map(|dir| dir.join("podman/podman.sock"))
+        .into_iter()
+        .chain([PathBuf::from("/run/podman/podman.sock")])
+        .collect()
+}
+
+/// Si Docker no tiene socket en la dirección por defecto y Podman sí, la de Podman. Solo con
+/// la dirección por defecto: la de `DOCKER_HOST`, un contexto o los ajustes se respeta.
+fn podman_fallback(host: &str) -> Option<String> {
+    let socket = host.strip_prefix("unix://")?;
+    if host != DEFAULT_DOCKER_HOST || Path::new(socket).exists() {
+        return None;
+    }
+    let podman = podman_sockets().into_iter().find(|path| path.exists())?;
+    Some(format!("unix://{}", podman.display()))
+}
 
 /// Lo que tarda como mucho en responder un daemon que está en marcha.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -92,7 +124,10 @@ impl DockerEngine {
         };
         let host = match &self.host {
             Some(host) => host.clone(),
-            None => resolve_host(DEFAULT_DOCKER_HOST).map_err(unavailable)?,
+            None => {
+                let host = resolve_host(DEFAULT_DOCKER_HOST).map_err(unavailable)?;
+                podman_fallback(&host).unwrap_or(host)
+            }
         };
         let docker = Docker::connect_with_host(&host).map_err(unavailable)?;
         match tokio::time::timeout(CONNECT_TIMEOUT, docker.negotiate_version()).await {
@@ -103,7 +138,12 @@ impl DockerEngine {
 
     async fn load(docker: &Docker, host: &str) -> Result<Snapshot, bollard::errors::Error> {
         // La versión solo se muestra: si falla, no impide leer el resto.
-        let version = docker.version().await.ok().and_then(|v| v.version);
+        let version = docker.version().await.ok();
+        let podman = version.as_ref().is_some_and(|version| {
+            let components = version.components.iter().flatten();
+            components.into_iter().any(|c| c.name.contains("Podman"))
+        });
+        let version = version.and_then(|v| v.version);
         let images = ListImagesOptionsBuilder::new().shared_size(true).build();
         let containers = ListContainersOptionsBuilder::new()
             .all(true)
@@ -120,6 +160,7 @@ impl DockerEngine {
             daemon: Daemon::new(version, host),
             ..Snapshot::default()
         };
+        snapshot.daemon.podman |= podman;
         snapshot.link_containers();
         let usage = parse::disk_usage(usage).or_else(cli_disk_usage);
         match usage {
@@ -219,6 +260,10 @@ impl Engine for DockerEngine {
             let (docker, _) = self.connect().await.map_err(|error| error.to_string())?;
             Self::remove_target(&docker, target).await
         })?
+    }
+
+    fn virtual_disks(&self) -> Vec<VirtualDisk> {
+        system_virtual_disks()
     }
 }
 
