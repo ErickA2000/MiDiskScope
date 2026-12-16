@@ -357,3 +357,6 @@ fn message(error: &jwalk::Error) -> String {
         .io_error()
         .map_or_else(|| error.to_string(), ToString::to_string)
 }
+
+#[cfg(test)]
+mod tests;

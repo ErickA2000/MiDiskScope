@@ -463,3 +463,6 @@ impl Render for ExploreView {
             .child(self.render_data(window, cx))
     }
 }
+
+#[cfg(test)]
+mod tests;

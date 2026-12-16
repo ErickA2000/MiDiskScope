@@ -123,3 +123,6 @@ impl AppState {
         self.data_changed(cx);
     }
 }
+
+#[cfg(test)]
+mod tests;
