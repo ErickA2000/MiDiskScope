@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
 use chrono::{DateTime, Local};
@@ -10,8 +11,8 @@ use midiskscope_cleaner::{CleanItem, CleanPlan, CleanReport, DeleteMode};
 use midiskscope_core::{CancelToken, ProtectedPaths};
 use midiskscope_docker::DockerReport;
 use midiskscope_scanner::{
-    list_drives, scan, Drive, FastFallback, Insights, NodeId, Outcome, ScanEvent, ScanProgress,
-    SharedTree, Tree,
+    list_drives, scan, Drive, FastFallback, HistoryPoint, Insights, NodeId, Outcome, ScanEvent,
+    ScanProgress, SharedTree, Tree,
 };
 
 use crate::settings::Settings;
@@ -64,6 +65,8 @@ pub struct Scan {
     pub expanded: HashSet<NodeId>,
     /// Comparación con el escaneo anterior de la misma carpeta, si se guardó.
     pub history: Option<ScanHistory>,
+    /// Totales de los escaneos de la misma carpeta, del más antiguo a este (E8).
+    pub timeline: Arc<Vec<HistoryPoint>>,
     /// Por qué el escaneo rápido de NTFS, si se pidió, hizo el recorrido normal.
     pub fast_fallback: Option<FastFallback>,
     /// Reescaneo de una carpeta en curso (D3).
@@ -254,6 +257,7 @@ impl AppState {
             selected: NodeId::ROOT,
             expanded: HashSet::from([NodeId::ROOT]),
             history: None,
+            timeline: Arc::default(),
             fast_fallback: None,
             subscan: None,
             started: Instant::now(),

@@ -1,11 +1,12 @@
-//! Historial de escaneos: guarda el último de cada carpeta y lo compara con el nuevo.
+//! Historial de escaneos: guarda el último de cada carpeta y lo compara con el nuevo, y la
+//! evolución de su total escaneo a escaneo (E8).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::Local;
 use gpui_kit::{AppContext as _, Context};
-use midiskscope_scanner::{clear_history, Comparison, Snapshot};
+use midiskscope_scanner::{clear_history, Comparison, HistoryPoint, Snapshot, Timeline};
 
 use super::AppState;
 use crate::settings::Settings;
@@ -57,16 +58,19 @@ impl AppState {
                     root.display()
                 );
             }
-            previous.map(|previous| ScanHistory {
+            let timeline = record_point(&dir, &root, previous.as_ref(), &current);
+            let history = previous.map(|previous| ScanHistory {
                 comparison: Comparison::new(&previous, &current, CHANGES),
                 previous: Arc::new(previous),
-            })
+            });
+            (history, timeline)
         });
         cx.spawn(async move |this, cx| {
-            let history = work.await;
+            let (history, timeline) = work.await;
             let _ = this.update(cx, |this, cx| {
                 if let Some(scan) = this.scan.as_mut().filter(|scan| scan.id == id) {
                     scan.history = history;
+                    scan.timeline = Arc::new(timeline);
                     this.data_changed(cx);
                 }
             });
@@ -82,6 +86,7 @@ impl AppState {
         }
         if let Some(scan) = &mut self.scan {
             scan.history = None;
+            scan.timeline = Arc::default();
         }
         if let Some(dir) = self.history_dir.clone() {
             cx.background_spawn(async move {
@@ -93,6 +98,41 @@ impl AppState {
         }
         self.data_changed(cx);
     }
+}
+
+/// Añade el escaneo `current` a la evolución de su carpeta y la guarda. Con un historial de
+/// antes de la evolución, empieza por el escaneo anterior. Devuelve los puntos.
+fn record_point(
+    dir: &Path,
+    root: &Path,
+    previous: Option<&Snapshot>,
+    current: &Snapshot,
+) -> Vec<HistoryPoint> {
+    let mut timeline = Timeline::load(dir, root).unwrap_or_else(|error| {
+        tracing::warn!(
+            "no se pudo leer la evolución de {}: {error}",
+            root.display()
+        );
+        Timeline::new(root)
+    });
+    let point = |snapshot: &Snapshot| HistoryPoint {
+        taken_at: snapshot.taken_at,
+        size: snapshot.size,
+        files: snapshot.files,
+    };
+    if timeline.points.is_empty() {
+        if let Some(previous) = previous {
+            timeline.push(point(previous));
+        }
+    }
+    timeline.push(point(current));
+    if let Err(error) = timeline.save(dir) {
+        tracing::warn!(
+            "no se pudo guardar la evolución de {}: {error}",
+            root.display()
+        );
+    }
+    timeline.points
 }
 
 #[cfg(test)]

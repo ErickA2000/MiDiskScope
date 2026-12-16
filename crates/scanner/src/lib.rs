@@ -17,7 +17,9 @@ pub use duplicates::{
     candidates, find_duplicates, Candidates, DuplicateFile, DuplicateGroup, DuplicateProgress,
 };
 pub use filter::{FileFilter, Filtered};
-pub use history::{clear_history, relative_path, Change, Comparison, Snapshot};
+pub use history::{
+    clear_history, relative_path, Change, Comparison, HistoryPoint, Snapshot, Timeline,
+};
 pub use insights::{ExtensionTotal, Insights};
 pub use report::{ReportEntry, ScanReport};
 pub use rescan::rescan;

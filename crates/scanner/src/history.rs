@@ -1,4 +1,5 @@
-//! Historial: lo esencial de un escaneo, guardado comprimido para compararlo con el siguiente.
+//! Historial: lo esencial de un escaneo, guardado comprimido para compararlo con el siguiente,
+//! y la evolución del total de cada carpeta (ver [`Timeline`]).
 //!
 //! Solo se guardan las carpetas de al menos [`Snapshot::MIN_SIZE`] (hasta [`Snapshot::MAX_DIRS`]),
 //! así el archivo ocupa poco aunque el árbol tenga millones de nodos. Una carpeta que no está en
@@ -15,6 +16,10 @@ use flate2::Compression;
 use serde::{Deserialize, Serialize};
 
 use crate::{NodeId, Tree};
+
+mod timeline;
+
+pub use timeline::{HistoryPoint, Timeline};
 
 /// Cambia si cambia el formato; las instantáneas de otra versión se ignoran.
 const VERSION: u32 = 1;
@@ -152,6 +157,11 @@ pub fn relative_path(tree: &Tree, id: NodeId) -> String {
 
 /// Archivo de la instantánea de `root`: un hash estable de la ruta.
 fn file_for(dir: &Path, root: &Path) -> PathBuf {
+    dir.join(format!("{}.json.gz", root_hash(root)))
+}
+
+/// Hash estable de la ruta, en hexadecimal: nombra los archivos de una carpeta.
+fn root_hash(root: &Path) -> String {
     // FNV-1a: el hash de la biblioteca estándar puede cambiar entre versiones de Rust.
     let hash = root
         .to_string_lossy()
@@ -159,7 +169,7 @@ fn file_for(dir: &Path, root: &Path) -> PathBuf {
         .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
             (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
         });
-    dir.join(format!("{hash:016x}.json.gz"))
+    format!("{hash:016x}")
 }
 
 /// Cambio de tamaño de una carpeta entre dos escaneos.
