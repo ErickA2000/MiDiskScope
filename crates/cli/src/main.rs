@@ -10,12 +10,13 @@ mod docker;
 mod output;
 mod projects;
 mod scan;
+mod text;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::OnceLock;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
 use midiskscope_core::CancelToken;
 
 #[derive(Parser, Debug)]
@@ -75,17 +76,14 @@ impl<T: std::fmt::Display> From<T> for Failure {
 
 pub type Result<T = ()> = std::result::Result<T, Failure>;
 
-/// Mensaje de un comando que se paró con Ctrl+C; sale con el código 130.
-const CANCELLED: &str = "cancelled: the results above are partial";
-
 impl Failure {
     /// El comando se paró con Ctrl+C tras mostrar lo que alcanzó.
     pub fn cancelled() -> Self {
-        Self(CANCELLED.into())
+        Self(text::t("cancelled-partial"))
     }
 
     fn exit_code(&self) -> ExitCode {
-        if self.0 == CANCELLED {
+        if self.0 == text::t("cancelled-partial") {
             ExitCode::from(130)
         } else {
             ExitCode::FAILURE
@@ -106,10 +104,11 @@ fn interrupt() -> CancelToken {
                     std::process::exit(130);
                 }
                 handler.cancel();
-                eprintln!("\nStopping… press Ctrl+C again to quit now.");
+                eprintln!("\n{}", text::t("stopping"));
             });
             if let Err(error) = installed {
-                eprintln!("warning: Ctrl+C will stop the program at once: {error}");
+                let error = error.to_string();
+                eprintln!("{}", text::tr("ctrlc-warning", [("error", error.into())]));
             }
             token
         })
@@ -117,7 +116,8 @@ fn interrupt() -> CancelToken {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let matches = text::localize(cli_command()).get_matches();
+    let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
     let result = match cli.command {
         Command::Scan(args) => scan::run(&args, &interrupt()),
         Command::Clean(command) => clean::run(&command, &interrupt()),
@@ -128,20 +128,25 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
-            eprintln!("error: {}", failure.0);
+            let message = failure.0.clone();
+            eprintln!("{}", text::tr("error", [("message", message.into())]));
             failure.exit_code()
         }
     }
 }
 
+/// La definición de la línea de comandos, antes de traducir su ayuda.
+fn cli_command() -> clap::Command {
+    Cli::command()
+}
+
 /// La carpeta personal, donde buscan por defecto `scan` y `projects`.
 fn home() -> Result<PathBuf> {
-    dirs::home_dir().ok_or_else(|| Failure("could not find the home folder".into()))
+    dirs::home_dir().ok_or_else(|| Failure(text::t("home-missing")))
 }
 
 #[cfg(test)]
 mod tests {
-    use clap::CommandFactory as _;
 
     use super::*;
 

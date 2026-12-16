@@ -24,7 +24,7 @@ CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con
 
 ## Arquitectura
 
-Workspace de 8 crates con la regla de dependencias **app/cli → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker` y `node` son lógica **sin GPUI**; `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; `crates/cli` es `midiskscope-cli` (clap, textos en inglés y sin i18n), y el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
+Workspace de 9 crates con la regla de dependencias **app/cli → dominio → core**. `core`, `scanner`, `cleaner`, `apps`, `docker`, `node` e `i18n` son lógica **sin GPUI**; `crates/app` (paquete `midiskscope`) es la aplicación y el único que depende de GPUI; `crates/cli` es `midiskscope-cli` (clap; textos en `crates/cli/locales/{es,en}.ftl`, idioma de `MIDISKSCOPE_LANG`, de los ajustes de la app o del sistema, y la ayuda de clap traducida con claves `help-<comando>-<opción>`), y el otro binario es `midiskscope-helper` (en `crates/cleaner`), que se ejecuta elevado con `pkexec`/UAC. Los crates se llaman `midiskscope-<nombre>` y sus dependencias internas se declaran solo en `[workspace.dependencies]`.
 
 Dentro de `crates/app/src`:
 - `main.rs`: `init(cx)` registra, en este orden, gpui-kit, ajustes, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
@@ -35,7 +35,7 @@ Dentro de `crates/app/src`:
 - `widgets/treemap.rs`: cálculo del treemap, puro y sin GPUI.
 - `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`, tarjetas y barras) sobre gpui-component.
 - `theme.rs` + `themes/midiskscope.json`: los colores viven en el JSON (temas Noche/Lavanda); los tokens sin equivalente directo, en `DesignTokens`. La preferencia (sistema, claro u oscuro) se guarda en los ajustes. Un test exige contraste WCAG AA (4,5:1) en todos los textos: compruébalo si cambias un color.
-- `i18n.rs` + `locales/{es,en}.ftl`: Fluent. Todo texto visible va por `i18n::t(clave)`; nunca texto fijo en las vistas. Hay tests que exigen las mismas claves en ambos idiomas y un título por vista. El idioma se cambia en caliente: una vista que guarde un texto (p. ej. el placeholder de un `InputState`) debe actualizarlo al cambiar el global `i18n::Texts` (`i18n::localized_placeholder`).
+- `i18n.rs` + `locales/{es,en}.ftl`: Fluent, con `Catalog` y `LanguagePreference` del crate `midiskscope-i18n` (compartido con la CLI). Todo texto visible va por `i18n::t(clave)`; nunca texto fijo en las vistas. Hay tests que exigen las mismas claves en ambos idiomas y un título por vista. El idioma se cambia en caliente: una vista que guarde un texto (p. ej. el placeholder de un `InputState`) debe actualizarlo al cambiar el global `i18n::Texts` (`i18n::localized_placeholder`).
 - `assets.rs`: solo se embeben los iconos por defecto; los demás se declaran con `icon_assets!`.
 
 Todo borrado pasa por `midiskscope-cleaner` (`preview` y `execute`; `preview_rules` y `clean` para la limpieza por reglas), que comprueba `ProtectedPaths`; nunca borres archivos desde otro sitio. Las reglas de limpieza están en `crates/cleaner/rules/*.toml` y cada una necesita `rule-<id>` y `rule-<id>-desc` en ambos `.ftl`. El auxiliar elevado solo acepta identificadores de `AdminTask`, nunca rutas.

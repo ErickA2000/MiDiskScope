@@ -11,6 +11,7 @@ use midiskscope_core::{CancelToken, ProtectedPaths};
 use serde_json::{json, Value};
 
 use crate::output::{self, size, Table};
+use crate::text::{t, tr};
 use crate::{Common, Deletion};
 
 #[derive(Subcommand, Debug)]
@@ -36,7 +37,7 @@ pub struct RunArgs {
 }
 
 pub fn run(command: &CleanCommand, cancel: &CancelToken) -> crate::Result {
-    output::progress("Analyzing…");
+    output::progress(&t("clean-analyzing"));
     let places = Places::for_this_system();
     let analyses = analyze(&rules_for_this_system(), &places, SystemTime::now(), cancel);
     output::progress_done();
@@ -57,6 +58,7 @@ pub fn run(command: &CleanCommand, cancel: &CancelToken) -> crate::Result {
     Ok(())
 }
 
+/// Para el JSON: siempre en inglés.
 fn risk(risk: Risk) -> &'static str {
     match risk {
         Risk::Low => "low",
@@ -68,13 +70,13 @@ fn risk(risk: Risk) -> &'static str {
 /// Por qué una regla no se puede ejecutar ahora, o si necesita algo.
 fn note(analysis: &RuleAnalysis) -> String {
     if let Some(app) = &analysis.open_app {
-        format!("close {app} first")
+        tr("note-close-app", [("app", app.as_str().into())])
     } else if analysis.is_unknown {
-        "size unknown".into()
+        t("note-unknown")
     } else if analysis.rule.admin.is_some() {
-        "needs admin".into()
+        t("note-admin")
     } else if analysis.rule.is_permanent_only() {
-        "permanent only".into()
+        t("note-permanent")
     } else {
         String::new()
     }
@@ -82,25 +84,30 @@ fn note(analysis: &RuleAnalysis) -> String {
 
 pub fn list(analyses: &[RuleAnalysis]) -> String {
     let mut table = Table::new(&[
-        ("RULE", false),
-        ("RISK", false),
-        ("SIZE", true),
-        ("FILES", true),
-        ("DEFAULT", false),
-        ("NOTE", false),
+        ("col-rule", false),
+        ("col-risk", false),
+        ("col-size", true),
+        ("col-files", true),
+        ("col-default", false),
+        ("col-note", false),
     ]);
     for analysis in analyses {
         table.row(vec![
             analysis.rule.id.clone(),
-            risk(analysis.rule.risk).into(),
+            t(&format!("risk-{}", risk(analysis.rule.risk))),
             size(analysis.size()),
             analysis.files().to_string(),
-            if analysis.rule.selected { "yes" } else { "" }.into(),
+            if analysis.rule.selected {
+                t("default-yes")
+            } else {
+                String::new()
+            },
             note(analysis),
         ]);
     }
     let total: u64 = analyses.iter().map(RuleAnalysis::size).sum();
-    format!("{}\nTotal: {}\n", table.render(), size(total))
+    let total = tr("clean-total", [("size", size(total).into())]);
+    format!("{}\n{total}\n", table.render())
 }
 
 fn rule_json(analysis: &RuleAnalysis) -> Value {
@@ -125,7 +132,10 @@ pub fn choose<'a>(
     if let Some(unknown) =
         (args.rules.iter()).find(|id| !analyses.iter().any(|a| &a.rule.id == *id))
     {
-        return Err(format!("unknown rule `{unknown}` (see `clean list`)").into());
+        return Err(crate::Failure(tr(
+            "clean-unknown-rule",
+            [("rule", unknown.as_str().into())],
+        )));
     }
     let wanted = |analysis: &RuleAnalysis| {
         if !args.rules.is_empty() {
@@ -149,9 +159,12 @@ fn run_rules(
 ) -> crate::Result {
     for analysis in analyses.iter().filter(|a| args.rules.contains(&a.rule.id)) {
         if let Some(app) = &analysis.open_app {
-            eprintln!("{}: skipped, close {app} first", analysis.rule.id);
+            let (rule, app) = (analysis.rule.id.as_str(), app.as_str());
+            let args = [("rule", rule.into()), ("app", app.into())];
+            eprintln!("{}", tr("clean-skipped-app", args));
         } else if analysis.rule.admin.is_some() && !args.admin {
-            eprintln!("{}: skipped, needs --admin", analysis.rule.id);
+            let rule = analysis.rule.id.as_str();
+            eprintln!("{}", tr("clean-skipped-admin", [("rule", rule.into())]));
         }
     }
     let chosen = choose(args, analyses)?;
@@ -163,26 +176,29 @@ fn run_rules(
     let protected = ProtectedPaths::for_this_system();
     let plan = preview_rules(&chosen, mode, &protected);
     if !plan.excluded.is_empty() {
-        eprintln!("{} protected items skipped", plan.excluded.len());
+        let n = plan.excluded.len();
+        eprintln!("{}", tr("protected-skipped", [("n", n.into())]));
     }
     let admin: Vec<_> = chosen.iter().filter(|a| a.rule.admin.is_some()).collect();
     if plan.items.is_empty() && admin.is_empty() {
-        println!("Nothing to clean.");
+        println!("{}", t("clean-nothing"));
         return Ok(());
     }
     let ids: Vec<&str> = chosen.iter().map(|a| a.rule.id.as_str()).collect();
-    println!("Rules: {}", ids.join(", "));
-    let how = match mode {
-        DeleteMode::ToTrash => "Move to the trash",
-        DeleteMode::Permanent => "Delete permanently",
+    println!("{}", tr("clean-rules", [("rules", ids.join(", ").into())]));
+    let key = match mode {
+        DeleteMode::ToTrash => "clean-ask-trash",
+        DeleteMode::Permanent => "clean-ask-permanent",
     };
-    let question = format!(
-        "{how} {} items ({})?",
-        plan.items.len(),
-        size(plan.total_size())
+    let question = tr(
+        key,
+        [
+            ("n", plan.items.len().into()),
+            ("size", size(plan.total_size()).into()),
+        ],
     );
     if !output::confirm_deletion(&question, args.deletion.yes)? || cancel.is_cancelled() {
-        println!("Cancelled.");
+        println!("{}", t("cancelled"));
         return Ok(());
     }
     let elevate: &dyn Fn(&[AdminTask]) -> Elevation = &elevate;
@@ -211,7 +227,8 @@ fn run_rules(
 }
 
 pub fn summary(outcome: &CleanOutcome) -> String {
-    let mut text = format!("Freed {}.\n", size(outcome.size));
+    let mut text = tr("clean-freed", [("size", size(outcome.size).into())]);
+    text.push('\n');
     for incident in &outcome.incidents {
         let path = (incident.path.as_ref()).map_or(String::new(), |p| format!(" {}", p.display()));
         text.push_str(&format!(

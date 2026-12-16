@@ -1,6 +1,6 @@
 //! Ejecuta el binario sobre carpetas temporales. El proceso hijo no usa el entorno del equipo:
 //! `HOME` y las carpetas XDG apuntan a un `TempDir`, `PATH` está vacío (no se ejecuta npm,
-//! pnpm ni docker) y no tiene terminal.
+//! pnpm ni docker) y no tiene terminal. Salvo que se pida otro, el idioma es el inglés.
 
 // En Windows el home no sale de `HOME`: estas pruebas no serían herméticas.
 #![cfg(unix)]
@@ -30,9 +30,17 @@ impl Env {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_midiskscope-cli"))
-            .args(args)
-            .env_clear()
+        self.run_in(args, Some("en"))
+    }
+
+    /// Con `language` en `MIDISKSCOPE_LANG`; sin él, el de los ajustes de la app.
+    fn run_in(&self, args: &[&str], language: Option<&str>) -> Output {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_midiskscope-cli"));
+        command.args(args).env_clear();
+        if let Some(language) = language {
+            command.env("MIDISKSCOPE_LANG", language);
+        }
+        command
             .env("HOME", self.path())
             .env("XDG_CACHE_HOME", self.path().join(".cache"))
             .env("XDG_DATA_HOME", self.path().join(".local/share"))
@@ -362,4 +370,44 @@ fn help_and_version_succeed() {
         assert!(stdout(&help).contains(command), "{command}");
     }
     assert!(env.run(&["--version"]).status.success());
+}
+
+#[test]
+fn the_language_comes_from_the_variable_or_the_settings_of_the_app() {
+    let env = Env::new();
+    let root = env.path().join("empty");
+    fs::create_dir_all(&root).unwrap();
+    let args = ["projects", root.to_str().unwrap()];
+    let output = env.run_in(&args, Some("es"));
+    assert_eq!(stdout(&output), "No se encontraron proyectos.\n");
+
+    let settings = env.path().join(".config/midiskscope/settings.json");
+    fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    fs::write(&settings, r#"{"language": "spanish"}"#).unwrap();
+    assert_eq!(
+        stdout(&env.run_in(&args, None)),
+        "No se encontraron proyectos.\n"
+    );
+    assert_eq!(
+        stdout(&env.run_in(&args, Some("en"))),
+        "No projects found.\n"
+    );
+
+    fs::write(&settings, r#"{"language": "english"}"#).unwrap();
+    assert_eq!(stdout(&env.run_in(&args, None)), "No projects found.\n");
+}
+
+#[test]
+fn the_help_is_translated() {
+    let env = Env::new();
+    let output = env.run_in(&["projects", "--help"], Some("es"));
+    let help = stdout(&output);
+    assert!(help.contains("Uso:"), "{help}");
+    assert!(help.contains("Opciones"), "{help}");
+    assert!(help.contains("Solo los proyectos sin cambios"), "{help}");
+    let help = stdout(&env.run(&["projects", "--help"]));
+    assert!(
+        help.contains("Usage:") && help.contains("Only projects without"),
+        "{help}"
+    );
 }

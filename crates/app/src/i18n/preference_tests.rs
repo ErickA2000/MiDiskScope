@@ -25,8 +25,8 @@ fn explicit_preferences_resolve_to_their_language() {
 
 #[test]
 fn every_preference_has_a_label_in_both_languages() {
-    let es = Texts::new(langid!("es"), ES);
-    let en = Texts::new(langid!("en"), EN);
+    let es = Texts::new(Language::Spanish, ES);
+    let en = Texts::new(Language::English, EN);
     for preference in LanguagePreference::ALL {
         assert!(es.get(preference.label_key()).is_some());
         assert!(en.get(preference.label_key()).is_some());

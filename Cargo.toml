@@ -7,6 +7,7 @@ members = [
     "crates/apps",
     "crates/docker",
     "crates/node",
+    "crates/i18n",
     "crates/app",
     "crates/cli",
 ]
@@ -27,6 +28,7 @@ midiskscope-cleaner = { path = "crates/cleaner" }
 midiskscope-apps = { path = "crates/apps" }
 midiskscope-docker = { path = "crates/docker" }
 midiskscope-node = { path = "crates/node" }
+midiskscope-i18n = { path = "crates/i18n" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"

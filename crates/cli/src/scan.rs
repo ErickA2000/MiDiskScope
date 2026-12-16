@@ -12,6 +12,7 @@ use midiskscope_scanner::{
 use serde_json::{json, Value};
 
 use crate::output::{self, size, Table};
+use crate::text::{t, tr};
 use crate::Common;
 
 #[derive(Args, Debug)]
@@ -57,10 +58,12 @@ pub fn run(args: &ScanArgs, cancel: &CancelToken) -> crate::Result {
     let mut finished = None;
     for event in events.iter() {
         match event {
-            ScanEvent::Progress(progress) => output::progress(&format!(
-                "{} files · {}",
-                progress.files,
-                size(progress.size)
+            ScanEvent::Progress(progress) => output::progress(&tr(
+                "scan-progress",
+                [
+                    ("files", progress.files.to_string().into()),
+                    ("size", size(progress.size).into()),
+                ],
             )),
             ScanEvent::Finished {
                 outcome,
@@ -73,13 +76,14 @@ pub fn run(args: &ScanArgs, cancel: &CancelToken) -> crate::Result {
     output::progress_done();
     let _ = worker.join();
     let Some((outcome, progress, insights, fast_fallback)) = finished else {
-        return Err("the scan stopped unexpectedly".into());
+        return Err(crate::Failure(t("scan-unexpected")));
     };
     if let Outcome::Failed(message) = outcome {
         return Err(format!("{}: {message}", root.display()).into());
     }
     if let Some(reason) = fast_fallback {
-        eprintln!("note: {}", fallback_note(&reason));
+        let text = fallback_note(&reason);
+        eprintln!("{}", tr("note", [("text", text.into())]));
     }
     let tree = tree.read();
     let report = Report::new(&tree, &progress, &insights, args.top);
@@ -97,14 +101,10 @@ pub fn run(args: &ScanArgs, cancel: &CancelToken) -> crate::Result {
 /// Por qué `--fast-ntfs` no se pudo usar.
 fn fallback_note(reason: &FastFallback) -> String {
     match reason {
-        FastFallback::NotWholeDrive => {
-            "normal scan: --fast-ntfs only works on a whole NTFS drive (Windows)".into()
-        }
-        FastFallback::NoPermission => {
-            "normal scan: run in an administrator terminal for the fast NTFS scan".into()
-        }
+        FastFallback::NotWholeDrive => t("fast-not-drive"),
+        FastFallback::NoPermission => t("fast-permission"),
         FastFallback::Unsupported(reason) => {
-            format!("normal scan: the MFT could not be read ({reason})")
+            tr("fast-unsupported", [("reason", reason.as_str().into())])
         }
     }
 }
@@ -138,18 +138,27 @@ impl Report {
 
     pub fn text(&self) -> String {
         let p = &self.progress;
-        let mut text = format!(
-            "{}: {} in {} files and {} folders ({:.1} s)\n",
-            self.root.display(),
-            size(self.size),
-            p.files,
-            p.dirs,
-            p.elapsed.as_secs_f64()
+        let seconds = format!("{:.1}", p.elapsed.as_secs_f64());
+        let mut text = tr(
+            "scan-summary",
+            [
+                ("path", self.root.display().to_string().into()),
+                ("size", size(self.size).into()),
+                ("files", p.files.to_string().into()),
+                ("dirs", p.dirs.to_string().into()),
+                ("seconds", decimal(seconds).into()),
+            ],
         );
+        text.push('\n');
         if p.issues > 0 {
-            text.push_str(&format!("{} entries could not be read\n", p.issues));
+            text.push_str(&tr("scan-issues", [("n", p.issues.to_string().into())]));
+            text.push('\n');
         }
-        let mut table = Table::new(&[("SIZE", true), ("%", true), ("NAME", false)]);
+        let mut table = Table::new(&[
+            ("col-size", true),
+            ("col-percent", true),
+            ("col-name", false),
+        ]);
         for (path, bytes, is_dir) in &self.children {
             let name = path
                 .file_name()
@@ -166,7 +175,7 @@ impl Report {
             text.push('\n');
             text.push_str(&table.render());
         }
-        let mut table = Table::new(&[("SIZE", true), ("LARGEST FILES", false)]);
+        let mut table = Table::new(&[("col-size", true), ("col-largest", false)]);
         for (path, bytes) in &self.largest {
             table.row(vec![size(*bytes), path.display().to_string()]);
         }
@@ -201,7 +210,12 @@ fn percent(part: u64, total: u64) -> String {
     if total == 0 {
         return "—".into();
     }
-    format!("{:.1}", part as f64 * 100. / total as f64)
+    decimal(format!("{:.1}", part as f64 * 100. / total as f64))
+}
+
+/// Cambia el punto decimal por el separador del idioma.
+fn decimal(number: String) -> String {
+    number.replace('.', &crate::text::decimal_separator().to_string())
 }
 
 #[cfg(test)]

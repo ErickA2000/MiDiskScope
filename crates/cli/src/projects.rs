@@ -9,6 +9,7 @@ use midiskscope_node::{find_projects, global_roots, Project, SearchEvent};
 use serde_json::{json, Value};
 
 use crate::output::{self, days_ago, size, Table};
+use crate::text::{t, tr};
 use crate::{Common, Deletion};
 
 #[derive(Args, Debug)]
@@ -35,9 +36,7 @@ pub struct ProjectsArgs {
 /// `--all` o acotarlo con `--older-than`.
 pub fn check_filter(args: &ProjectsArgs) -> crate::Result {
     if args.delete && !args.all && args.older_than.is_none() {
-        return Err(crate::Failure(
-            "--delete needs --older-than DAYS or --all; nothing was deleted".into(),
-        ));
+        return Err(crate::Failure(t("projects-needs-filter")));
     }
     Ok(())
 }
@@ -87,15 +86,15 @@ pub fn filter(projects: Vec<Project>, older_than: Option<u32>, now: i64) -> Vec<
 
 pub fn table(projects: &[Project], now: i64) -> String {
     if projects.is_empty() {
-        return "No projects found.\n".into();
+        return format!("{}\n", t("projects-none"));
     }
     let mut table = Table::new(&[
-        ("SIZE", true),
-        ("FREES", true),
-        ("TOOL", false),
-        ("DAYS", true),
-        ("NAME", false),
-        ("FOLDER", false),
+        ("col-size", true),
+        ("col-frees", true),
+        ("col-tool", false),
+        ("col-days", true),
+        ("col-name", false),
+        ("col-folder", false),
     ]);
     for project in projects {
         table.row(vec![
@@ -108,7 +107,8 @@ pub fn table(projects: &[Project], now: i64) -> String {
         ]);
     }
     let total: u64 = projects.iter().map(|p| p.freeable).sum();
-    format!("{}\nCan free: {}\n", table.render(), size(total))
+    let free = tr("projects-can-free", [("size", size(total).into())]);
+    format!("{}\n{free}\n", table.render())
 }
 
 fn project_json(project: &Project) -> Value {
@@ -137,10 +137,11 @@ fn delete(projects: &[Project], deletion: Deletion, cancel: &CancelToken) -> cra
     let protected = ProtectedPaths::for_this_system();
     let plan = preview(items(projects), &protected);
     if !plan.excluded.is_empty() {
-        eprintln!("{} protected items skipped", plan.excluded.len());
+        let n = plan.excluded.len();
+        eprintln!("{}", tr("protected-skipped", [("n", n.into())]));
     }
     if plan.items.is_empty() {
-        println!("Nothing to delete.");
+        println!("{}", t("projects-nothing"));
         return Ok(());
     }
     let mode = if deletion.permanent {
@@ -148,17 +149,19 @@ fn delete(projects: &[Project], deletion: Deletion, cancel: &CancelToken) -> cra
     } else {
         DeleteMode::ToTrash
     };
-    let how = match mode {
-        DeleteMode::ToTrash => "Move to the trash",
-        DeleteMode::Permanent => "Delete permanently",
+    let key = match mode {
+        DeleteMode::ToTrash => "projects-ask-trash",
+        DeleteMode::Permanent => "projects-ask-permanent",
     };
-    let question = format!(
-        "{how} {} folders ({})?",
-        plan.items.len(),
-        size(plan.total_size())
+    let question = tr(
+        key,
+        [
+            ("n", plan.items.len().into()),
+            ("size", size(plan.total_size()).into()),
+        ],
     );
     if !output::confirm_deletion(&question, deletion.yes)? || cancel.is_cancelled() {
-        println!("Cancelled.");
+        println!("{}", t("cancelled"));
         return Ok(());
     }
     let report = execute(plan, mode, &protected, cancel);
@@ -170,17 +173,22 @@ fn delete(projects: &[Project], deletion: Deletion, cancel: &CancelToken) -> cra
 }
 
 pub fn summary(report: &CleanReport) -> String {
-    let mut text = format!(
-        "Deleted {} folders, freed {}.\n",
-        report.done.len(),
-        size(report.done_size())
+    let mut text = tr(
+        "projects-deleted",
+        [
+            ("n", report.done.len().into()),
+            ("size", size(report.done_size()).into()),
+        ],
     );
+    text.push('\n');
     for failure in &report.failed {
-        text.push_str(&format!(
-            "Failed: {} ({:?})\n",
-            failure.item.path.display(),
-            failure.reason
+        let path = failure.item.path.display().to_string();
+        let reason = format!("{:?}", failure.reason);
+        text.push_str(&tr(
+            "failed-item",
+            [("path", path.into()), ("reason", reason.into())],
         ));
+        text.push('\n');
     }
     text
 }

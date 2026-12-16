@@ -15,7 +15,7 @@ use gpui_kit::{
 
 use super::scan_controls::pick_folder;
 use super::View;
-use crate::i18n::{t, LanguagePreference};
+use crate::i18n::{t, LanguagePreference, LanguagePreferenceExt as _};
 use crate::logging;
 use crate::settings::Settings;
 use crate::state::AppState;

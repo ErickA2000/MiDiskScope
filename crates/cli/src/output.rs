@@ -4,21 +4,27 @@ use std::io::{self, BufRead, IsTerminal as _, Write};
 
 use midiskscope_core::ByteSize;
 
-/// `1.4 GiB`, `340 MiB`, `512 B`.
+use crate::text;
+
+/// `1.4 GiB`, `340 MiB`, `512 B` (con coma decimal en español).
 pub fn size(bytes: u64) -> String {
-    ByteSize(bytes).format('.')
+    ByteSize(bytes).format(text::decimal_separator())
 }
 
 /// Columnas de una tabla: las que van con `true` se alinean a la derecha.
 pub struct Table {
-    header: Vec<(&'static str, bool)>,
+    header: Vec<(String, bool)>,
     rows: Vec<Vec<String>>,
 }
 
 impl Table {
-    pub fn new(header: &[(&'static str, bool)]) -> Self {
+    /// `header` lleva la clave de cada columna (`col-size`…); sin texto, se muestra tal cual.
+    pub fn new(header: &[(&str, bool)]) -> Self {
         Self {
-            header: header.to_vec(),
+            header: header
+                .iter()
+                .map(|&(key, right)| (text::t(key), right))
+                .collect(),
             rows: Vec::new(),
         }
     }
@@ -34,7 +40,7 @@ impl Table {
 
     /// La tabla en texto, sin espacios al final de las líneas.
     pub fn render(&self) -> String {
-        let header: Vec<String> = self.header.iter().map(|(h, _)| h.to_string()).collect();
+        let header: Vec<String> = self.header.iter().map(|(h, _)| h.clone()).collect();
         let lines = std::iter::once(&header).chain(&self.rows);
         let widths: Vec<usize> = (0..self.header.len())
             .map(|i| {
@@ -61,15 +67,21 @@ impl Table {
     }
 }
 
-/// Hace `question` y espera «y» o «yes». Cualquier otra respuesta, o ninguna, es «no».
+/// Hace `question` y espera «y» o «yes» (en español, también «s» o «sí»). Cualquier otra
+/// respuesta, o ninguna, es «no».
 pub fn confirm(question: &str, input: &mut impl BufRead, output: &mut impl Write) -> bool {
-    let _ = write!(output, "{question} [y/N] ");
+    let _ = write!(output, "{question} {} ", text::t("confirm-suffix"));
     let _ = output.flush();
     let mut answer = String::new();
     if input.read_line(&mut answer).is_err() {
         return false;
     }
-    matches!(answer.trim().to_lowercase().as_str(), "y" | "yes")
+    let spanish = text::decimal_separator() == ',';
+    match answer.trim().to_lowercase().as_str() {
+        "y" | "yes" => true,
+        "s" | "si" | "sí" => spanish,
+        _ => false,
+    }
 }
 
 /// Pregunta en la terminal, salvo con `--yes`. Sin terminal y sin `--yes` no se borra nada.
@@ -78,9 +90,7 @@ pub fn confirm_deletion(question: &str, yes: bool) -> crate::Result<bool> {
         return Ok(true);
     }
     if !io::stdin().is_terminal() {
-        return Err(crate::Failure(
-            "not a terminal: pass --yes to delete without asking".into(),
-        ));
+        return Err(crate::Failure(text::t("not-terminal")));
     }
     Ok(confirm(
         question,

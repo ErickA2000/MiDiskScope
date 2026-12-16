@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas.
 
-Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Node y Ajustes, con historial para comparar escaneos, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
+Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Proyectos y Ajustes, con historial para comparar escaneos, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
@@ -22,7 +22,7 @@ Los ajustes se guardan en `settings.json`, en la carpeta de configuración del u
 
 ## Estructura
 
-`crates/core`, `scanner`, `cleaner`, `apps`, `docker`, `node` (lógica, sin GPUI), `crates/app` (binario GPUI) y `crates/cli` (`midiskscope-cli`).
+`crates/core`, `scanner`, `cleaner`, `apps`, `docker`, `node`, `i18n` (lógica, sin GPUI), `crates/app` (binario GPUI) y `crates/cli` (`midiskscope-cli`).
 
 ## Desarrollo
 
@@ -39,7 +39,7 @@ Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren
 
 ## CLI
 
-`midiskscope-cli` (incluida en los paquetes) usa los mismos crates que la aplicación. Todos los subcomandos aceptan `--json`:
+`midiskscope-cli` (incluida en los paquetes) usa los mismos crates que la aplicación y habla el mismo idioma que ella (o el de `MIDISKSCOPE_LANG=es|en`). `Ctrl+C` para `scan`, `projects` y `clean run` entre elementos y muestra lo que alcanzó. Todos los subcomandos aceptan `--json`:
 
 ```sh
 midiskscope-cli scan [CARPETA] [--top N] [--exclude RUTA] [--fast-ntfs]

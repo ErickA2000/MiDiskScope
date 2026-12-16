@@ -4639,22 +4639,20 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "dirs 7.0.0",
- "fluent-bundle",
  "flume",
  "gpui-kit",
  "midiskscope-apps",
  "midiskscope-cleaner",
  "midiskscope-core",
  "midiskscope-docker",
+ "midiskscope-i18n",
  "midiskscope-node",
  "midiskscope-scanner",
  "serde",
  "serde_json",
- "sys-locale",
  "tempfile",
  "tracing",
  "tracing-subscriber",
- "unic-langid",
 ]
 
 [[package]]
@@ -4691,6 +4689,7 @@ dependencies = [
  "midiskscope-cleaner",
  "midiskscope-core",
  "midiskscope-docker",
+ "midiskscope-i18n",
  "midiskscope-node",
  "midiskscope-scanner",
  "serde_json",
@@ -4713,6 +4712,17 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "midiskscope-i18n"
+version = "0.1.0"
+dependencies = [
+ "fluent-bundle",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "unic-langid",
 ]
 
 [[package]]

@@ -1,67 +1,28 @@
 //! Textos de la interfaz desde `locales/*.ftl` (DISENO.md §9).
 
-use fluent_bundle::{FluentArgs, FluentBundle, FluentResource, FluentValue};
 use gpui_kit::component::input::InputState;
 use gpui_kit::{App, Context, Entity, Global, SharedString, Subscription, Window};
-use serde::{Deserialize, Serialize};
-use unic_langid::{langid, LanguageIdentifier};
+use midiskscope_i18n::{Catalog, FluentArgs, FluentValue};
+pub use midiskscope_i18n::{Language, LanguagePreference};
 
 use crate::settings::Settings;
 
 const ES: &str = include_str!("../locales/es.ftl");
 const EN: &str = include_str!("../locales/en.ftl");
 
-/// Marca del idioma para los formatos de números y fechas.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Language {
-    Spanish,
-    English,
+/// Lo que la preferencia de idioma hace en la app: leerla de los ajustes y cambiarla.
+pub trait LanguagePreferenceExt {
+    fn current(cx: &App) -> LanguagePreference;
+    fn set(self, cx: &mut App);
 }
 
-/// Idioma elegido en Ajustes.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum LanguagePreference {
-    #[default]
-    System,
-    Spanish,
-    English,
-}
-
-impl LanguagePreference {
-    pub const ALL: [Self; 3] = [Self::System, Self::Spanish, Self::English];
-
-    pub fn label_key(self) -> &'static str {
-        match self {
-            Self::System => "language-system",
-            Self::Spanish => "language-es",
-            Self::English => "language-en",
-        }
-    }
-
-    /// Idioma que resulta: el del sistema si no se eligió otro; si no es español ni inglés,
-    /// español.
-    pub fn resolve(self) -> Language {
-        match self {
-            Self::Spanish => Language::Spanish,
-            Self::English => Language::English,
-            Self::System => {
-                let locale = sys_locale::get_locale().unwrap_or_default();
-                if locale.to_lowercase().starts_with("en") {
-                    Language::English
-                } else {
-                    Language::Spanish
-                }
-            }
-        }
-    }
-
-    pub fn current(cx: &App) -> Self {
+impl LanguagePreferenceExt for LanguagePreference {
+    fn current(cx: &App) -> LanguagePreference {
         Settings::get(cx).language
     }
 
     /// Guarda la preferencia y cambia los textos de todas las ventanas.
-    pub fn set(self, cx: &mut App) {
+    fn set(self, cx: &mut App) {
         Settings::update(cx, |settings| settings.language = self);
         cx.set_global(Texts::for_language(self.resolve()));
         cx.refresh_windows();
@@ -70,38 +31,28 @@ impl LanguagePreference {
 
 /// Textos del idioma activo. Las vistas que guardan algún texto (como el de ayuda de un campo)
 /// lo observan para actualizarlo al cambiar de idioma.
-pub struct Texts(FluentBundle<FluentResource>);
+pub struct Texts(Catalog);
 
 impl Global for Texts {}
 
 impl Texts {
     fn for_language(language: Language) -> Self {
         match language {
-            Language::English => Texts::new(langid!("en"), EN),
-            Language::Spanish => Texts::new(langid!("es"), ES),
+            Language::English => Texts::new(Language::English, EN),
+            Language::Spanish => Texts::new(Language::Spanish, ES),
         }
     }
 
-    fn new(language: LanguageIdentifier, source: &str) -> Self {
-        // Los .ftl van embebidos: un fallo aquí es de programación y lo detecta el test.
-        let resource = FluentResource::try_new(source.to_owned()).expect("archivo .ftl no válido");
-        let mut bundle = FluentBundle::new(vec![language]);
-        bundle.set_use_isolating(false);
-        bundle.add_resource(resource).expect("clave .ftl repetida");
-        Self(bundle)
+    fn new(language: Language, source: &str) -> Self {
+        Self(Catalog::new(language, source))
     }
 
     fn get(&self, key: &str) -> Option<String> {
-        self.format(key, None)
+        self.0.get(key)
     }
 
     fn format(&self, key: &str, args: Option<&FluentArgs>) -> Option<String> {
-        let pattern = self.0.get_message(key)?.value()?;
-        Some(
-            self.0
-                .format_pattern(pattern, args, &mut Vec::new())
-                .into_owned(),
-        )
+        self.0.format(key, args)
     }
 }
 
@@ -150,12 +101,7 @@ pub fn localized_placeholder<V: 'static>(
 }
 
 pub fn language(cx: &App) -> Language {
-    let locales = &cx.global::<Texts>().0.locales;
-    if locales.iter().any(|l| l.language.as_str() == "en") {
-        Language::English
-    } else {
-        Language::Spanish
-    }
+    cx.global::<Texts>().0.language()
 }
 
 /// Fuerza el idioma en los tests, que no deben depender del sistema.
@@ -169,26 +115,17 @@ mod tests {
     use super::*;
     use crate::views::View;
 
-    fn keys(source: &str) -> Vec<&str> {
-        source
-            .lines()
-            .filter_map(|line| line.split_once(" = ").map(|(key, _)| key))
-            .collect()
-    }
-
     #[test]
     fn both_languages_define_the_same_valid_keys() {
-        assert_eq!(keys(ES), keys(EN));
-        let (es, en) = (Texts::new(langid!("es"), ES), Texts::new(langid!("en"), EN));
-        for key in keys(ES) {
-            assert!(es.get(key).is_some(), "falta {key} en es.ftl");
-            assert!(en.get(key).is_some(), "falta {key} en en.ftl");
-        }
+        assert_eq!(
+            midiskscope_i18n::check_sources(ES, EN),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
     fn every_view_has_a_title() {
-        let es = Texts::new(langid!("es"), ES);
+        let es = Texts::new(Language::Spanish, ES);
         for view in View::ALL {
             assert!(es.get(view.title_key()).is_some());
         }
@@ -196,8 +133,8 @@ mod tests {
 
     #[test]
     fn every_bundled_rule_has_a_name_and_description_in_both_languages() {
-        let es = Texts::new(langid!("es"), ES);
-        let en = Texts::new(langid!("en"), EN);
+        let es = Texts::new(Language::Spanish, ES);
+        let en = Texts::new(Language::English, EN);
         let rules = midiskscope_cleaner::linux_rules()
             .into_iter()
             .chain(midiskscope_cleaner::windows_rules());
