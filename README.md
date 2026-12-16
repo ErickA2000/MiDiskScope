@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas.
 
-Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Proyectos y Ajustes, con historial para comparar escaneos, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
+Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Proyectos, Duplicados y Ajustes, con historial para comparar escaneos y ver su evolución, filtros y exportación a JSON / CSV en Explorar, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
@@ -55,7 +55,7 @@ midiskscope-cli completions bash|zsh|fish|powershell   # los paquetes de Linux y
 
 Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `projects --delete` exige además `--older-than` o `--all`. `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
-La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto), salvo que se elija otra dirección en Ajustes › Avanzado, donde también se pueden fijar las rutas de npm y pnpm (la CLI usa las mismas). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
+La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto; si no existe y Podman tiene el suyo, el de Podman), salvo que se elija otra dirección en Ajustes › Avanzado, donde también se pueden fijar las rutas de npm y pnpm (la CLI usa las mismas). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
 
 ## Licencia
 

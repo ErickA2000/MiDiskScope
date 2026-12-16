@@ -6,6 +6,7 @@ mod keyboard;
 mod quick_clean;
 mod states;
 mod table;
+mod vdisk;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::Button;
@@ -79,7 +80,7 @@ impl DockerView {
         confirm_docker(self.state.clone(), plan, window, cx);
     }
 
-    /// «Docker 27.4.1 · /var/run/docker.sock · total 20,9 GiB».
+    /// «Docker 27.4.1 · /var/run/docker.sock · total 20,9 GiB» (o «Podman 5.2.0 · …»).
     pub(crate) fn subtitle(&self, cx: &App) -> Option<SharedString> {
         let docker = &self.state.read(cx).docker;
         if docker.loading.is_some() {
@@ -89,10 +90,12 @@ impl DockerView {
         let daemon = &snapshot.daemon;
         let size = format::size(snapshot.totals.size(), cx);
         let (host, size) = (daemon.host.clone().into(), size.into());
+        let engine = daemon.engine_name().into();
         Some(match &daemon.version {
             Some(version) => tr(
                 "docker-subtitle",
                 [
+                    ("engine", engine),
                     ("version", version.clone().into()),
                     ("host", host),
                     ("size", size),
@@ -101,7 +104,7 @@ impl DockerView {
             ),
             None => tr(
                 "docker-subtitle-no-version",
-                [("host", host), ("size", size)],
+                [("engine", engine), ("host", host), ("size", size)],
                 cx,
             ),
         })
@@ -222,8 +225,13 @@ impl Render for DockerView {
         let is_available = docker.is_available();
         let title = t(View::Docker.title_key(), cx);
 
+        let disks = vdisk::vdisk_button(&docker.virtual_disks, cx);
         let Some(snapshot) = snapshot.filter(|_| is_available) else {
-            let layout = view_layout(title, cx).child(self.render_state(cx));
+            let mut layout = view_layout(title, cx);
+            if let Some(button) = disks {
+                layout = layout.action(button);
+            }
+            let layout = layout.child(self.render_state(cx));
             return self.wrap(layout, cx);
         };
 
@@ -251,9 +259,12 @@ impl Render for DockerView {
                     .disabled(is_loading || !can_remove)
                     .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
             )
-            .action(self.render_quick_clean(!can_remove, cx))
-            .child(content);
-        self.wrap(layout, cx)
+            .action(self.render_quick_clean(!can_remove, cx));
+        let layout = match disks {
+            Some(button) => layout.action(button),
+            None => layout,
+        };
+        self.wrap(layout.child(content), cx)
     }
 }
 

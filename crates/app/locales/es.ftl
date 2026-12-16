@@ -4,6 +4,27 @@ view-clean = Limpieza
 view-apps = Aplicaciones
 view-docker = Docker
 view-node = Proyectos
+view-duplicates = Duplicados
+duplicates-subtitle = { $n ->
+    [one] 1 grupo
+   *[other] { $n } grupos
+} · { $size } recuperables
+duplicates-find = Buscar duplicados
+duplicates-grouping = Agrupando los archivos por tamaño…
+duplicates-progress = Comparando archivos: { $done } de { $total }
+duplicates-no-scan-title = Aún no has escaneado nada
+duplicates-no-scan = Los duplicados se buscan en el último escaneo. Escanea una carpeta o una unidad en Explorar.
+duplicates-start-title = Busca archivos repetidos
+duplicates-start = Se comparan los archivos de { $size } o más del último escaneo: primero por tamaño y luego por contenido. No se borra nada sin tu confirmación.
+duplicates-none-title = No hay duplicados
+duplicates-none = Ningún archivo de { $size } o más está repetido en este escaneo.
+duplicates-outdated = El escaneo cambió desde la búsqueda: busca de nuevo para ver los grupos al día.
+duplicates-group = { $n } copias de { $size }
+duplicates-group-frees = libera { $size }
+duplicates-select = Marcar { $name }
+duplicates-select-copies = Marcar copias
+duplicates-clear-selection = Desmarcar
+duplicates-delete = Borrar marcados…
 view-settings = Ajustes
 
 view-docker-empty = Aquí verás el espacio de imágenes, contenedores, volúmenes y caché de build.
@@ -42,6 +63,8 @@ settings-delete-mode-desc = Con qué opción empiezan los diálogos de borrado. 
 settings-delete-trash = Papelera
 settings-delete-permanent = Permanente
 settings-history-title = Historial
+evolution-title = Evolución
+evolution-count = { $n } escaneos desde el { $date }
 settings-history = Guardar el último escaneo
 settings-history-desc = Se guarda comprimido para compararlo con el siguiente escaneo de la misma carpeta. Al desactivarlo se borra.
 settings-advanced = Avanzado
@@ -73,6 +96,11 @@ action-scan-start = Escanear «{ $name }»
 action-choose-folder = Elegir carpeta…
 action-scan-other = Escanear otra…
 action-rescan-folder = Reescanear carpeta
+action-export = Exportar
+export-json = JSON
+export-csv = CSV
+export-done = Informe guardado en { $path }
+export-failed = No se pudo guardar el informe: { $error }
 action-reveal = Abrir en el gestor
 action-copy-path = Copiar ruta
 action-trash = Mover a papelera…
@@ -142,7 +170,7 @@ summary-categories = Por categoría
 summary-reclaimable = Recuperable
 summary-reclaim-system = Temporales y cachés del sistema
 summary-reclaim-docker = Docker
-summary-reclaim-node = node_modules, carpetas target de Rust y cachés de npm / pnpm
+summary-reclaim-node = node_modules, carpetas de compilación (Rust, Python, Gradle…) y cachés de npm / pnpm
 summary-reclaim-hint = Aún sin calcular
 summary-largest = 20 archivos más grandes
 summary-no-files = No hay archivos en esta carpeta.
@@ -175,6 +203,22 @@ tab-largest = Más grandes
 tab-old = Viejos
 tab-waiting = Disponible al terminar el escaneo.
 tab-none = No hay nada que mostrar.
+tab-filter = Filtrar
+filter-all = todas
+filter-any = cualquiera
+filter-category = Categoría: { $value }
+filter-extension = Extensión: { $value }
+filter-age = Sin tocar: { $value }
+filter-size = Tamaño: { $value }
+filter-days = > { $n } días
+filter-years = { $n ->
+    [one] > 1 año
+   *[other] > { $n } años
+}
+filter-clear = Quitar filtros
+filter-summary = { $n } archivos · { $size }
+filter-none = Ningún archivo cumple el filtro.
+filter-working = Filtrando…
 extension-files = { $n } archivos
 
 confirm-trash-title = { $n ->
@@ -290,6 +334,16 @@ rule-uv-cache = Caché de uv (Python)
 rule-uv-cache-desc = Paquetes descargados por uv. Si los entornos enlazan archivos de la caché, se libera menos
 rule-yarn-cache = Caché de Yarn
 rule-yarn-cache-desc = Paquetes descargados por Yarn (clásico y Berry); los proyectos no se tocan
+rule-go-cache = Caché de Go
+rule-go-cache-desc = Compilaciones (go-build) y módulos descargados; Go los vuelve a generar o descargar al compilar
+rule-jetbrains-cache = Cachés de JetBrains
+rule-jetbrains-cache-desc = Índices y cachés de los IDE de JetBrains; se reconstruyen al abrir cada proyecto. Cierra el IDE antes de limpiar
+rule-vscode-cache = Caché de VS Code
+rule-vscode-cache-desc = Cachés del editor y de extensiones descargadas; VS Code las vuelve a crear. Ciérralo antes de limpiar
+rule-winget-cache = Caché de winget
+rule-winget-cache-desc = Instaladores que descargó winget; se vuelven a descargar al instalar o actualizar
+rule-scoop-cache = Caché de Scoop
+rule-scoop-cache-desc = Instaladores que descargó Scoop; se vuelven a descargar al instalar o actualizar
 rule-gradle-cache = Caché de Gradle
 rule-gradle-cache-desc = Dependencias y resultados de compilación en ~/.gradle/caches. Cierra Gradle antes de limpiar
 rule-maven-repo = Repositorio local de Maven
@@ -330,8 +384,14 @@ action-load = Leer Docker
 action-copy = Copiar
 docker-checking = Comprobando si Docker está disponible…
 docker-loading = Leyendo Docker…
-docker-subtitle = Docker { $version } · { $host } · total { $size }
-docker-subtitle-no-version = Docker · { $host } · total { $size }
+docker-subtitle = { $engine } { $version } · { $host } · total { $size }
+docker-subtitle-no-version = { $engine } · { $host } · total { $size }
+docker-vdisk = Disco virtual · { $size }
+docker-vdisk-title = Discos virtuales de Docker y WSL
+docker-vdisk-note = Estos archivos crecen al usar Docker o WSL, pero no se reducen solos al borrar imágenes o archivos. Para devolver ese espacio a Windows hay que compactarlos: cierra Docker Desktop y ejecuta el comando en PowerShell como administrador. MiDiskScope no lo ejecuta.
+docker-vdisk-docker = Datos de Docker Desktop
+docker-vdisk-wsl = Distribución de WSL
+docker-vdisk-home = Optimize-VHD necesita Hyper-V. En Windows Home, usa diskpart: select vdisk file="<ruta>", attach vdisk readonly, compact vdisk y detach vdisk.
 docker-empty-title = Docker está disponible
 docker-not-installed-title = Docker no está instalado en este equipo.
 docker-not-installed = Cuando lo instales, esta vista mostrará imágenes, contenedores y volúmenes.
@@ -453,7 +513,7 @@ node-packages = { $n ->
     [one] 1 paquete
    *[other] { $n } paquetes
 }
-node-tab-projects = Proyectos (node_modules y target)
+node-tab-projects = Proyectos (node_modules y compilación)
 node-tab-globals = Globales
 node-search-in = Buscar en
 node-change = Cambiar
@@ -469,8 +529,8 @@ node-age-30 = > 30 días
 node-age-90 = > 90 días
 node-age-365 = > 1 año
 node-pnpm-note = En proyectos de pnpm la mayor parte de node_modules está enlazada al store; borrar aquí libera poco espacio. Mostramos lo que se libera de verdad, sin contar los enlaces duros.
-node-searching = Buscando carpetas node_modules y target…
-node-none = No hay carpetas node_modules ni target de Rust en esta carpeta.
+node-searching = Buscando carpetas node_modules y de compilación…
+node-none = No hay carpetas node_modules ni de compilación en esta carpeta.
 node-none-filtered = Ningún proyecto cumple el filtro de antigüedad.
 node-select-all = Seleccionar todos
 node-select = Seleccionar { $name }
@@ -525,6 +585,21 @@ apps-origin = Origen: { $source }
 apps-package = paquete { $package }
 apps-would-free = liberaría ≈ { $size }
 apps-uninstaller-failed = No se pudo abrir el desinstalador de { $name }
+maintenance = Mantenimiento
+maintenance-title = Mantenimiento del sistema
+maintenance-note = MiDiskScope no ejecuta estos comandos. Cópialos y ejecútalos en tu terminal si quieres liberar ese espacio.
+maintenance-kernels = { $n ->
+    [one] { $n } kernel antiguo
+   *[other] { $n } kernels antiguos
+}
+maintenance-flatpak = Runtimes de Flatpak sin usar
+maintenance-flatpak-desc = Runtimes y extensiones que ya no necesita ninguna aplicación instalada.
+maintenance-snap = Revisiones antiguas de Snap
+maintenance-snap-desc = Snap guarda versiones anteriores desactivadas de cada snap. Este comando las quita y deja la que está en uso.
+maintenance-apt-kernels = Kernels antiguos (apt)
+maintenance-apt-kernels-desc = Quita los kernels y paquetes que ya no hacen falta. apt conserva el kernel en uso y el más reciente.
+maintenance-dnf-kernels = Kernels antiguos (dnf)
+maintenance-dnf-kernels-desc = Quita los kernels anteriores al más reciente. dnf nunca quita el que está en uso.
 
 history-title = Desde el último escaneo
 history-previous = Anterior: { $date }

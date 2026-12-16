@@ -1,6 +1,7 @@
 //! Vista Aplicaciones (DISENO.md §4.4): qué aplicaciones instaladas ocupan más.
 //! Solo muestra; para desinstalar sugiere el comando o abre el desinstalador del sistema.
 
+mod maintenance;
 mod table;
 mod uninstall;
 
@@ -281,14 +282,20 @@ impl Focusable for AppsView {
 impl Render for AppsView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let is_loading = self.state.read(cx).apps.loading.is_some();
+        let apps = self.state.read(cx).apps.apps.clone().unwrap_or_default();
+        let maintenance = maintenance::maintenance_button(&apps, cx);
         let search = Input::new(&self.search)
             .small()
             .cleanable(true)
             .prefix(Icon::new(IconName::Search).size(px(14.)))
             .suffix(kbd("Ctrl+F".into(), cx));
-        let layout = view_layout(t(View::Apps.title_key(), cx), cx)
+        let mut layout = view_layout(t(View::Apps.title_key(), cx), cx)
             .subtitle(self.subtitle(cx))
-            .action(div().flex_none().w(px(260.)).child(search))
+            .action(div().flex_none().w(px(260.)).child(search));
+        if let Some(button) = maintenance {
+            layout = layout.action(button);
+        }
+        let layout = layout
             .action(
                 Button::new("reload-apps")
                     .small()

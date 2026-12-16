@@ -5,7 +5,9 @@ mod confirm_delete;
 mod confirm_docker;
 mod confirm_node;
 mod docker;
+mod duplicates;
 mod explore;
+mod export;
 mod issues_dialog;
 mod node;
 mod scan_controls;
@@ -20,6 +22,7 @@ pub use apps::AppsView;
 pub use clean::CleanView;
 pub use confirm_docker::removal_label;
 pub use docker::DockerView;
+pub use duplicates::DuplicatesView;
 pub use explore::ExploreView;
 pub use issues_dialog::show_issues;
 pub use node::NodeView;
@@ -40,17 +43,19 @@ pub enum View {
     Apps,
     Docker,
     Node,
+    Duplicates,
     Settings,
 }
 
 impl View {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Summary,
         Self::Explore,
         Self::Clean,
         Self::Apps,
         Self::Docker,
         Self::Node,
+        Self::Duplicates,
         Self::Settings,
     ];
 
@@ -62,6 +67,7 @@ impl View {
             Self::Apps => "view-apps",
             Self::Docker => "view-docker",
             Self::Node => "view-node",
+            Self::Duplicates => "view-duplicates",
             Self::Settings => "view-settings",
         }
     }
@@ -74,6 +80,7 @@ impl View {
             Self::Apps => IconName::LayoutGrid,
             Self::Docker => IconName::Box,
             Self::Node => IconName::Hexagon,
+            Self::Duplicates => IconName::Copy,
             Self::Settings => IconName::SlidersVertical,
         }
     }
@@ -86,6 +93,7 @@ impl View {
             Self::Apps => "Ctrl+4",
             Self::Docker => "Ctrl+5",
             Self::Node => "Ctrl+6",
+            Self::Duplicates => "Ctrl+7",
             Self::Settings => "Ctrl+,",
         }
     }

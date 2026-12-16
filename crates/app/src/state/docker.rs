@@ -9,6 +9,7 @@ use gpui_kit::{AppContext as _, Context};
 use midiskscope_core::CancelToken;
 use midiskscope_docker::{
     execute, Availability, DockerEngine, DockerPlan, Engine, LoadError, Removal, Snapshot, Target,
+    VirtualDisk,
 };
 
 use super::{AppState, StateEvent};
@@ -40,6 +41,8 @@ pub struct DockerState {
     pub error: Option<String>,
     pub loading: Option<CancelToken>,
     pub removing: Option<DockerRemoving>,
+    /// Discos virtuales de Docker Desktop y WSL (Windows), de la última lectura (E6).
+    pub virtual_disks: Vec<VirtualDisk>,
     selected: HashSet<Target>,
 }
 
@@ -87,6 +90,7 @@ impl DockerState {
             error: None,
             loading: None,
             removing: None,
+            virtual_disks: Vec::new(),
             selected: HashSet::new(),
         }
     }
@@ -194,11 +198,12 @@ impl AppState {
         cx.notify();
 
         let engine = self.docker.engine.clone();
-        let work = cx.background_spawn(async move { engine.snapshot() });
+        let work = cx.background_spawn(async move { (engine.snapshot(), engine.virtual_disks()) });
         cx.spawn(async move |this, cx| {
-            let result = work.await;
+            let (result, disks) = work.await;
             let _ = this.update(cx, |this, cx| {
                 this.docker.loading = None;
+                this.docker.virtual_disks = disks;
                 if cancel.is_cancelled() {
                     cx.notify();
                     return;

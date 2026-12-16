@@ -274,7 +274,7 @@ impl NodeView {
                     .truncate()
                     .font_family(mono)
                     .text_color(muted)
-                    .child(format::path(&project.path, &home)),
+                    .child(format::path(&project.build_dir(), &home)),
             )
             .child(cell(2, size_w, true).child(size))
             .child(cell(3, manager_w, false).child(manager))

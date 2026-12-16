@@ -4,13 +4,15 @@ use std::sync::Mutex;
 
 use midiskscope_docker::{
     Availability, CacheEntry, Container, ContainerState, Daemon, Engine, Image, LoadError,
-    Snapshot, Target, Totals, Usage, Volume,
+    Snapshot, Target, Totals, Usage, VirtualDisk, Volume,
 };
 
 /// Devuelve `snapshot` y, al borrar, quita el elemento de él.
 pub struct FakeEngine {
     pub result: Mutex<Result<Snapshot, LoadError>>,
     pub removed: Mutex<Vec<Target>>,
+    /// Discos virtuales que "hay en el equipo" (E6).
+    pub disks: Mutex<Vec<VirtualDisk>>,
 }
 
 impl FakeEngine {
@@ -18,6 +20,7 @@ impl FakeEngine {
         Self {
             result: Mutex::new(result),
             removed: Mutex::new(Vec::new()),
+            disks: Mutex::new(Vec::new()),
         }
     }
 }
@@ -32,6 +35,10 @@ impl Engine for FakeEngine {
 
     fn snapshot(&self) -> Result<Snapshot, LoadError> {
         self.result.lock().unwrap().clone()
+    }
+
+    fn virtual_disks(&self) -> Vec<VirtualDisk> {
+        self.disks.lock().unwrap().clone()
     }
 
     fn remove(&self, target: &Target) -> Result<Option<u64>, String> {

@@ -8,12 +8,14 @@
 mod inventory;
 #[cfg(not(windows))]
 mod linux;
+mod maintenance;
 mod model;
 mod parse;
 #[cfg(windows)]
 mod windows;
 
 pub use inventory::{Inventory, SystemInventory};
+pub use maintenance::{maintenance, Maintenance, MaintenanceKind};
 pub use model::{App, Source, Uninstall};
 pub use parse::{
     days_from_civil, parse_dpkg, parse_flatpak, parse_human_size, parse_pacman_desc, parse_rpm,

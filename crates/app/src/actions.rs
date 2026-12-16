@@ -11,6 +11,7 @@ actions!(
         GoToApps,
         GoToDocker,
         GoToNode,
+        GoToDuplicates,
         GoToSettings,
         ToggleSidebar,
         Rescan,
@@ -37,6 +38,8 @@ pub const EXPLORE_CONTEXT: &str = "Explore";
 pub const DOCKER_CONTEXT: &str = "Docker";
 /// Vista Node, dentro de [`CONTEXT`].
 pub const NODE_CONTEXT: &str = "Node";
+/// Vista Duplicados, dentro de [`CONTEXT`].
+pub const DUPLICATES_CONTEXT: &str = "Duplicates";
 
 pub fn init(cx: &mut App) {
     let context = Some(CONTEXT);
@@ -47,6 +50,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("ctrl-4", GoToApps, context),
         KeyBinding::new("ctrl-5", GoToDocker, context),
         KeyBinding::new("ctrl-6", GoToNode, context),
+        KeyBinding::new("ctrl-7", GoToDuplicates, context),
         KeyBinding::new("ctrl-,", GoToSettings, context),
         KeyBinding::new("ctrl-b", ToggleSidebar, context),
         KeyBinding::new("ctrl-r", Rescan, context),
@@ -85,4 +89,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("space", ToggleRow, node),
         KeyBinding::new("ctrl-c", CopyPath, node),
     ]);
+
+    let duplicates = Some(DUPLICATES_CONTEXT);
+    cx.bind_keys([KeyBinding::new("delete", DeleteSelected, duplicates)]);
 }

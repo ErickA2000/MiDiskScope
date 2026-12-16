@@ -10,6 +10,7 @@ use super::fake::{snapshot, FakeEngine};
 use super::*;
 
 mod host;
+mod vdisks;
 
 fn new_state(cx: &mut TestAppContext, engine: Arc<FakeEngine>) -> Entity<AppState> {
     cx.executor().allow_parking();

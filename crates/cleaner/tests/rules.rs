@@ -75,7 +75,16 @@ fn linux_rules_only_use_linux_helper_tasks_and_windows_ones_only_windows() {
 
 #[test]
 fn bundled_targets_use_known_places() {
-    let known = ["home", "cache", "data", "local_app_data", "temp", "windows"];
+    let known = [
+        "home",
+        "cache",
+        "config",
+        "data",
+        "app_data",
+        "local_app_data",
+        "temp",
+        "windows",
+    ];
     for (name, source) in [
         ("linux", include_str!("../rules/linux.toml")),
         ("windows", include_str!("../rules/windows.toml")),

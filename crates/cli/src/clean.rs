@@ -4,11 +4,10 @@ use std::time::SystemTime;
 
 use clap::{Args, Subcommand};
 use midiskscope_cleaner::{
-    analyze, clean, elevate, preview_rules, rules_for_this_system, AdminTask, CleanOutcome,
-    DeleteMode, Elevation, Places, Risk, RuleAnalysis,
+    analyses_json, analyze, clean, elevate, outcome_json, preview_rules, risk_id,
+    rules_for_this_system, AdminTask, CleanOutcome, DeleteMode, Elevation, Places, RuleAnalysis,
 };
 use midiskscope_core::{CancelToken, ProtectedPaths};
-use serde_json::{json, Value};
 
 use crate::output::{self, size, Table};
 use crate::text::{t, tr};
@@ -32,6 +31,9 @@ pub struct RunArgs {
     /// Also run the rules that need administrator permissions (asks for them once).
     #[arg(long)]
     pub admin: bool,
+    /// Print the result as JSON (messages go to stderr).
+    #[arg(long)]
+    pub json: bool,
     #[command(flatten)]
     pub deletion: Deletion,
 }
@@ -47,24 +49,12 @@ pub fn run(command: &CleanCommand, cancel: &CancelToken) -> crate::Result {
     }
     match command {
         CleanCommand::List(common) if common.json => {
-            println!(
-                "{:#}",
-                Value::Array(analyses.iter().map(rule_json).collect())
-            );
+            println!("{:#}", analyses_json(&analyses));
         }
         CleanCommand::List(_) => print!("{}", list(&analyses)),
         CleanCommand::Run(args) => run_rules(args, &analyses, &places, cancel)?,
     }
     Ok(())
-}
-
-/// Para el JSON: siempre en inglés.
-fn risk(risk: Risk) -> &'static str {
-    match risk {
-        Risk::Low => "low",
-        Risk::Medium => "medium",
-        Risk::High => "high",
-    }
 }
 
 /// Por qué una regla no se puede ejecutar ahora, o si necesita algo.
@@ -94,7 +84,7 @@ pub fn list(analyses: &[RuleAnalysis]) -> String {
     for analysis in analyses {
         table.row(vec![
             analysis.rule.id.clone(),
-            t(&format!("risk-{}", risk(analysis.rule.risk))),
+            t(&format!("risk-{}", risk_id(analysis.rule.risk))),
             size(analysis.size()),
             analysis.files().to_string(),
             if analysis.rule.selected {
@@ -108,20 +98,6 @@ pub fn list(analyses: &[RuleAnalysis]) -> String {
     let total: u64 = analyses.iter().map(RuleAnalysis::size).sum();
     let total = tr("clean-total", [("size", size(total).into())]);
     format!("{}\n{total}\n", table.render())
-}
-
-fn rule_json(analysis: &RuleAnalysis) -> Value {
-    json!({
-        "id": analysis.rule.id,
-        "risk": risk(analysis.rule.risk),
-        "size": analysis.size(),
-        "files": analysis.files(),
-        "selected": analysis.rule.selected,
-        "admin": analysis.rule.admin.is_some(),
-        "permanent_only": analysis.rule.is_permanent_only(),
-        "open_app": analysis.open_app,
-        "unknown": analysis.is_unknown,
-    })
 }
 
 /// Las reglas que se van a ejecutar. Error si se pidió una que no existe en este equipo.
@@ -180,12 +156,23 @@ fn run_rules(
         eprintln!("{}", tr("protected-skipped", [("n", n.into())]));
     }
     let admin: Vec<_> = chosen.iter().filter(|a| a.rule.admin.is_some()).collect();
+    // Con `--json`, la salida estándar es solo el JSON.
+    let say = |text: String| {
+        if args.json {
+            eprintln!("{text}");
+        } else {
+            println!("{text}");
+        }
+    };
     if plan.items.is_empty() && admin.is_empty() {
-        println!("{}", t("clean-nothing"));
+        say(t("clean-nothing"));
+        if args.json {
+            println!("{:#}", outcome_json(&CleanOutcome::default(), mode));
+        }
         return Ok(());
     }
     let ids: Vec<&str> = chosen.iter().map(|a| a.rule.id.as_str()).collect();
-    println!("{}", tr("clean-rules", [("rules", ids.join(", ").into())]));
+    say(tr("clean-rules", [("rules", ids.join(", ").into())]));
     let key = match mode {
         DeleteMode::ToTrash => "clean-ask-trash",
         DeleteMode::Permanent => "clean-ask-permanent",
@@ -198,7 +185,7 @@ fn run_rules(
         ],
     );
     if !output::confirm_deletion(&question, args.deletion.yes)? || cancel.is_cancelled() {
-        println!("{}", t("cancelled"));
+        say(t("cancelled"));
         return Ok(());
     }
     let elevate: &dyn Fn(&[AdminTask]) -> Elevation = &elevate;
@@ -219,7 +206,11 @@ fn run_rules(
         },
     );
     output::progress_done();
-    print!("{}", summary(&outcome));
+    if args.json {
+        println!("{:#}", outcome_json(&outcome, mode));
+    } else {
+        print!("{}", summary(&outcome));
+    }
     if cancel.is_cancelled() {
         return Err(crate::Failure::cancelled());
     }

@@ -50,7 +50,8 @@ pub fn classify(error: &(dyn StdError + 'static), installed: bool) -> Option<Ava
     }
 }
 
-/// Docker está instalado si su CLI está en el `PATH` o existe su socket o Docker Desktop.
+/// Docker (o Podman) está instalado si su CLI está en el `PATH` o existe su socket o Docker
+/// Desktop.
 pub fn is_installed() -> bool {
     let path = std::env::var_os("PATH").unwrap_or_default();
     in_path(&path) || default_locations().iter().any(|path| path.exists())
@@ -58,9 +59,9 @@ pub fn is_installed() -> bool {
 
 fn in_path(path: &std::ffi::OsStr) -> bool {
     let names: &[&str] = if cfg!(windows) {
-        &["docker.exe"]
+        &["docker.exe", "podman.exe"]
     } else {
-        &["docker"]
+        &["docker", "podman"]
     };
     std::env::split_paths(path).any(|dir| names.iter().any(|name| dir.join(name).is_file()))
 }
@@ -72,7 +73,9 @@ fn default_locations() -> Vec<PathBuf> {
             .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
         vec![program_files.join(r"Docker\Docker\Docker Desktop.exe")]
     } else {
-        vec![Path::new("/var/run/docker.sock").to_path_buf()]
+        let mut paths = vec![Path::new("/var/run/docker.sock").to_path_buf()];
+        paths.extend(crate::engine::podman_sockets());
+        paths
     }
 }
 

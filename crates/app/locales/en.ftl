@@ -4,6 +4,27 @@ view-clean = Clean up
 view-apps = Applications
 view-docker = Docker
 view-node = Projects
+view-duplicates = Duplicates
+duplicates-subtitle = { $n ->
+    [one] 1 group
+   *[other] { $n } groups
+} · { $size } reclaimable
+duplicates-find = Find duplicates
+duplicates-grouping = Grouping files by size…
+duplicates-progress = Comparing files: { $done } of { $total }
+duplicates-no-scan-title = You have not scanned anything yet
+duplicates-no-scan = Duplicates are searched in the last scan. Scan a folder or a drive in Explore.
+duplicates-start-title = Find repeated files
+duplicates-start = Files of { $size } or more from the last scan are compared: first by size and then by content. Nothing is deleted without your confirmation.
+duplicates-none-title = No duplicates
+duplicates-none = No file of { $size } or more is repeated in this scan.
+duplicates-outdated = The scan changed since the search: search again to see up-to-date groups.
+duplicates-group = { $n } copies of { $size }
+duplicates-group-frees = frees { $size }
+duplicates-select = Mark { $name }
+duplicates-select-copies = Mark copies
+duplicates-clear-selection = Unmark
+duplicates-delete = Delete marked…
 view-settings = Settings
 
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
@@ -42,6 +63,8 @@ settings-delete-mode-desc = The option delete dialogs start with. You can change
 settings-delete-trash = Trash
 settings-delete-permanent = Permanent
 settings-history-title = History
+evolution-title = Evolution
+evolution-count = { $n } scans since { $date }
 settings-history = Keep the last scan
 settings-history-desc = Stored compressed to compare it with the next scan of the same folder. Turning it off deletes it.
 settings-advanced = Advanced
@@ -73,6 +96,11 @@ action-scan-start = Scan “{ $name }”
 action-choose-folder = Choose folder…
 action-scan-other = Scan another…
 action-rescan-folder = Rescan folder
+action-export = Export
+export-json = JSON
+export-csv = CSV
+export-done = Report saved to { $path }
+export-failed = Couldn't save the report: { $error }
 action-reveal = Show in file manager
 action-copy-path = Copy path
 action-trash = Move to trash…
@@ -142,7 +170,7 @@ summary-categories = By category
 summary-reclaimable = Reclaimable
 summary-reclaim-system = System temporary files and caches
 summary-reclaim-docker = Docker
-summary-reclaim-node = node_modules, Rust target folders and npm / pnpm caches
+summary-reclaim-node = node_modules, build folders (Rust, Python, Gradle…) and npm / pnpm caches
 summary-reclaim-hint = Not calculated yet
 summary-largest = 20 largest files
 summary-no-files = There are no files in this folder.
@@ -175,6 +203,22 @@ tab-largest = Largest
 tab-old = Old
 tab-waiting = Available when the scan finishes.
 tab-none = There is nothing to show.
+tab-filter = Filter
+filter-all = all
+filter-any = any
+filter-category = Category: { $value }
+filter-extension = Extension: { $value }
+filter-age = Untouched: { $value }
+filter-size = Size: { $value }
+filter-days = > { $n } days
+filter-years = { $n ->
+    [one] > 1 year
+   *[other] > { $n } years
+}
+filter-clear = Clear filters
+filter-summary = { $n } files · { $size }
+filter-none = No file matches the filter.
+filter-working = Filtering…
 extension-files = { $n } files
 
 confirm-trash-title = { $n ->
@@ -290,6 +334,16 @@ rule-uv-cache = uv cache (Python)
 rule-uv-cache-desc = Packages downloaded by uv. If environments link files from the cache, less is freed
 rule-yarn-cache = Yarn cache
 rule-yarn-cache-desc = Packages downloaded by Yarn (classic and Berry); projects are not touched
+rule-go-cache = Go cache
+rule-go-cache-desc = Build cache (go-build) and downloaded modules; Go rebuilds or downloads them when building
+rule-jetbrains-cache = JetBrains caches
+rule-jetbrains-cache-desc = Indexes and caches of JetBrains IDEs; rebuilt when each project is opened. Close the IDE before cleaning
+rule-vscode-cache = VS Code cache
+rule-vscode-cache-desc = Editor caches and downloaded extensions; VS Code creates them again. Close it before cleaning
+rule-winget-cache = winget cache
+rule-winget-cache-desc = Installers downloaded by winget; downloaded again when installing or updating
+rule-scoop-cache = Scoop cache
+rule-scoop-cache-desc = Installers downloaded by Scoop; downloaded again when installing or updating
 rule-gradle-cache = Gradle cache
 rule-gradle-cache-desc = Dependencies and build outputs in ~/.gradle/caches. Close Gradle before cleaning
 rule-maven-repo = Maven local repository
@@ -330,8 +384,14 @@ action-load = Read Docker
 action-copy = Copy
 docker-checking = Checking whether Docker is available…
 docker-loading = Reading Docker…
-docker-subtitle = Docker { $version } · { $host } · { $size } total
-docker-subtitle-no-version = Docker · { $host } · { $size } total
+docker-subtitle = { $engine } { $version } · { $host } · { $size } total
+docker-subtitle-no-version = { $engine } · { $host } · { $size } total
+docker-vdisk = Virtual disk · { $size }
+docker-vdisk-title = Docker and WSL virtual disks
+docker-vdisk-note = These files grow as you use Docker or WSL, but do not shrink on their own when you delete images or files. To give that space back to Windows they must be compacted: quit Docker Desktop and run the command in PowerShell as administrator. MiDiskScope does not run it.
+docker-vdisk-docker = Docker Desktop data
+docker-vdisk-wsl = WSL distribution
+docker-vdisk-home = Optimize-VHD needs Hyper-V. On Windows Home, use diskpart: select vdisk file="<path>", attach vdisk readonly, compact vdisk and detach vdisk.
 docker-empty-title = Docker is available
 docker-not-installed-title = Docker is not installed on this computer.
 docker-not-installed = Once you install it, this view will show images, containers and volumes.
@@ -453,7 +513,7 @@ node-packages = { $n ->
     [one] 1 package
    *[other] { $n } packages
 }
-node-tab-projects = Projects (node_modules and target)
+node-tab-projects = Projects (node_modules and builds)
 node-tab-globals = Globals
 node-search-in = Search in
 node-change = Change
@@ -466,8 +526,8 @@ node-age-30 = > 30 days
 node-age-90 = > 90 days
 node-age-365 = > 1 year
 node-pnpm-note = In pnpm projects most of node_modules is linked to the store; deleting it here frees little space. We show what is really freed, without counting hard links.
-node-searching = Searching for node_modules and target folders…
-node-none = There are no node_modules or Rust target folders in this folder.
+node-searching = Searching for node_modules and build folders…
+node-none = There are no node_modules or build folders in this folder.
 node-none-filtered = No project matches the age filter.
 node-select-all = Select all
 node-select = Select { $name }
@@ -522,6 +582,21 @@ apps-origin = Source: { $source }
 apps-package = package { $package }
 apps-would-free = would free ≈ { $size }
 apps-uninstaller-failed = Could not open the uninstaller of { $name }
+maintenance = Maintenance
+maintenance-title = System maintenance
+maintenance-note = MiDiskScope does not run these commands. Copy them and run them in your terminal if you want to free that space.
+maintenance-kernels = { $n ->
+    [one] { $n } old kernel
+   *[other] { $n } old kernels
+}
+maintenance-flatpak = Unused Flatpak runtimes
+maintenance-flatpak-desc = Runtimes and extensions that no installed application needs anymore.
+maintenance-snap = Old Snap revisions
+maintenance-snap-desc = Snap keeps disabled older versions of each snap. This command removes them and keeps the one in use.
+maintenance-apt-kernels = Old kernels (apt)
+maintenance-apt-kernels-desc = Removes kernels and packages that are no longer needed. apt keeps the running kernel and the newest one.
+maintenance-dnf-kernels = Old kernels (dnf)
+maintenance-dnf-kernels-desc = Removes the kernels older than the newest one. dnf never removes the running one.
 
 history-title = Since the last scan
 history-previous = Previous: { $date }

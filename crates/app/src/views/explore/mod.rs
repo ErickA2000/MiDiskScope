@@ -1,6 +1,7 @@
 //! Vista Explorar (DISENO.md §4.2): árbol, treemap y detalle de un mismo escaneo.
 
 mod detail;
+mod filter;
 mod tabs;
 mod tree_panel;
 mod treemap_panel;
@@ -25,6 +26,7 @@ use self::tabs::Tab;
 use self::tree_panel::{Row, Sort};
 use self::treemap_panel::TreemapState;
 use super::confirm_delete::confirm_delete;
+use super::export::export_button;
 use super::scan_controls::{centered, rescan_button, scan_menu, start_screen};
 use super::View;
 use crate::actions::*;
@@ -49,6 +51,7 @@ pub struct ExploreView {
     tree_scroll: UniformListScrollHandle,
     treemap: TreemapState,
     tab: Tab,
+    filter: filter::FilterTab,
     /// Último estado visto, para saber qué ha cambiado.
     seen_revision: u64,
     seen_selection: Option<NodeId>,
@@ -80,6 +83,7 @@ impl ExploreView {
             tree_scroll: UniformListScrollHandle::new(),
             treemap: TreemapState::default(),
             tab: Tab::Types,
+            filter: filter::FilterTab::default(),
             seen_revision: 0,
             seen_selection: None,
             selected_protected: false,
@@ -110,6 +114,10 @@ impl ExploreView {
             if self.matches.is_some() {
                 self.matches = Some(Vec::new());
                 self.start_search(cx);
+            }
+            self.filter.result = None;
+            if self.tab == Tab::Filter {
+                self.refresh_filter(cx);
             }
         }
         self.rebuild_rows(cx);
@@ -457,8 +465,14 @@ impl Render for ExploreView {
         layout
             .action(div().flex_none().w(px(240.)).child(search))
             .when(is_idle, |this| {
-                this.action(scan_menu(&self.state, cx))
-                    .action(rescan_button(&self.state, cx))
+                this.action(export_button(
+                    "export-scan",
+                    &self.state,
+                    AppState::scan_export,
+                    cx,
+                ))
+                .action(scan_menu(&self.state, cx))
+                .action(rescan_button(&self.state, cx))
             })
             .child(self.render_data(window, cx))
     }

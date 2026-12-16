@@ -52,8 +52,14 @@ fn scan_and_wait(cx: &mut TestAppContext, state: &Entity<AppState>, root: &Path)
     });
 }
 
+/// Instantáneas guardadas: los `.json.gz`, sin los archivos de la evolución (E8).
 fn snapshot_files(history: &Path) -> usize {
-    fs::read_dir(history).map_or(0, Iterator::count)
+    fs::read_dir(history).map_or(0, |entries| {
+        let names = entries.flatten().map(|entry| entry.file_name());
+        names
+            .filter(|name| name.to_string_lossy().ends_with(".json.gz"))
+            .count()
+    })
 }
 
 /// Deja pasar las tareas pendientes para que un guardado que no debería ocurrir se note.
@@ -205,3 +211,5 @@ fn scan_skips_the_excluded_folders_from_the_settings(cx: &mut TestAppContext) {
         );
     });
 }
+
+mod timeline;

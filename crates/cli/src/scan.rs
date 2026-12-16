@@ -6,10 +6,10 @@ use std::thread;
 use clap::Args;
 use midiskscope_core::CancelToken;
 use midiskscope_scanner::{
-    scan, FastFallback, Insights, NodeId, Outcome, ScanEvent, ScanOptions, ScanProgress,
+    scan, FastFallback, Insights, Outcome, ScanEvent, ScanOptions, ScanProgress, ScanReport,
     SharedTree, Tree,
 };
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::output::{self, size, Table};
 use crate::text::{t, tr};
@@ -114,41 +114,24 @@ fn fallback_note(reason: &FastFallback) -> String {
     }
 }
 
-/// Lo que se muestra de un escaneo terminado.
-pub struct Report {
-    root: PathBuf,
-    size: u64,
-    progress: ScanProgress,
-    /// Ruta, tamaño y si es una carpeta.
-    children: Vec<(PathBuf, u64, bool)>,
-    largest: Vec<(PathBuf, u64)>,
-}
+/// Lo que se muestra de un escaneo terminado: el informe del escáner (el mismo que exporta la
+/// app), con su versión de texto para la terminal.
+pub struct Report(ScanReport);
 
 impl Report {
     pub fn new(tree: &Tree, progress: &ScanProgress, insights: &Insights, top: usize) -> Self {
-        let children = (tree.children_by_size(NodeId::ROOT).into_iter().take(top))
-            .map(|id| (tree.path(id), tree.node(id).size, tree.node(id).is_dir()))
-            .collect();
-        let largest = (insights.largest.iter().take(top))
-            .map(|&id| (tree.path(id), tree.node(id).size))
-            .collect();
-        Self {
-            root: tree.root().to_path_buf(),
-            size: tree.node(NodeId::ROOT).size,
-            progress: *progress,
-            children,
-            largest,
-        }
+        Self(ScanReport::new(tree, progress, insights, top))
     }
 
     pub fn text(&self) -> String {
-        let p = &self.progress;
+        let report = &self.0;
+        let p = &report.progress;
         let seconds = format!("{:.1}", p.elapsed.as_secs_f64());
         let mut text = tr(
             "scan-summary",
             [
-                ("path", self.root.display().to_string().into()),
-                ("size", size(self.size).into()),
+                ("path", report.root.display().to_string().into()),
+                ("size", size(report.size).into()),
                 ("files", p.files.to_string().into()),
                 ("dirs", p.dirs.to_string().into()),
                 ("seconds", decimal(seconds).into()),
@@ -164,15 +147,16 @@ impl Report {
             ("col-percent", true),
             ("col-name", false),
         ]);
-        for (path, bytes, is_dir) in &self.children {
+        for entry in &report.children {
+            let path = &entry.path;
             let name = path
                 .file_name()
                 .unwrap_or(path.as_os_str())
                 .to_string_lossy();
-            let slash = if *is_dir { "/" } else { "" };
+            let slash = if entry.dir { "/" } else { "" };
             table.row(vec![
-                size(*bytes),
-                percent(*bytes, self.size),
+                size(entry.size),
+                percent(entry.size, report.size),
                 format!("{name}{slash}"),
             ]);
         }
@@ -181,8 +165,8 @@ impl Report {
             text.push_str(&table.render());
         }
         let mut table = Table::new(&[("col-size", true), ("col-largest", false)]);
-        for (path, bytes) in &self.largest {
-            table.row(vec![size(*bytes), path.display().to_string()]);
+        for entry in &report.largest {
+            table.row(vec![size(entry.size), entry.path.display().to_string()]);
         }
         if !table.is_empty() {
             text.push('\n');
@@ -192,21 +176,7 @@ impl Report {
     }
 
     pub fn json(&self) -> Value {
-        let p = &self.progress;
-        json!({
-            "path": self.root,
-            "size": self.size,
-            "files": p.files,
-            "dirs": p.dirs,
-            "issues": p.issues,
-            "seconds": p.elapsed.as_secs_f64(),
-            "children": self.children.iter().map(|(path, size, is_dir)| json!({
-                "path": path, "size": size, "dir": is_dir,
-            })).collect::<Vec<_>>(),
-            "largest_files": self.largest.iter().map(|(path, size)| json!({
-                "path": path, "size": size,
-            })).collect::<Vec<_>>(),
-        })
+        self.0.json()
     }
 }
 
@@ -273,13 +243,13 @@ mod tests {
         fs::write(dir.path().join("medium.txt"), vec![0; 5_000]).unwrap();
 
         let report = report(dir.path(), 2);
-        let names: Vec<_> = report.children.iter().map(|(p, ..)| p.clone()).collect();
+        let names: Vec<_> = report.0.children.iter().map(|e| e.path.clone()).collect();
         assert_eq!(
             names,
             [dir.path().join("big"), dir.path().join("medium.txt")]
         );
-        assert_eq!(report.largest[0].0, dir.path().join("big/a.bin"));
-        assert_eq!(report.largest.len(), 2);
+        assert_eq!(report.0.largest[0].path, dir.path().join("big/a.bin"));
+        assert_eq!(report.0.largest.len(), 2);
 
         let text = report.text();
         assert!(text.contains("big/"), "{text}");

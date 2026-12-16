@@ -60,7 +60,7 @@ risk = "medium"
 path = "{cache}"
 min-age-hours = 720
 # Tienen regla propia.
-exclude = ["thumbnails", "vscode-cpptools", "google-chrome", "chromium", "BraveSoftware", "microsoft-edge", "mozilla", "pip", "uv", "yarn"]
+exclude = ["thumbnails", "vscode-cpptools", "google-chrome", "chromium", "BraveSoftware", "microsoft-edge", "mozilla", "pip", "uv", "yarn", "go-build", "JetBrains"]
 
 [[rule]]
 id = "chrome-cache"
@@ -156,6 +156,49 @@ path = "{cache}/yarn"
 
 [[rule.target]]
 path = "{home}/.yarn/berry/cache"
+
+[[rule]]
+id = "go-cache"
+risk = "low"
+app = { name = "Go", processes = ["go"] }
+
+# Caché de compilación (GOCACHE) y descargas de módulos. Las carpetas de módulos ya
+# descomprimidas (`pkg/mod/<módulo>@<versión>`) son de solo lectura: se limpian con
+# `go clean -modcache`, no aquí.
+[[rule.target]]
+path = "{cache}/go-build"
+
+[[rule.target]]
+path = "{home}/go/pkg/mod/cache/download"
+
+[[rule]]
+id = "jetbrains-cache"
+risk = "medium"
+app = { name = "JetBrains", processes = ["idea", "pycharm", "webstorm", "phpstorm", "clion", "goland", "rider", "rubymine", "rustrover", "datagrip"] }
+
+# Índices y cachés de cada IDE y versión; se reconstruyen al abrir el proyecto.
+[[rule.target]]
+path = "{cache}/JetBrains/*"
+
+[[rule]]
+id = "vscode-cache"
+risk = "low"
+app = { name = "VS Code", processes = ["code"] }
+
+[[rule.target]]
+path = "{config}/Code/Cache"
+
+[[rule.target]]
+path = "{config}/Code/CachedData"
+
+[[rule.target]]
+path = "{config}/Code/CachedExtensionVSIXs"
+
+[[rule.target]]
+path = "{config}/Code/Code Cache"
+
+[[rule.target]]
+path = "{config}/Code/GPUCache"
 
 [[rule]]
 id = "gradle-cache"

@@ -90,7 +90,7 @@ fn merge_case(totals: impl Iterator<Item = ExtensionTotal>) -> Vec<ExtensionTota
     merged
 }
 
-fn top(mut files: Vec<(NodeId, u64)>) -> Vec<NodeId> {
+pub(crate) fn top(mut files: Vec<(NodeId, u64)>) -> Vec<NodeId> {
     let key = |(id, size): &(NodeId, u64)| (Reverse(*size), *id);
     if files.len() > MAX_FILES {
         files.select_nth_unstable_by_key(MAX_FILES, key);

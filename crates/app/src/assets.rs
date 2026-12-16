@@ -17,6 +17,7 @@ gpui_kit::assets::icon_assets!(
         CircleQuestionMark,
         CircleX,
         Copy,
+        Download,
         ExternalLink,
         FolderOpen,
         FolderSearch,
@@ -40,6 +41,7 @@ gpui_kit::assets::icon_assets!(
         TrendingUp,
         TriangleAlert,
         Usb,
+        Wrench,
     ]
 );
 

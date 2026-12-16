@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
 use chrono::{DateTime, Local};
@@ -10,8 +11,8 @@ use midiskscope_cleaner::{CleanItem, CleanPlan, CleanReport, DeleteMode};
 use midiskscope_core::{CancelToken, ProtectedPaths};
 use midiskscope_docker::DockerReport;
 use midiskscope_scanner::{
-    list_drives, scan, Drive, FastFallback, Insights, NodeId, Outcome, ScanEvent, ScanProgress,
-    SharedTree, Tree,
+    list_drives, scan, Drive, FastFallback, HistoryPoint, Insights, NodeId, Outcome, ScanEvent,
+    ScanProgress, SharedTree, Tree,
 };
 
 use crate::settings::Settings;
@@ -20,6 +21,8 @@ use crate::views::View;
 mod apps;
 mod clean;
 mod docker;
+mod duplicates;
+mod export;
 mod history;
 mod node;
 mod subscan;
@@ -31,6 +34,8 @@ pub use clean::CleanState;
 #[cfg(test)]
 pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
 pub use docker::DockerState;
+pub use duplicates::{DuplicatesState, MIN_DUPLICATE_SIZE};
+pub use export::{Export, ExportFormat};
 pub use history::ScanHistory;
 #[cfg(test)]
 pub(crate) use node::fake::{projects as fake_projects, tools as fake_tools, FakeToolchain};
@@ -60,6 +65,8 @@ pub struct Scan {
     pub expanded: HashSet<NodeId>,
     /// Comparación con el escaneo anterior de la misma carpeta, si se guardó.
     pub history: Option<ScanHistory>,
+    /// Totales de los escaneos de la misma carpeta, del más antiguo a este (E8).
+    pub timeline: Arc<Vec<HistoryPoint>>,
     /// Por qué el escaneo rápido de NTFS, si se pidió, hizo el recorrido normal.
     pub fast_fallback: Option<FastFallback>,
     /// Reescaneo de una carpeta en curso (D3).
@@ -160,6 +167,7 @@ pub struct AppState {
     pub docker: DockerState,
     pub node: NodeState,
     pub apps: AppsState,
+    pub duplicates: DuplicatesState,
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
@@ -185,6 +193,7 @@ impl AppState {
             clean: CleanState::default(),
             docker: DockerState::new(settings.docker_host.clone()),
             apps: AppsState::default(),
+            duplicates: DuplicatesState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),
             history_dir: history::history_dir(),
@@ -236,6 +245,7 @@ impl AppState {
         let tree = SharedTree::new(Tree::new(root.clone()));
         let cancel = CancelToken::new();
         let (events, received) = flume::unbounded();
+        self.duplicates.clear();
         self.scan = Some(Scan {
             root,
             tree: tree.clone(),
@@ -247,6 +257,7 @@ impl AppState {
             selected: NodeId::ROOT,
             expanded: HashSet::from([NodeId::ROOT]),
             history: None,
+            timeline: Arc::default(),
             fast_fallback: None,
             subscan: None,
             started: Instant::now(),
@@ -310,6 +321,8 @@ impl AppState {
             inspecting.cancel();
         } else if let Some(loading) = &self.apps.loading {
             loading.cancel();
+        } else if let Some(search) = &self.duplicates.search {
+            search.cancel.cancel();
         }
     }
 
@@ -429,6 +442,7 @@ impl AppState {
                 this.deleting = None;
                 this.apply_removed(insights);
                 this.forget_node_modules(&report);
+                this.forget_duplicates(&report);
                 if mode == DeleteMode::Permanent {
                     this.freed += report.done_size();
                 }

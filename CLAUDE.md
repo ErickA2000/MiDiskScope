@@ -28,7 +28,7 @@ Dentro de `crates/app/src`:
 - `main.rs`: `init(cx)` registra, en este orden, gpui-kit, ajustes, i18n, tema y atajos (los tests también lo usan); luego abre la ventana con barra de título propia (`WindowDecorations::Client`).
 - `settings.rs`: `Settings` (idioma, tema, carpetas excluidas, cruzar sistemas de archivos, historial) en `settings.json`; `Settings::get` y `Settings::update`, que guarda al momento. En los tests nunca se lee ni escribe el archivo del equipo (`init_with_file` para probarlo con uno temporal).
 - `shell.rs`: `Shell` es la vista raíz (barra lateral, contenido, barra de estado) y toma el foco al crearse para que lleguen los atajos con contexto.
-- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados; la limpieza, en `state/clean.rs`; Docker, en `state/docker.rs`, y el historial de escaneos, en `state/history.rs` (`Snapshot` y `Comparison` del crate `scanner`; `history_dir` es `None` en los tests). El trabajo pesado va en `background_spawn`.
+- `state.rs`: `AppState`, entidad compartida por las vistas: unidades, escaneo, selección y borrados; la limpieza, en `state/clean.rs`; Docker, en `state/docker.rs`, el historial de escaneos, en `state/history.rs` (`Snapshot`, `Comparison` y `Timeline` del crate `scanner`; `history_dir` es `None` en los tests), y los duplicados, en `state/duplicates.rs` (nunca se marcan todas las copias de un grupo). El trabajo pesado va en `background_spawn`.
 - `views/`: enum `View` con `title_key` e icono; las vistas aún no implementadas usan `pending.rs`.
 - `widgets/treemap.rs`: cálculo del treemap, puro y sin GPUI.
 - `ui_kit/`: componentes propios (`NavItem`, `Segmented`, `EmptyState`, tarjetas y barras) sobre gpui-component.

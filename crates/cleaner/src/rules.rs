@@ -147,7 +147,9 @@ impl Places {
         Self(HashMap::from([
             ("home", home.to_owned()),
             ("cache", home.join(".cache")),
+            ("config", home.join(".config")),
             ("data", home.join(".local").join("share")),
+            ("app_data", home.join("AppData").join("Roaming")),
             ("local_app_data", home.join("AppData").join("Local")),
         ]))
     }

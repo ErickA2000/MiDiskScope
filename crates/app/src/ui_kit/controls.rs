@@ -1,12 +1,13 @@
-//! Chips de filtro, notas informativas y el botón de borrar de los pies de tabla.
+//! Chips de filtro, notas informativas, el botón de borrar de los pies de tabla y la caja de un
+//! comando para copiar.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Div, ElementId, InteractiveElement as _, IntoElement, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled,
+    div, px, App, ClipboardItem, Div, ElementId, InteractiveElement as _, IntoElement,
+    ParentElement, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
 };
 
 use super::kbd;
@@ -88,4 +89,39 @@ pub fn delete_button(id: impl Into<ElementId>, label: SharedString, cx: &App) ->
         .icon(IconName::Trash)
         .label(label)
         .child(kbd(t("key-delete", cx), cx))
+}
+
+/// El comando en letra monoespaciada, con un botón para copiarlo.
+pub fn command_box(id: SharedString, command: SharedString, cx: &App) -> impl IntoElement {
+    let theme = cx.theme();
+    div()
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        .min_h(px(36.))
+        .py(px(4.))
+        .pl(px(12.))
+        .pr(px(6.))
+        .border_1()
+        .border_color(theme.border)
+        .rounded(px(4.))
+        .bg(theme.background)
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .font_family(theme.mono_font_family.clone())
+                .text_size(px(12.))
+                .child(command.clone()),
+        )
+        .child(
+            Button::new(id)
+                .small()
+                .icon(IconName::Copy)
+                .label(t("action-copy", cx))
+                .on_click(move |_, _, cx| {
+                    let text = command.to_string();
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                }),
+        )
 }

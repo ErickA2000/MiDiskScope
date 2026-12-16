@@ -24,7 +24,7 @@ Complementa a los otros documentos, no los sustituye:
 | B | Listo para la primera versión pública | 6 | 4 (faltan B1 y B6) |
 | C | Mejoras rápidas de lo que ya existe | 10 | 10 |
 | D | Rendimiento y escaneo | 4 | 2 (faltan D2 y D4) |
-| E | Funciones nuevas | 8 | 0 |
+| E | Funciones nuevas | 8 | 8 |
 | F | Distribución y comunidad | 5 | 0 |
 
 ---
@@ -135,24 +135,24 @@ Cambios pequeños, casi todos de la interfaz y de la CLI.
 
 Ordenadas por valor para el usuario. Cada una puede ir en su propio PR.
 
-- [ ] **E1 · Archivos duplicados** · L
+- [x] **E1 · Archivos duplicados** · L
   - **Por qué:** DISENO §11 la deja para una versión posterior; es lo que más espacio suele recuperar.
   - **Qué:** nueva vista. Agrupa los archivos del árbol ya escaneado por tamaño, calcula el hash solo de los candidatos (primero los primeros KiB, luego el archivo completo) y muestra los grupos con lo que se liberaría. Se conserva siempre al menos una copia por grupo. El borrado pasa por `midiskscope-cleaner`.
   - **Cuidado:** hard links (no son duplicados), enlaces simbólicos y archivos que cambian durante el cálculo.
-- [ ] **E2 · Más carpetas de compilación en la vista de proyectos** · M
+- [x] **E2 · Más carpetas de compilación en la vista de proyectos** · M
   - **Qué:** `.venv` y `venv` de Python, `__pycache__`, `build/` de Gradle, `.next`, `dist`, `vendor/` de Composer y de Go. Cada tipo, detectado con una señal fiable (como `CACHEDIR.TAG` en Rust) para no borrar carpetas que no son de compilación.
   - **Depende de:** C3.
-- [ ] **E3 · Más cachés de herramientas** · S
+- [x] **E3 · Más cachés de herramientas** · S
   - **Qué:** reglas nuevas de Limpieza para Go (`~/go/pkg/mod/cache`), cachés de JetBrains y de VS Code, y `winget` y `scoop` en Windows. Cada regla con `rule-<id>` y `rule-<id>-desc` en ambos `.ftl`.
-- [ ] **E4 · Mantenimiento de los gestores del sistema** · M
+- [x] **E4 · Mantenimiento de los gestores del sistema** · M
   - **Qué:** mostrar (sin ejecutar) el comando para quitar runtimes de Flatpak sin usar (`flatpak uninstall --unused`), revisiones viejas de Snap y kernels antiguos en apt y dnf, como ya hace Aplicaciones con el comando para copiar.
-- [ ] **E5 · Filtros en Explorar** · M
+- [x] **E5 · Filtros en Explorar** · M
   - **Qué:** por categoría, extensión, antigüedad y tamaño mínimo («archivos de más de 1 GiB sin tocar en un año»). `Insights` ya calcula parte de esto.
-- [ ] **E6 · Podman y discos virtuales de Docker** · M
+- [x] **E6 · Podman y discos virtuales de Docker** · M
   - **Qué:** Podman (su API es compatible con la de Docker) y, en Windows, el tamaño del disco virtual de Docker Desktop o WSL (`ext4.vhdx`), que crece y no se reduce solo; solo mostrarlo y explicar cómo compactarlo.
-- [ ] **E7 · Exportar informes** · S
+- [x] **E7 · Exportar informes** · S
   - **Qué:** exportar a CSV o JSON el resultado de un escaneo o de una limpieza desde la app, con el mismo formato que ya produce la CLI.
-- [ ] **E8 · Historial con evolución** · L
+- [x] **E8 · Historial con evolución** · L
   - **Por qué:** hoy solo se guarda el último escaneo y se compara «desde el último».
   - **Qué:** guardar varios escaneos por carpeta (con un tope) y mostrar una gráfica del uso a lo largo del tiempo en Resumen. La compresión y el límite de carpetas del historial actual siguen valiendo.
   - **Cuidado:** DISENO §11 excluye la monitorización en segundo plano: los puntos de la gráfica solo salen de escaneos que el usuario lanza.
@@ -182,6 +182,14 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 
 | Punto | Fecha | PR | Notas |
 |---|---|---|---|
+| E8 | 2026-12-16 | — | Evolución en Resumen: `Timeline` (`<hash>.timeline.json` junto a la instantánea) guarda el total y los archivos de cada escaneo completo, hasta 100 puntos; la comparación detallada sigue con la última `Snapshot`. Con un historial anterior, la evolución empieza por el escaneo previo. Gráfico de área de gpui-component (`AreaChart`) con 2+ puntos. Probado con la aplicación real bajo Xvfb. |
+| E1 | 2026-12-16 | — | Vista Duplicados (`Ctrl+7`): `candidates` agrupa por tamaño (≥ 1 MiB) y `find_duplicates` compara SHA-256 de los primeros 64 KiB y luego del archivo entero (`sha2`, ya en el lockfile). Hard links fuera; un archivo que cambia durante el cálculo se descarta. Nunca se pueden marcar todas las copias de un grupo y el borrado pasa por `AppState::delete`. Probado de extremo a extremo bajo Xvfb (buscar, «Marcar copias», mover a la papelera). |
+| E6 | 2026-12-16 | — | Podman: sin dirección en Ajustes y sin socket de Docker en la ruta por defecto, se usa el de Podman; el subtítulo dice «Podman» (por la ruta o por los componentes de `/version`). Windows: `find_virtual_disks` lista `docker_data.vhdx`/`ext4.vhdx` de Docker Desktop y de WSL con el comando para compactarlos (botón «Disco virtual»). Sin probar con Podman ni en Windows reales: el código de Windows solo se ha comprobado con clippy cruzado y tests con carpetas fabricadas. |
+| E5 | 2026-12-16 | — | Pestaña «Filtrar» en Explorar: `FileFilter` (categoría, extensión, antigüedad y tamaño mínimo) sobre el árbol, en segundo plano, con los 200 más grandes y el total. Probado bajo Xvfb. |
+| E4 | 2026-12-16 | — | «Mantenimiento» en Aplicaciones: `maintenance(apps)` sugiere `flatpak uninstall --unused`, quitar revisiones desactivadas de Snap y los kernels antiguos de apt (`apt autoremove --purge`) y dnf (`dnf remove --oldinstallonly`), con cuántos y cuánto ocupan. Solo se copian. |
+| E2 | 2026-12-16 | — | Proyectos: `.venv`/`venv` (`pyvenv.cfg`), `__pycache__` (solo `.pyc`), `build/` de Gradle (con `tmp`, `intermediates` o `classes`), `.next` (`BUILD_ID` o `build-manifest.json`), `dist/` (ignorada en `.gitignore` de un proyecto con `package.json`), `vendor/` de Composer (`installed.json`) y de Go (`modules.txt`). Sin la señal se sigue recorriendo dentro. |
+| E7 | 2026-12-16 | — | «Exportar» (JSON / CSV) en Explorar y Limpieza. Los formatos viven en `ScanReport` (scanner) y `report.rs` (cleaner), compartidos con la CLI, que gana `clean run --json`. |
+| E3 | 2026-12-16 | — | Reglas `go-cache`, `jetbrains-cache` y `vscode-cache` (Linux y Windows) y `winget-cache` y `scoop-cache` (Windows), con los lugares nuevos `{config}` y `{app_data}`. |
 | D3 | 2026-12-16 | — | «Reescanear carpeta» en el detalle de Explorar: `rescan` recorre solo ese subárbol en un árbol aparte y, si termina, `Tree::replace_contents` lo sustituye y recalcula los totales de los ancestros; si se cancela o falla, el árbol queda como estaba. No toca el historial. Probado con la aplicación real bajo Xvfb. |
 | D1 | 2026-12-16 | — | `crates/scanner/benches/scanner.rs` (criterion): árbol sintético de un millón de nodos (70 MiB, falla si pasa de 300), escaneo de 10.000 archivos y reescaneo de una carpeta. `Tree::memory_bytes`. Flujo `bench.yml` semanal y manual. Números en `docs/RENDIMIENTO.md`. |
 | D2 (parcial) | 2026-12-16 | — | `docs/RENDIMIENTO.md` con los números; la aplicación anota «ventana visible en N ms» en su registro. Quedan sin medir los fotogramas del treemap (GPU real) y Windows. |

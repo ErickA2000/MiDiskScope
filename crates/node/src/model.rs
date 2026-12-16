@@ -12,6 +12,22 @@ pub enum Manager {
     Cargo,
     /// Sin archivo de bloqueo conocido.
     Unknown,
+    /// Entorno virtual de Python: `.venv` (`hidden`) o `venv`, con `pyvenv.cfg` dentro.
+    Venv {
+        hidden: bool,
+    },
+    /// `__pycache__` de Python: solo archivos `.pyc`.
+    PyCache,
+    /// `build/` de Gradle, junto a `build.gradle` o `build.gradle.kts`.
+    Gradle,
+    /// `.next` de Next.js, con su `BUILD_ID` o `build-manifest.json`.
+    Next,
+    /// `dist/` de un proyecto con `package.json` que la ignora en `.gitignore`.
+    Dist,
+    /// `vendor/` de Composer (PHP), con `vendor/composer/installed.json`.
+    Composer,
+    /// `vendor/` de Go, con `vendor/modules.txt` y `go.mod` al lado.
+    GoVendor,
 }
 
 impl Manager {
@@ -22,19 +38,34 @@ impl Manager {
             Self::Yarn => "yarn",
             Self::Cargo => "cargo",
             Self::Unknown => "—",
+            Self::Venv { .. } => "venv",
+            Self::PyCache => "python",
+            Self::Gradle => "gradle",
+            Self::Next => "next",
+            Self::Dist => "dist",
+            Self::Composer => "composer",
+            Self::GoVendor => "go",
         }
     }
 
     /// Carpeta del proyecto que se puede borrar: se vuelve a generar al compilar o instalar.
     pub fn build_dir(self) -> &'static str {
         match self {
+            Self::Npm | Self::Pnpm | Self::Yarn | Self::Unknown => "node_modules",
             Self::Cargo => "target",
-            _ => "node_modules",
+            Self::Venv { hidden: true } => ".venv",
+            Self::Venv { hidden: false } => "venv",
+            Self::PyCache => "__pycache__",
+            Self::Gradle => "build",
+            Self::Next => ".next",
+            Self::Dist => "dist",
+            Self::Composer | Self::GoVendor => "vendor",
         }
     }
 }
 
-/// Un proyecto con su carpeta `node_modules` o, en uno de Rust, `target`.
+/// Un proyecto con una carpeta que se puede volver a generar: `node_modules`, `target` de
+/// Rust u otra de compilación o de dependencias (ver [`Manager`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Project {
     /// El `name` de `package.json` o, si no hay, el nombre de la carpeta.
@@ -52,7 +83,7 @@ pub struct Project {
 }
 
 impl Project {
-    /// La carpeta que se borra: `node_modules` o `target`.
+    /// La carpeta que se borra: `node_modules`, `target`, `.venv`…
     pub fn build_dir(&self) -> PathBuf {
         self.path.join(self.manager.build_dir())
     }
