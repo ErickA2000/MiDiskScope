@@ -23,10 +23,18 @@ pub enum Tab {
     Extensions,
     Largest,
     Old,
+    /// Archivos por categoría, extensión, antigüedad y tamaño (E5).
+    Filter,
 }
 
 impl Tab {
-    const ALL: [Self; 4] = [Self::Types, Self::Extensions, Self::Largest, Self::Old];
+    const ALL: [Self; 5] = [
+        Self::Types,
+        Self::Extensions,
+        Self::Largest,
+        Self::Old,
+        Self::Filter,
+    ];
 
     fn label_key(self) -> &'static str {
         match self {
@@ -34,14 +42,16 @@ impl Tab {
             Self::Extensions => "tab-extensions",
             Self::Largest => "tab-largest",
             Self::Old => "tab-old",
+            Self::Filter => "tab-filter",
         }
     }
 }
 
 impl ExploreView {
-    fn tab_files<'a>(&self, scan: &'a Scan) -> &'a [NodeId] {
+    fn tab_files<'a>(&'a self, scan: &'a Scan) -> &'a [NodeId] {
         match self.tab {
             Tab::Old => &scan.insights.old,
+            Tab::Filter => self.filter.result.as_ref().map_or(&[], |r| &r.files),
             _ => &scan.insights.largest,
         }
     }
@@ -54,6 +64,9 @@ impl ExploreView {
             .selected_index(selected.unwrap_or(0))
             .on_click(cx.listener(|this, index: &usize, _, cx| {
                 this.tab = Tab::ALL[*index];
+                if this.tab == Tab::Filter && this.filter.result.is_none() {
+                    this.refresh_filter(cx);
+                }
                 cx.notify();
             }))
             .children(Tab::ALL.map(|tab| TabItem::new().label(t(tab.label_key(), cx))));
@@ -61,7 +74,7 @@ impl ExploreView {
             .flex()
             .flex_col()
             .flex_none()
-            .h(px(160.))
+            .h(px(if self.tab == Tab::Filter { 260. } else { 160. }))
             .border_t_1()
             .border_color(cx.theme().border)
             .child(bar)
@@ -75,13 +88,36 @@ impl ExploreView {
         let count = match self.tab {
             Tab::Types => return self.render_types(scan, cx).into_any_element(),
             Tab::Extensions => scan.insights.extensions.len(),
-            Tab::Largest | Tab::Old => self.tab_files(scan).len(),
+            Tab::Largest | Tab::Old | Tab::Filter => self.tab_files(scan).len(),
         };
+        if self.tab == Tab::Filter && !scan.is_running() {
+            return div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .child(self.render_filter_bar(cx))
+                .child(self.render_list(count, "filter-none", cx))
+                .into_any_element();
+        }
+        self.render_list(count, "tab-none", cx)
+    }
+
+    /// La lista de la pestaña o, si está vacía, `empty` (o que hay que esperar al escaneo).
+    fn render_list(&self, count: usize, empty: &str, cx: &mut Context<Self>) -> AnyElement {
+        let running = self
+            .state
+            .read(cx)
+            .scan
+            .as_ref()
+            .is_some_and(|s| s.is_running());
         if count == 0 {
-            let key = if scan.is_running() {
+            let key = if running {
                 "tab-waiting"
+            } else if self.tab == Tab::Filter && self.filter.result.is_none() {
+                "filter-working"
             } else {
-                "tab-none"
+                empty
             };
             return div()
                 .p(px(16.))

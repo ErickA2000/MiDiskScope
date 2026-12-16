@@ -1,6 +1,7 @@
 //! Vista Explorar (DISENO.md §4.2): árbol, treemap y detalle de un mismo escaneo.
 
 mod detail;
+mod filter;
 mod tabs;
 mod tree_panel;
 mod treemap_panel;
@@ -50,6 +51,7 @@ pub struct ExploreView {
     tree_scroll: UniformListScrollHandle,
     treemap: TreemapState,
     tab: Tab,
+    filter: filter::FilterTab,
     /// Último estado visto, para saber qué ha cambiado.
     seen_revision: u64,
     seen_selection: Option<NodeId>,
@@ -81,6 +83,7 @@ impl ExploreView {
             tree_scroll: UniformListScrollHandle::new(),
             treemap: TreemapState::default(),
             tab: Tab::Types,
+            filter: filter::FilterTab::default(),
             seen_revision: 0,
             seen_selection: None,
             selected_protected: false,
@@ -111,6 +114,10 @@ impl ExploreView {
             if self.matches.is_some() {
                 self.matches = Some(Vec::new());
                 self.start_search(cx);
+            }
+            self.filter.result = None;
+            if self.tab == Tab::Filter {
+                self.refresh_filter(cx);
             }
         }
         self.rebuild_rows(cx);

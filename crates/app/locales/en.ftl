@@ -180,6 +180,22 @@ tab-largest = Largest
 tab-old = Old
 tab-waiting = Available when the scan finishes.
 tab-none = There is nothing to show.
+tab-filter = Filter
+filter-all = all
+filter-any = any
+filter-category = Category: { $value }
+filter-extension = Extension: { $value }
+filter-age = Untouched: { $value }
+filter-size = Size: { $value }
+filter-days = > { $n } days
+filter-years = { $n ->
+    [one] > 1 year
+   *[other] > { $n } years
+}
+filter-clear = Clear filters
+filter-summary = { $n } files · { $size }
+filter-none = No file matches the filter.
+filter-working = Filtering…
 extension-files = { $n } files
 
 confirm-trash-title = { $n ->
