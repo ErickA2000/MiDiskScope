@@ -22,7 +22,7 @@ Complementa a los otros documentos, no los sustituye:
 |---|---|---|---|
 | A | Base del proyecto: CI, licencias y dependencias | 5 | 4 (falta A1) |
 | B | Listo para la primera versión pública | 6 | 4 (faltan B1 y B6) |
-| C | Mejoras rápidas de lo que ya existe | 10 | 9 (falta C10) |
+| C | Mejoras rápidas de lo que ya existe | 10 | 10 |
 | D | Rendimiento y escaneo | 4 | 0 |
 | E | Funciones nuevas | 8 | 0 |
 | F | Distribución y comunidad | 5 | 0 |
@@ -105,7 +105,7 @@ Cambios pequeños, casi todos de la interfaz y de la CLI.
   - **Qué:** `clap_complete` (bash, zsh, fish, PowerShell) y `clap_mangen`, instalados por los paquetes de Linux.
 - [x] **C9 · `CONTRIBUTING.md`** · S
   - **Qué:** flujo de ramas (`dev`), commits con icono, el ciclo `test-writer` → `test-validator`, cómo comprobar el clippy de Windows desde Linux, dependencias de sistema y el límite de 500 líneas.
-- [ ] **C10 · El resto de ajustes de DISENO §4.7** · M
+- [x] **C10 · El resto de ajustes de DISENO §4.7** · M
   - **Por qué:** C7 hizo los dos que más se echaban de menos (carpeta de inicio y modo de borrado).
   - **Qué:** mostrar archivos ocultos (afecta al escaneo y a Explorar) y las rutas de Docker, npm y pnpm (hoy salen de `DOCKER_HOST`, el contexto activo y el `PATH`). Cada uno con su prueba y su texto.
 
@@ -183,6 +183,7 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 |---|---|---|---|
 | C9 | 2026-12-16 | — | `CONTRIBUTING.md`: ramas hacia `dev`, commits con icono, comprobaciones de CI, clippy de Windows desde Linux, ciclo `test-writer` → `test-validator` y reglas del código. Enlazado desde el README. |
 | C8 | 2026-12-16 | — | `midiskscope-cli completions <shell>` (clap_complete) y el comando oculto `manpages <carpeta>` (clap_mangen, una página por subcomando, en inglés). `scripts/package.sh` los genera en `target/release/generated/` y el `.deb` y el `.rpm` los instalan (comprobado con `dpkg -c` y `rpm -qlp`). |
+| C10 | 2026-12-16 | — | Ajuste «Mostrar archivos ocultos» (Escaneo; activado por defecto): si se apaga, `ScanOptions::skip_hidden` salta los nombres con punto y, en Windows, el atributo de oculto (también al leer la MFT), así que Explorar no los muestra. En Avanzado, la dirección de Docker (una ruta se completa a `unix://` o `npipe://`; vacía, la de la CLI) y las rutas de npm y pnpm (vacías, el `PATH`; una ruta que no existe cuenta como no instalada); al cambiarlas se vuelve a comprobar la herramienta. La CLI toma esas rutas del `settings.json` y gana `scan --skip-hidden`. |
 | C7 | 2026-12-16 | — | Ajustes «Carpeta de inicio» (General; `None` es la carpeta personal) y sección «Borrado» con el modo por defecto, con el que empiezan los diálogos de borrado y de limpieza. Ocultos y rutas de herramientas pasan a C10. |
 | C6 | 2026-12-16 | — | Crate nuevo `midiskscope-i18n` (sin dependencias internas): `Language`, `LanguagePreference` y `Catalog` sobre Fluent. La CLI tiene sus `locales/{es,en}.ftl`, toma el idioma de `MIDISKSCOPE_LANG`, del `settings.json` de la app o del sistema, usa coma decimal en español y traduce la ayuda de clap con claves `help-<comando>-<opción>` (un test exige todas). Los errores de clap y el JSON siguen en inglés. |
 | C5 | 2026-12-16 | — | Ctrl+C cancela un `CancelToken` (crate `ctrlc`): `scan` muestra lo leído, `projects` no borra de una búsqueda a medias y `clean` para entre elementos; sale con 130. Un segundo Ctrl+C sale al momento. |
