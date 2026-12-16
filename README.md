@@ -7,6 +7,7 @@ Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpie
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
 - Empaquetado: [`docs/EMPAQUETADO.md`](docs/EMPAQUETADO.md)
+- Mejoras pendientes y seguimiento: [`docs/MEJORAS.md`](docs/MEJORAS.md)
 
 ## Instalación
 
@@ -29,6 +30,9 @@ Los ajustes se guardan en `settings.json`, en la carpeta de configuración del u
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cargo deny check   # licencias y avisos de seguridad (cargo install cargo-deny --locked)
+# Código solo de Windows, desde Linux (CI lo comprueba en windows-latest):
+cargo clippy --workspace --exclude midiskscope --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 ```
 
 Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren administrador usan además `midiskscope-helper`, que se busca junto al ejecutable: compílalo con `cargo build --workspace`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
@@ -49,6 +53,10 @@ midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete] [--permanent]
 Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
 La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
+
+## Licencia
+
+[Apache 2.0](LICENSE), © 2026 Erick Arevalo ([NOTICE](NOTICE)). Los paquetes instalan ambos archivos (`/usr/share/doc/midiskscope/` en Debian y Ubuntu, `/usr/share/licenses/midiskscope/` en Fedora).
 
 ## Dependencias de sistema
 

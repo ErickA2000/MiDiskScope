@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas. Estado: Fase 7 (opcional). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos), `docs/NOTAS_GPUI.md` y `docs/EMPAQUETADO.md`.
+MiDiskScope es una aplicación de escritorio nativa (Rust + GPUI, Linux y Windows) para analizar disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas. Estado: Fase 7 (opcional). Los documentos del proyecto están en español: `docs/PLANIFICACION.md` (fases), `docs/DISENO.md` (diseño y reglas de UI), `docs/DECISIONES.md` (registro de decisiones; añade ahí las que no cubran los otros dos), `docs/NOTAS_GPUI.md`, `docs/EMPAQUETADO.md` y `docs/MEJORAS.md` (backlog por fases con identificadores `A1`, `B3`…: al terminar un punto, márcalo y anótalo en su tabla de seguimiento).
 
 ## Comandos
 
@@ -18,7 +18,7 @@ cargo tree -d --depth 0 --prefix none | grep '^gpui'   # debe salir vacío (gpui
 scripts/package.sh [deb|rpm|appimage|nsis|wix]         # paquetes en target/release/packages
 ```
 
-CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con `-D warnings`, tests (todo con `--locked`) y la comprobación de gpui duplicado. En Linux hacen falta las dependencias de sistema de GPUI (lista en `README.md`).
+CI (`.github/workflows/ci.yml`, Ubuntu y Windows) ejecuta fmt, build, clippy con `-D warnings`, tests (todo con `--locked`) y la comprobación de gpui duplicado; un job aparte pasa `cargo-deny` (`deny.toml`: licencias permisivas, RustSec, fuentes). Dependabot (`.github/dependabot.yml`) excluye `gpui-kit`. En Linux hacen falta las dependencias de sistema de GPUI (lista en `README.md`).
 
 ## Arquitectura
 
