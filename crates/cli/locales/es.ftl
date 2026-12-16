@@ -112,6 +112,7 @@ help-clean-run = Limpia las reglas indicadas (por defecto, las marcadas por defe
 help-clean-run-rules = Identificadores de reglas, como los muestra `clean list`.
 help-clean-run-all = Limpia todas las reglas que tienen algo que liberar.
 help-clean-run-admin = Ejecuta también las reglas que piden permisos de administrador (los pide una vez).
+help-clean-run-json = Muestra el resultado en JSON (los mensajes van a stderr).
 help-clean-run-permanent = Borra definitivamente en vez de mover a la papelera.
 help-clean-run-yes = No pide confirmación.
 help-apps = Aplicaciones instaladas, de mayor a menor. Nunca desinstala nada.

@@ -2,6 +2,7 @@
 
 mod cancel;
 mod category;
+pub mod csv;
 mod protected;
 mod size;
 

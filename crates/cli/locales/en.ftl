@@ -112,6 +112,7 @@ help-clean-run = Clean the given rules (default: the ones selected by default).
 help-clean-run-rules = Rule ids, as shown by `clean list`.
 help-clean-run-all = Clean every rule that has something to free.
 help-clean-run-admin = Also run the rules that need administrator permissions (asks for them once).
+help-clean-run-json = Print the result as JSON (messages go to stderr).
 help-clean-run-permanent = Delete permanently instead of moving to the trash.
 help-clean-run-yes = Do not ask for confirmation.
 help-apps = Installed applications, largest first. Never uninstalls anything.

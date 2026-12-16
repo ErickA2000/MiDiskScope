@@ -5,6 +5,7 @@ mod analyze;
 mod clean;
 mod delete;
 mod in_use;
+mod report;
 mod rules;
 
 pub use admin::{elevate, run_tasks, AdminTask, Elevation};
@@ -13,4 +14,5 @@ pub use clean::{clean, preview_rules, CleanOutcome, CleanProgress, Incident, Rea
 pub use delete::{
     execute, preview, CleanFailure, CleanItem, CleanPlan, CleanReport, DeleteMode, FailureReason,
 };
+pub use report::{analyses_csv, analyses_json, analysis_json, outcome_csv, outcome_json, risk_id};
 pub use rules::{linux_rules, rules_for_this_system, windows_rules, Places, Risk, Rule};

@@ -20,6 +20,7 @@ use crate::views::View;
 mod apps;
 mod clean;
 mod docker;
+mod export;
 mod history;
 mod node;
 mod subscan;
@@ -31,6 +32,7 @@ pub use clean::CleanState;
 #[cfg(test)]
 pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
 pub use docker::DockerState;
+pub use export::{Export, ExportFormat};
 pub use history::ScanHistory;
 #[cfg(test)]
 pub(crate) use node::fake::{projects as fake_projects, tools as fake_tools, FakeToolchain};

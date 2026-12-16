@@ -6,6 +6,7 @@ mod confirm_docker;
 mod confirm_node;
 mod docker;
 mod explore;
+mod export;
 mod issues_dialog;
 mod node;
 mod scan_controls;

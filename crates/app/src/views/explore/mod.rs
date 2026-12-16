@@ -25,6 +25,7 @@ use self::tabs::Tab;
 use self::tree_panel::{Row, Sort};
 use self::treemap_panel::TreemapState;
 use super::confirm_delete::confirm_delete;
+use super::export::export_button;
 use super::scan_controls::{centered, rescan_button, scan_menu, start_screen};
 use super::View;
 use crate::actions::*;
@@ -457,8 +458,14 @@ impl Render for ExploreView {
         layout
             .action(div().flex_none().w(px(240.)).child(search))
             .when(is_idle, |this| {
-                this.action(scan_menu(&self.state, cx))
-                    .action(rescan_button(&self.state, cx))
+                this.action(export_button(
+                    "export-scan",
+                    &self.state,
+                    AppState::scan_export,
+                    cx,
+                ))
+                .action(scan_menu(&self.state, cx))
+                .action(rescan_button(&self.state, cx))
             })
             .child(self.render_data(window, cx))
     }

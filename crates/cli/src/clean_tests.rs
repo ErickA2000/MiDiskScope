@@ -44,6 +44,7 @@ fn args(rules: &[&str], all: bool, admin: bool) -> RunArgs {
         rules: rules.iter().map(|id| id.to_string()).collect(),
         all,
         admin,
+        json: false,
         deletion: Deletion::default(),
     }
 }
@@ -105,7 +106,7 @@ fn the_list_shows_every_rule_with_its_size_and_notes() {
     assert!(line("c-admin").ends_with("needs admin"), "{text}");
     assert!(!line("b-optional").contains("yes"), "{text}");
     assert!(text.ends_with(&format!("Total: {}\n", size(3 * analyses[0].size()))));
-    let json = rule_json(&analyses[2]);
+    let json = midiskscope_cleaner::analysis_json(&analyses[2]);
     assert_eq!(json["admin"], true);
     assert_eq!(json["permanent_only"], true);
 }

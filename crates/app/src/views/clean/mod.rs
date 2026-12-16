@@ -19,6 +19,7 @@ use gpui_kit::{
 };
 
 use super::confirm_clean::confirm_clean;
+use super::export::export_button;
 use super::scan_controls::centered;
 use super::View;
 use crate::format;
@@ -135,6 +136,12 @@ impl Render for CleanView {
         view_layout(t(View::Clean.title_key(), cx), cx)
             .subtitle(self.subtitle(cx))
             .action(self.render_total(selected, cx))
+            .action(export_button(
+                "export-clean",
+                &self.state,
+                AppState::clean_export,
+                cx,
+            ))
             .action(
                 Button::new("analyze")
                     .small()
