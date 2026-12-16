@@ -17,6 +17,7 @@ use midiskscope_cleaner::{CleanItem, CleanPlan, DeleteMode};
 
 use crate::format;
 use crate::i18n::{t, tr};
+use crate::settings::{DeletePreference, Settings};
 use crate::state::AppState;
 
 pub(super) const MAX_VISIBLE: usize = 200;
@@ -24,10 +25,11 @@ pub(super) const MAX_VISIBLE: usize = 200;
 /// Pide confirmación. El foco empieza en «Cancelar» e Intro nunca confirma.
 pub fn confirm_delete(state: Entity<AppState>, plan: CleanPlan, window: &mut Window, cx: &mut App) {
     let cancel_focus = cx.focus_handle();
+    let permanent = Settings::get(cx).delete_mode == DeletePreference::Permanent;
     let view = cx.new(|_| ConfirmDelete {
         state,
         plan,
-        permanent: false,
+        permanent,
         cancel_focus: cancel_focus.clone(),
     });
     open_confirm(view, &cancel_focus, window, cx);

@@ -134,3 +134,26 @@ fn history_switch_saves_the_setting_and_clears_the_folder(cx: &mut TestAppContex
         .update(cx, |state, cx| state.set_keep_history(true, cx));
     assert!(Settings::load(&fixture.file).keep_history);
 }
+
+#[gpui_kit::test]
+fn start_folder_and_delete_mode_are_saved(cx: &mut TestAppContext) {
+    let (fixture, cx) = open(cx);
+    let folder = PathBuf::from("/data/projects");
+    fixture.view.update(cx, |view, cx| {
+        view.set_start_folder(Some(folder.clone()), cx)
+    });
+    fixture.view.update(cx, |view, cx| {
+        view.set_delete_mode(DeletePreference::Permanent, cx)
+    });
+    cx.run_until_parked();
+    let saved = Settings::load(&fixture.file);
+    assert_eq!(saved.start_folder, Some(folder));
+    assert_eq!(saved.delete_mode, DeletePreference::Permanent);
+
+    fixture
+        .view
+        .update(cx, |view, cx| view.set_start_folder(None, cx));
+    assert_eq!(Settings::load(&fixture.file).start_folder, None);
+    let home = fixture.state.read_with(cx, |s, _| s.home.clone());
+    assert_eq!(settings(cx).start_folder(&home), home);
+}

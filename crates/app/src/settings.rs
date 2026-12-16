@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::{App, Global};
+use midiskscope_cleaner::DeleteMode;
 use midiskscope_scanner::ScanOptions;
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +30,37 @@ pub struct Settings {
     pub fast_ntfs: bool,
     /// Tamaño y posición de la ventana al salir (MEJORAS C1).
     pub window: Option<WindowGeometry>,
+    /// Carpeta que escanea «Escanear» en la pantalla de inicio; `None`, la personal (C7).
+    pub start_folder: Option<PathBuf>,
+    /// Opción con la que empiezan los diálogos de borrado (C7).
+    pub delete_mode: DeletePreference,
+}
+
+/// Modo de borrado por defecto. Cada diálogo deja cambiarlo antes de confirmar.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DeletePreference {
+    #[default]
+    Trash,
+    Permanent,
+}
+
+impl DeletePreference {
+    pub const ALL: [Self; 2] = [Self::Trash, Self::Permanent];
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Trash => "settings-delete-trash",
+            Self::Permanent => "settings-delete-permanent",
+        }
+    }
+
+    pub fn mode(self) -> DeleteMode {
+        match self {
+            Self::Trash => DeleteMode::ToTrash,
+            Self::Permanent => DeleteMode::Permanent,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -41,6 +73,8 @@ impl Default for Settings {
             keep_history: true,
             fast_ntfs: false,
             window: None,
+            start_folder: None,
+            delete_mode: DeletePreference::Trash,
         }
     }
 }
@@ -133,6 +167,11 @@ impl Settings {
         fs::write(&temporary, serde_json::to_string_pretty(self)?)?;
         // Renombrar es atómico: un cierre a medias nunca deja el archivo cortado.
         fs::rename(&temporary, file)
+    }
+
+    /// La carpeta de inicio del escaneo: la elegida o `home`.
+    pub fn start_folder(&self, home: &Path) -> PathBuf {
+        self.start_folder.clone().unwrap_or_else(|| home.to_owned())
     }
 
     pub fn scan_options(&self) -> ScanOptions {

@@ -17,7 +17,7 @@ use super::scan_controls::pick_folder;
 use super::View;
 use crate::i18n::{t, LanguagePreference, LanguagePreferenceExt as _};
 use crate::logging;
-use crate::settings::Settings;
+use crate::settings::{DeletePreference, Settings};
 use crate::state::AppState;
 use crate::theme::{DesignTokens as _, ThemePreference};
 use crate::ui_kit::{view_layout, Segmented};
@@ -58,7 +58,76 @@ impl SettingsView {
         cx.notify();
     }
 
-    fn render_general(&self, cx: &Context<Self>) -> Div {
+    /// `None` vuelve a la carpeta personal.
+    pub(crate) fn set_start_folder(&mut self, folder: Option<PathBuf>, cx: &mut Context<Self>) {
+        Settings::update(cx, |settings| settings.start_folder = folder);
+        self.state.update(cx, |_, cx| cx.notify());
+        cx.notify();
+    }
+
+    pub(crate) fn set_delete_mode(&mut self, mode: DeletePreference, cx: &mut Context<Self>) {
+        Settings::update(cx, |settings| settings.delete_mode = mode);
+        cx.notify();
+    }
+
+    fn render_start_folder(&self, settings: &Settings, cx: &mut Context<Self>) -> Div {
+        let home = self.state.read(cx).home.clone();
+        let shown: SharedString = match &settings.start_folder {
+            Some(folder) => crate::format::path(folder, &home).into(),
+            None => t("settings-start-folder-home", cx),
+        };
+        let change = Button::new("start-folder")
+            .small()
+            .icon(IconName::FolderOpen)
+            .label(t("settings-start-folder-change", cx))
+            .on_click(cx.listener(|_, _, window, cx| {
+                let view = cx.entity();
+                pick_folder(window, cx, move |path, cx| {
+                    view.update(cx, |view, cx| view.set_start_folder(Some(path), cx));
+                });
+            }));
+        let reset = settings.start_folder.is_some().then(|| {
+            let label = t("settings-start-folder-reset", cx);
+            Button::new("start-folder-reset")
+                .ghost()
+                .small()
+                .icon(IconName::Close)
+                .tooltip(label.clone())
+                .accessibility_label(label)
+                .on_click(cx.listener(|this, _, _, cx| this.set_start_folder(None, cx)))
+        });
+        row(
+            t("settings-start-folder", cx),
+            Some(shown),
+            div().flex().gap(px(4.)).children(reset).child(change),
+            cx,
+        )
+    }
+
+    fn render_delete(&self, settings: &Settings, cx: &mut Context<Self>) -> Div {
+        let mode_label = t("settings-delete-mode", cx);
+        let modes = DeletePreference::ALL.map(|m| t(m.label_key(), cx));
+        let entity = cx.entity();
+        section(t("settings-delete", cx), cx).child(row(
+            mode_label.clone(),
+            Some(t("settings-delete-mode-desc", cx)),
+            Segmented::new(
+                "delete-mode",
+                mode_label,
+                modes,
+                DeletePreference::ALL
+                    .iter()
+                    .position(|m| *m == settings.delete_mode),
+            )
+            .on_select(move |index, _, cx| {
+                let mode = DeletePreference::ALL[index];
+                entity.update(cx, |view, cx| view.set_delete_mode(mode, cx));
+            }),
+            cx,
+        ))
+    }
+
+    fn render_general(&self, settings: &Settings, cx: &mut Context<Self>) -> Div {
         let language = LanguagePreference::current(cx);
         let language_label = t("settings-language", cx);
         let languages = LanguagePreference::ALL.map(|l| t(l.label_key(), cx));
@@ -90,6 +159,7 @@ impl SettingsView {
                 .on_select(|index, window, cx| ThemePreference::ALL[index].set(window, cx)),
                 cx,
             ))
+            .child(self.render_start_folder(settings, cx))
     }
 
     fn render_scan(&self, settings: &Settings, cx: &mut Context<Self>) -> Div {
@@ -309,8 +379,9 @@ fn row(
 impl Render for SettingsView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let settings = Settings::get(cx);
-        let general = self.render_general(cx);
+        let general = self.render_general(&settings, cx);
         let scan = self.render_scan(&settings, cx);
+        let delete = self.render_delete(&settings, cx);
         let history = self.render_history(&settings, cx);
         let advanced = self.render_advanced(cx);
         view_layout(t(View::Settings.title_key(), cx), cx).child(
@@ -325,6 +396,7 @@ impl Render for SettingsView {
                 .overflow_y_scroll()
                 .child(general)
                 .child(scan)
+                .child(delete)
                 .child(history)
                 .children(advanced),
         )

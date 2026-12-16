@@ -62,6 +62,8 @@ fn save_then_load_round_trips() {
             height: 700.,
             maximized: true,
         }),
+        start_folder: Some(PathBuf::from("/data")),
+        delete_mode: DeletePreference::Permanent,
     };
     settings.save(&file).unwrap();
     assert_eq!(Settings::load(&file), settings);
@@ -152,4 +154,28 @@ fn scan_options_copy_fast_ntfs() {
     assert!(!settings.scan_options().fast_ntfs);
     settings.fast_ntfs = true;
     assert!(settings.scan_options().fast_ntfs);
+}
+
+#[test]
+fn start_folder_and_delete_mode_default_to_home_and_trash() {
+    let settings = Settings::default();
+    assert_eq!(
+        settings.start_folder(Path::new("/home/ana")),
+        Path::new("/home/ana")
+    );
+    assert_eq!(settings.delete_mode, DeletePreference::Trash);
+    assert_eq!(settings.delete_mode.mode(), DeleteMode::ToTrash);
+    let dir = TempDir::new().unwrap();
+    let file = dir.path().join("settings.json");
+    fs::write(
+        &file,
+        r#"{"start_folder": "/data", "delete_mode": "permanent"}"#,
+    )
+    .unwrap();
+    let settings = Settings::load(&file);
+    assert_eq!(
+        settings.start_folder(Path::new("/home/ana")),
+        Path::new("/data")
+    );
+    assert_eq!(settings.delete_mode.mode(), DeleteMode::Permanent);
 }
