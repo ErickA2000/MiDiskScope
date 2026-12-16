@@ -10,7 +10,8 @@ use midiskscope_cleaner::{CleanItem, CleanPlan, CleanReport, DeleteMode};
 use midiskscope_core::{CancelToken, ProtectedPaths};
 use midiskscope_docker::DockerReport;
 use midiskscope_scanner::{
-    list_drives, scan, Drive, Insights, NodeId, Outcome, ScanEvent, ScanProgress, SharedTree, Tree,
+    list_drives, scan, Drive, FastFallback, Insights, NodeId, Outcome, ScanEvent, ScanProgress,
+    SharedTree, Tree,
 };
 
 use crate::settings::Settings;
@@ -57,6 +58,8 @@ pub struct Scan {
     pub expanded: HashSet<NodeId>,
     /// Comparación con el escaneo anterior de la misma carpeta, si se guardó.
     pub history: Option<ScanHistory>,
+    /// Por qué el escaneo rápido de NTFS, si se pidió, hizo el recorrido normal.
+    pub fast_fallback: Option<FastFallback>,
     started: Instant,
     cancel: CancelToken,
     id: u64,
@@ -237,6 +240,7 @@ impl AppState {
             selected: NodeId::ROOT,
             expanded: HashSet::from([NodeId::ROOT]),
             history: None,
+            fast_fallback: None,
             started: Instant::now(),
             cancel: cancel.clone(),
             id,
@@ -306,7 +310,9 @@ impl AppState {
                 outcome,
                 progress,
                 insights,
+                fast_fallback,
             } => {
+                scan.fast_fallback = fast_fallback;
                 scan.progress = progress;
                 scan.insights = insights;
                 scan.finished_at = Some(Local::now());

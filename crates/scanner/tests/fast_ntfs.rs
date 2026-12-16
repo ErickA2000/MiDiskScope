@@ -5,7 +5,9 @@ mod common;
 
 use common::write;
 use midiskscope_core::CancelToken;
-use midiskscope_scanner::{scan, NodeId, Outcome, ScanEvent, ScanOptions, SharedTree, Tree};
+use midiskscope_scanner::{
+    scan, FastFallback, NodeId, Outcome, ScanEvent, ScanOptions, SharedTree, Tree,
+};
 use tempfile::TempDir;
 
 fn scan_with(root: &std::path::Path, options: &ScanOptions) -> (SharedTree, Vec<ScanEvent>) {
@@ -42,6 +44,27 @@ fn fast_ntfs_on_a_normal_folder_gives_the_same_result_as_without_it() {
     assert_eq!((b.size, b.files), (1100, 2));
     assert_eq!((a.size, a.files), (b.size, b.files));
     assert!(fast_tree.find(&dir.path().join("sub/b.bin")).is_some());
+}
+
+fn fallback(events: &[ScanEvent]) -> Option<&FastFallback> {
+    match events.last() {
+        Some(ScanEvent::Finished { fast_fallback, .. }) => fast_fallback.as_ref(),
+        other => panic!("sin Finished: {other:?}"),
+    }
+}
+
+#[test]
+fn the_fallback_reason_is_reported_only_when_fast_ntfs_was_asked() {
+    let dir = TempDir::new().unwrap();
+    write(dir.path().join("a.txt"), 1);
+    let fast = ScanOptions {
+        fast_ntfs: true,
+        ..ScanOptions::default()
+    };
+    let (_, events) = scan_with(dir.path(), &fast);
+    assert_eq!(fallback(&events), Some(&FastFallback::NotWholeDrive));
+    let (_, events) = scan_with(dir.path(), &ScanOptions::default());
+    assert_eq!(fallback(&events), None);
 }
 
 #[test]
