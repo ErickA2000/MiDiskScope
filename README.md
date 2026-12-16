@@ -32,7 +32,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo deny check   # licencias y avisos de seguridad (cargo install cargo-deny --locked)
 # Código solo de Windows, desde Linux (CI lo comprueba en windows-latest):
-cargo clippy --workspace --exclude midiskscope --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+cargo clippy --workspace --exclude midiskscope --lib --bins --target x86_64-pc-windows-msvc -- -D warnings
 ```
 
 Cómo contribuir (ramas, commits, tests y reglas del código): [`CONTRIBUTING.md`](CONTRIBUTING.md).

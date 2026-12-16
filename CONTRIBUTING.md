@@ -51,10 +51,10 @@ El código solo de Windows (`winreg`, la MFT, UAC) no se compila en Linux. Para 
 
 ```sh
 rustup target add x86_64-pc-windows-msvc
-cargo clippy --workspace --exclude midiskscope --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+cargo clippy --workspace --exclude midiskscope --lib --bins --target x86_64-pc-windows-msvc -- -D warnings
 ```
 
-La app (`midiskscope`) se excluye porque GPUI necesita el SDK de Windows; CI la comprueba en `windows-latest`.
+La app (`midiskscope`) se excluye porque GPUI necesita el SDK de Windows, y `--lib --bins` deja fuera tests y benchmarks (las dependencias de `criterion` necesitan un compilador de C para Windows). CI lo comprueba todo en `windows-latest`.
 
 ## Tests
 
