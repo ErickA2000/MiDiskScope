@@ -22,6 +22,7 @@ mod clean;
 mod docker;
 mod history;
 mod node;
+mod subscan;
 
 #[cfg(test)]
 pub(crate) use apps::fake::{app as fake_app, apps as fake_apps, FakeInventory};
@@ -34,6 +35,7 @@ pub use history::ScanHistory;
 #[cfg(test)]
 pub(crate) use node::fake::{projects as fake_projects, tools as fake_tools, FakeToolchain};
 pub use node::{CacheCleaned, NodeState};
+pub use subscan::Subscan;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ScanStatus {
@@ -60,6 +62,8 @@ pub struct Scan {
     pub history: Option<ScanHistory>,
     /// Por qué el escaneo rápido de NTFS, si se pidió, hizo el recorrido normal.
     pub fast_fallback: Option<FastFallback>,
+    /// Reescaneo de una carpeta en curso (D3).
+    pub subscan: Option<Subscan>,
     started: Instant,
     cancel: CancelToken,
     id: u64,
@@ -198,7 +202,9 @@ impl AppState {
     }
 
     pub fn is_scanning(&self) -> bool {
-        self.scan.as_ref().is_some_and(Scan::is_running)
+        self.scan
+            .as_ref()
+            .is_some_and(|scan| scan.is_running() || scan.subscan.is_some())
     }
 
     fn data_changed(&mut self, cx: &mut Context<Self>) {
@@ -242,6 +248,7 @@ impl AppState {
             expanded: HashSet::from([NodeId::ROOT]),
             history: None,
             fast_fallback: None,
+            subscan: None,
             started: Instant::now(),
             cancel: cancel.clone(),
             id,
@@ -273,6 +280,9 @@ impl AppState {
     fn discard_scan(&mut self, cx: &mut Context<Self>) {
         if let Some(scan) = self.scan.take() {
             scan.cancel.cancel();
+            if let Some(subscan) = &scan.subscan {
+                subscan.cancel.cancel();
+            }
             // Liberar millones de nodos tarda: fuera del hilo de la interfaz.
             cx.background_spawn(async move { drop(scan) }).detach();
         }
@@ -286,6 +296,8 @@ impl AppState {
             running.cancel();
         } else if let Some(removing) = &self.docker.removing {
             removing.cancel();
+        } else if let Some(subscan) = self.scan.as_ref().and_then(|scan| scan.subscan.as_ref()) {
+            subscan.cancel.cancel();
         } else if let Some(scan) = self.scan.as_ref().filter(|scan| scan.is_running()) {
             scan.cancel.cancel();
         } else if let Some(analysis) = &self.clean.analyzing {

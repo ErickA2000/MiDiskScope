@@ -20,6 +20,7 @@ impl ExploreView {
         let can_delete = state.can_delete();
         let scan = state.scan.as_ref()?;
         let id = scan.selected;
+        let can_rescan = state.can_rescan_folder(id);
         let tree = scan.tree.read();
         let node = tree.node(id);
         let name: SharedString = tree.display_name(id).into();
@@ -122,6 +123,24 @@ impl ExploreView {
         } else {
             None
         };
+        let is_dir = {
+            let tree = scan.tree.read();
+            tree.node(id).is_dir()
+        };
+        let rescan = is_dir.then(|| {
+            let button = Button::new("rescan-folder")
+                .small()
+                .icon(IconName::RefreshCw)
+                .label(t("action-rescan-folder", cx))
+                .on_click(cx.listener(|this, _, _, cx| this.rescan_selected(cx)));
+            if can_rescan {
+                button
+            } else {
+                button
+                    .disabled(true)
+                    .tooltip(t("explore-rescan-blocked", cx))
+            }
+        });
         let trash = Button::new("trash")
             .small()
             .icon(IconName::Trash)
@@ -194,6 +213,7 @@ impl ExploreView {
                                 .tooltip("Ctrl+C")
                                 .on_click(cx.listener(|this, _, _, cx| this.copy_path(cx))),
                         )
+                        .children(rescan)
                         .child(trash),
                 ),
         )

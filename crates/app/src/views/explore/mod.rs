@@ -252,6 +252,15 @@ impl ExploreView {
         }
     }
 
+    /// Vuelve a recorrer la carpeta seleccionada, sin tocar el resto del árbol.
+    fn rescan_selected(&mut self, cx: &mut Context<Self>) {
+        let selected = self.state.read(cx).scan.as_ref().map(|scan| scan.selected);
+        if let Some(id) = selected {
+            self.state
+                .update(cx, |state, cx| state.rescan_folder(id, cx));
+        }
+    }
+
     fn reveal(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = self.selected_path(cx) {
             cx.reveal_path(&path);
