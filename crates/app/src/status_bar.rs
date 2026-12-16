@@ -13,7 +13,7 @@ use gpui_kit::{
     Task, Window,
 };
 use midiskscope_cleaner::DeleteMode;
-use midiskscope_scanner::FastFallback;
+use midiskscope_scanner::{FastFallback, ScanProgress};
 
 use crate::format;
 use crate::i18n::{t, tr};
@@ -180,6 +180,11 @@ impl StatusBar {
         let Some(scan) = &state.scan else {
             return self.render_idle(cx);
         };
+        if let Some(subscan) = &scan.subscan {
+            let path = scan.tree.read().path(subscan.folder).display().to_string();
+            let label = tr("scan-folder-running", [("path", path.into())], cx);
+            return self.render_scan_progress(label, subscan.live_progress(), cx);
+        }
         let progress = scan.live_progress();
         if !scan.is_running() {
             let mut elements = self.render_idle(cx);
@@ -199,6 +204,17 @@ impl StatusBar {
             return elements;
         }
         let path = scan.root.display().to_string();
+        let label = tr("scan-running", [("path", path.into())], cx);
+        self.render_scan_progress(label, progress, cx)
+    }
+
+    /// Escaneo en curso: el texto, los contadores, los problemas y el botón de cancelar.
+    fn render_scan_progress(
+        &self,
+        label: SharedString,
+        progress: ScanProgress,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
         let counters = tr(
             "scan-counters",
             [
@@ -209,7 +225,6 @@ impl StatusBar {
             ],
             cx,
         );
-        let label = tr("scan-running", [("path", path.into())], cx);
         let mut elements = self.render_task(label, None, cx);
         elements.push(
             div()

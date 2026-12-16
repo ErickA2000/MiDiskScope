@@ -448,4 +448,43 @@ mod tests {
         assert!(cells.len() <= MAX_CELLS);
         assert!(!cells.is_empty());
     }
+
+    /// Árbol de una carpeta con `files` archivos de tamaños desiguales repartidos en subcarpetas.
+    fn busy_tree(folders: usize, files: usize) -> Tree {
+        let mut tree = Tree::new("/t");
+        for folder in 0..folders {
+            let dir = tree
+                .push(
+                    NodeId::ROOT,
+                    OsStr::new(&format!("carpeta-{folder}")),
+                    Node::new(NodeKind::Dir),
+                )
+                .unwrap();
+            for file in 0..files {
+                let mut node = Node::new(NodeKind::File);
+                node.size = 1 + ((folder * 7919 + file * 104_729) % 100_000) as u64;
+                tree.push(dir, OsStr::new(&format!("archivo-{file}")), node);
+            }
+        }
+        tree
+    }
+
+    /// El treemap se calcula una vez por cambio de datos (no por fotograma) y a lo sumo cuatro
+    /// veces por segundo durante un escaneo. Con el máximo de rectángulos tiene que caber con
+    /// holgura en un cuarto de segundo, también en una compilación de depuración; los números
+    /// reales de una compilación optimizada están en `docs/RENDIMIENTO.md`.
+    #[test]
+    fn layout_of_the_maximum_number_of_cells_is_cheap() {
+        let tree = busy_tree(60, 400);
+        let area = Rect::new(0., 0., 1600., 1000.);
+        let started = std::time::Instant::now();
+        let cells = layout(&tree, NodeId::ROOT, area);
+        let elapsed = started.elapsed();
+        eprintln!("layout de {} rectángulos: {elapsed:?}", cells.len());
+        assert_eq!(cells.len(), MAX_CELLS);
+        assert!(
+            elapsed < std::time::Duration::from_millis(250),
+            "{elapsed:?}"
+        );
+    }
 }

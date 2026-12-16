@@ -23,7 +23,7 @@ Complementa a los otros documentos, no los sustituye:
 | A | Base del proyecto: CI, licencias y dependencias | 5 | 4 (falta A1) |
 | B | Listo para la primera versión pública | 6 | 4 (faltan B1 y B6) |
 | C | Mejoras rápidas de lo que ya existe | 10 | 10 |
-| D | Rendimiento y escaneo | 4 | 0 |
+| D | Rendimiento y escaneo | 4 | 2 (faltan D2 y D4) |
 | E | Funciones nuevas | 8 | 0 |
 | F | Distribución y comunidad | 5 | 0 |
 
@@ -113,13 +113,14 @@ Cambios pequeños, casi todos de la interfaz y de la CLI.
 
 ## Fase D — Rendimiento y escaneo
 
-- [ ] **D1 · Benchmark del escáner** · M
+- [x] **D1 · Benchmark del escáner** · M
   - **Por qué:** PLANIFICACION §6 pide un benchmark con `criterion` sobre un millón de entradas y DISENO §10 fija objetivos que hoy nadie mide.
   - **Qué:** árbol sintético de 1 millón de nodos para medir tiempo de escaneo y memoria, en `crates/scanner/benches/`, fuera de la CI normal (job manual o semanal).
   - **Objetivos:** menos de 300 MiB con 1 millón de nodos; repintado de 4 veces por segundo como máximo durante el escaneo.
 - [ ] **D2 · Medir arranque y fluidez de la interfaz** · M
   - **Qué:** medir el arranque hasta ventana visible (objetivo, menos de 500 ms) y los fotogramas del treemap con 2.000 rectángulos (objetivo, 60 fps) y dejar los números en `docs/RENDIMIENTO.md`.
-- [ ] **D3 · Reescanear solo una carpeta** · L
+  - **Hecho:** el arranque (150–165 ms con renderizado por software, anotado en el registro) y el cálculo del treemap (1,3 ms). **Falta:** los fotogramas del pintado, que piden una GPU real, y el arranque en Windows (B1).
+- [x] **D3 · Reescanear solo una carpeta** · L
   - **Por qué:** tras borrar o instalar algo hay que reescanear todo el disco.
   - **Qué:** «Reescanear esta carpeta» en Explorar: recorre solo ese subárbol, lo sustituye en el árbol y recalcula los totales de sus ancestros. `Tree` hoy solo sabe eliminar nodos.
   - **Cuidado:** hard links ya contados y el historial, que solo guarda escaneos completos.
@@ -181,6 +182,9 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 
 | Punto | Fecha | PR | Notas |
 |---|---|---|---|
+| D3 | 2026-12-16 | — | «Reescanear carpeta» en el detalle de Explorar: `rescan` recorre solo ese subárbol en un árbol aparte y, si termina, `Tree::replace_contents` lo sustituye y recalcula los totales de los ancestros; si se cancela o falla, el árbol queda como estaba. No toca el historial. Probado con la aplicación real bajo Xvfb. |
+| D1 | 2026-12-16 | — | `crates/scanner/benches/scanner.rs` (criterion): árbol sintético de un millón de nodos (70 MiB, falla si pasa de 300), escaneo de 10.000 archivos y reescaneo de una carpeta. `Tree::memory_bytes`. Flujo `bench.yml` semanal y manual. Números en `docs/RENDIMIENTO.md`. |
+| D2 (parcial) | 2026-12-16 | — | `docs/RENDIMIENTO.md` con los números; la aplicación anota «ventana visible en N ms» en su registro. Quedan sin medir los fotogramas del treemap (GPU real) y Windows. |
 | C9 | 2026-12-16 | — | `CONTRIBUTING.md`: ramas hacia `dev`, commits con icono, comprobaciones de CI, clippy de Windows desde Linux, ciclo `test-writer` → `test-validator` y reglas del código. Enlazado desde el README. |
 | C8 | 2026-12-16 | — | `midiskscope-cli completions <shell>` (clap_complete) y el comando oculto `manpages <carpeta>` (clap_mangen, una página por subcomando, en inglés). `scripts/package.sh` los genera en `target/release/generated/` y el `.deb` y el `.rpm` los instalan (comprobado con `dpkg -c` y `rpm -qlp`). |
 | C10 | 2026-12-16 | — | Ajuste «Mostrar archivos ocultos» (Escaneo; activado por defecto): si se apaga, `ScanOptions::skip_hidden` salta los nombres con punto y, en Windows, el atributo de oculto (también al leer la MFT), así que Explorar no los muestra. En Avanzado, la dirección de Docker (una ruta se completa a `unix://` o `npipe://`; vacía, la de la CLI) y las rutas de npm y pnpm (vacías, el `PATH`; una ruta que no existe cuenta como no instalada); al cambiarlas se vuelve a comprobar la herramienta. La CLI toma esas rutas del `settings.json` y gana `scan --skip-hidden`. |

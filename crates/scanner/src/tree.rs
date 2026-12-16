@@ -4,6 +4,8 @@ use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use midiskscope_core::Category;
 
+mod graft;
+
 /// Posición de un nodo en su árbol. Solo es válida para el árbol que lo creó.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(u32);
@@ -233,6 +235,21 @@ impl Tree {
             ancestor = node.parent();
         }
         Some(NodeId(id))
+    }
+
+    /// Memoria que ocupa el árbol: nodos, nombres y problemas guardados. Es la reservada, no la
+    /// usada; tras [`Tree::shrink_to_fit`] son casi iguales.
+    pub fn memory_bytes(&self) -> usize {
+        let issues: usize = self
+            .issues
+            .iter()
+            .map(|issue| {
+                std::mem::size_of::<ScanIssue>()
+                    + issue.path.as_os_str().len()
+                    + issue.message.capacity()
+            })
+            .sum();
+        self.nodes.capacity() * std::mem::size_of::<Node>() + self.names.capacity() + issues
     }
 
     /// Devuelve la memoria reservada de más mientras crecía.

@@ -4764,6 +4764,7 @@ dependencies = [
 name = "midiskscope-scanner"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "filesize",
  "flate2",
  "flume",
