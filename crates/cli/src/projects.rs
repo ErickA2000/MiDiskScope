@@ -42,21 +42,16 @@ pub fn check_filter(args: &ProjectsArgs) -> crate::Result {
     Ok(())
 }
 
-pub fn run(args: &ProjectsArgs) -> crate::Result {
+pub fn run(args: &ProjectsArgs, cancel: &CancelToken) -> crate::Result {
     let root = match &args.path {
         Some(path) => path.clone(),
         None => crate::home()?,
     };
     let mut projects = Vec::new();
-    find_projects(
-        &root,
-        &global_roots(),
-        &CancelToken::new(),
-        &mut |event| match event {
-            SearchEvent::Visiting(dir) => output::progress(&dir.display().to_string()),
-            SearchEvent::Found(project) => projects.push(project),
-        },
-    );
+    find_projects(&root, &global_roots(), cancel, &mut |event| match event {
+        SearchEvent::Visiting(dir) => output::progress(&dir.display().to_string()),
+        SearchEvent::Found(project) => projects.push(project),
+    });
     output::progress_done();
     let now = output::now();
     let projects = filter(projects, args.older_than, now);
@@ -66,9 +61,13 @@ pub fn run(args: &ProjectsArgs) -> crate::Result {
     } else {
         print!("{}", table(&projects, now));
     }
+    if cancel.is_cancelled() {
+        // La búsqueda no terminó: no se borra nada de una lista a medias.
+        return Err(crate::Failure::cancelled());
+    }
     check_filter(args)?;
     if args.delete {
-        delete(&projects, args.deletion)?;
+        delete(&projects, args.deletion, cancel)?;
     }
     Ok(())
 }
@@ -134,7 +133,7 @@ pub fn items(projects: &[Project]) -> Vec<CleanItem> {
         .collect()
 }
 
-fn delete(projects: &[Project], deletion: Deletion) -> crate::Result {
+fn delete(projects: &[Project], deletion: Deletion, cancel: &CancelToken) -> crate::Result {
     let protected = ProtectedPaths::for_this_system();
     let plan = preview(items(projects), &protected);
     if !plan.excluded.is_empty() {
@@ -158,12 +157,15 @@ fn delete(projects: &[Project], deletion: Deletion) -> crate::Result {
         plan.items.len(),
         size(plan.total_size())
     );
-    if !output::confirm_deletion(&question, deletion.yes)? {
+    if !output::confirm_deletion(&question, deletion.yes)? || cancel.is_cancelled() {
         println!("Cancelled.");
         return Ok(());
     }
-    let report = execute(plan, mode, &protected, &CancelToken::new());
+    let report = execute(plan, mode, &protected, cancel);
     print!("{}", summary(&report));
+    if cancel.is_cancelled() {
+        return Err(crate::Failure::cancelled());
+    }
     Ok(())
 }
 
@@ -256,6 +258,22 @@ mod tests {
         }
         let argv = std::iter::once("projects").chain(args.iter().copied());
         Wrapper::try_parse_from(argv).unwrap().args
+    }
+
+    #[test]
+    fn a_cancelled_search_deletes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("app");
+        fs::create_dir_all(root.join("target/debug")).unwrap();
+        fs::write(root.join("Cargo.toml"), "[package]\nname = \"app\"\n").unwrap();
+        fs::write(root.join("target/CACHEDIR.TAG"), "Signature").unwrap();
+        let path = dir.path().to_str().unwrap();
+        let args = parse(&[path, "--delete", "--all", "--yes", "--permanent"]);
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        let failure = run(&args, &cancel).unwrap_err();
+        assert_eq!(failure.0, crate::Failure::cancelled().0);
+        assert!(root.join("target/debug").exists());
     }
 
     #[test]

@@ -13,8 +13,10 @@ mod scan;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::OnceLock;
 
 use clap::{Args, Parser, Subcommand};
+use midiskscope_core::CancelToken;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -73,20 +75,61 @@ impl<T: std::fmt::Display> From<T> for Failure {
 
 pub type Result<T = ()> = std::result::Result<T, Failure>;
 
+/// Mensaje de un comando que se paró con Ctrl+C; sale con el código 130.
+const CANCELLED: &str = "cancelled: the results above are partial";
+
+impl Failure {
+    /// El comando se paró con Ctrl+C tras mostrar lo que alcanzó.
+    pub fn cancelled() -> Self {
+        Self(CANCELLED.into())
+    }
+
+    fn exit_code(&self) -> ExitCode {
+        if self.0 == CANCELLED {
+            ExitCode::from(130)
+        } else {
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Token que cancela Ctrl+C (MEJORAS C5). La primera pulsación pide parar entre elementos;
+/// la segunda sale en el acto.
+fn interrupt() -> CancelToken {
+    static TOKEN: OnceLock<CancelToken> = OnceLock::new();
+    TOKEN
+        .get_or_init(|| {
+            let token = CancelToken::new();
+            let handler = token.clone();
+            let installed = ctrlc::set_handler(move || {
+                if handler.is_cancelled() {
+                    std::process::exit(130);
+                }
+                handler.cancel();
+                eprintln!("\nStopping… press Ctrl+C again to quit now.");
+            });
+            if let Err(error) = installed {
+                eprintln!("warning: Ctrl+C will stop the program at once: {error}");
+            }
+            token
+        })
+        .clone()
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
-        Command::Scan(args) => scan::run(&args),
-        Command::Clean(command) => clean::run(&command),
+        Command::Scan(args) => scan::run(&args, &interrupt()),
+        Command::Clean(command) => clean::run(&command, &interrupt()),
         Command::Apps(args) => apps::run(&args),
         Command::Docker(common) => docker::run(common),
-        Command::Projects(args) => projects::run(&args),
+        Command::Projects(args) => projects::run(&args, &interrupt()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
-        Err(Failure(message)) => {
-            eprintln!("error: {message}");
-            ExitCode::FAILURE
+        Err(failure) => {
+            eprintln!("error: {}", failure.0);
+            failure.exit_code()
         }
     }
 }
@@ -124,6 +167,12 @@ mod tests {
         };
         assert_eq!(args.rules, ["a", "b"]);
         assert!(args.deletion.yes && !args.deletion.permanent);
+    }
+
+    #[test]
+    fn only_a_cancellation_exits_with_130() {
+        assert_eq!(Failure::cancelled().exit_code(), ExitCode::from(130));
+        assert_eq!(Failure("boom".into()).exit_code(), ExitCode::FAILURE);
     }
 
     #[test]

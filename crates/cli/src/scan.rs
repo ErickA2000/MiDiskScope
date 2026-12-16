@@ -35,7 +35,7 @@ pub struct ScanArgs {
     pub common: Common,
 }
 
-pub fn run(args: &ScanArgs) -> crate::Result {
+pub fn run(args: &ScanArgs, cancel: &CancelToken) -> crate::Result {
     let root = match &args.path {
         Some(path) => path.clone(),
         None => crate::home()?,
@@ -51,8 +51,8 @@ pub fn run(args: &ScanArgs) -> crate::Result {
     let tree = SharedTree::new(Tree::new(&root));
     let (sender, events) = flume::unbounded();
     let worker = {
-        let tree = tree.clone();
-        thread::spawn(move || scan(&tree, &options, &CancelToken::new(), &sender))
+        let (tree, cancel) = (tree.clone(), cancel.clone());
+        thread::spawn(move || scan(&tree, &options, &cancel, &sender))
     };
     let mut finished = None;
     for event in events.iter() {
@@ -87,6 +87,9 @@ pub fn run(args: &ScanArgs) -> crate::Result {
         println!("{:#}", report.json());
     } else {
         print!("{}", report.text());
+    }
+    if outcome == Outcome::Cancelled {
+        return Err(crate::Failure::cancelled());
     }
     Ok(())
 }
@@ -206,6 +209,25 @@ mod tests {
     use std::fs;
 
     use super::*;
+
+    #[test]
+    fn a_cancelled_scan_reports_what_it_reached_and_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("a.txt"), "x").unwrap();
+        let args = ScanArgs {
+            path: Some(dir.path().to_owned()),
+            top: 3,
+            excluded: Vec::new(),
+            cross_file_systems: false,
+            fast_ntfs: false,
+            common: crate::Common::default(),
+        };
+        assert!(run(&args, &CancelToken::new()).is_ok());
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        let failure = run(&args, &cancel).unwrap_err();
+        assert_eq!(failure.0, crate::Failure::cancelled().0);
+    }
 
     /// Escanea `root` como lo hace `run`, sin imprimir nada.
     fn report(root: &std::path::Path, top: usize) -> Report {

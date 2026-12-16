@@ -35,16 +35,15 @@ pub struct RunArgs {
     pub deletion: Deletion,
 }
 
-pub fn run(command: &CleanCommand) -> crate::Result {
+pub fn run(command: &CleanCommand, cancel: &CancelToken) -> crate::Result {
     output::progress("Analyzing…");
     let places = Places::for_this_system();
-    let analyses = analyze(
-        &rules_for_this_system(),
-        &places,
-        SystemTime::now(),
-        &CancelToken::new(),
-    );
+    let analyses = analyze(&rules_for_this_system(), &places, SystemTime::now(), cancel);
     output::progress_done();
+    if cancel.is_cancelled() {
+        // El análisis quedó a medias: ni se lista ni se limpia con él.
+        return Err(crate::Failure::cancelled());
+    }
     match command {
         CleanCommand::List(common) if common.json => {
             println!(
@@ -53,7 +52,7 @@ pub fn run(command: &CleanCommand) -> crate::Result {
             );
         }
         CleanCommand::List(_) => print!("{}", list(&analyses)),
-        CleanCommand::Run(args) => run_rules(args, &analyses, &places)?,
+        CleanCommand::Run(args) => run_rules(args, &analyses, &places, cancel)?,
     }
     Ok(())
 }
@@ -142,7 +141,12 @@ pub fn choose<'a>(
         .collect())
 }
 
-fn run_rules(args: &RunArgs, analyses: &[RuleAnalysis], places: &Places) -> crate::Result {
+fn run_rules(
+    args: &RunArgs,
+    analyses: &[RuleAnalysis],
+    places: &Places,
+    cancel: &CancelToken,
+) -> crate::Result {
     for analysis in analyses.iter().filter(|a| args.rules.contains(&a.rule.id)) {
         if let Some(app) = &analysis.open_app {
             eprintln!("{}: skipped, close {app} first", analysis.rule.id);
@@ -177,7 +181,7 @@ fn run_rules(args: &RunArgs, analyses: &[RuleAnalysis], places: &Places) -> crat
         plan.items.len(),
         size(plan.total_size())
     );
-    if !output::confirm_deletion(&question, args.deletion.yes)? {
+    if !output::confirm_deletion(&question, args.deletion.yes)? || cancel.is_cancelled() {
         println!("Cancelled.");
         return Ok(());
     }
@@ -187,7 +191,7 @@ fn run_rules(args: &RunArgs, analyses: &[RuleAnalysis], places: &Places) -> crat
         mode,
         places,
         &protected,
-        &CancelToken::new(),
+        cancel,
         elevate,
         &mut |progress| {
             output::progress(&format!(
@@ -200,6 +204,9 @@ fn run_rules(args: &RunArgs, analyses: &[RuleAnalysis], places: &Places) -> crat
     );
     output::progress_done();
     print!("{}", summary(&outcome));
+    if cancel.is_cancelled() {
+        return Err(crate::Failure::cancelled());
+    }
     Ok(())
 }
 

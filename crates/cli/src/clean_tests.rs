@@ -119,3 +119,12 @@ fn choosing_rules_never_deletes_anything() {
     assert!(home.path().join("a/file").exists());
     assert!(home.path().join("b/file").exists());
 }
+
+#[test]
+fn a_cancelled_analysis_neither_lists_nor_cleans() {
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let command = CleanCommand::List(crate::Common::default());
+    let failure = run(&command, &cancel).unwrap_err();
+    assert_eq!(failure.0, crate::Failure::cancelled().0);
+}
