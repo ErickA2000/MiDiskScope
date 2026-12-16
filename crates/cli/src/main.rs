@@ -6,6 +6,7 @@
 
 mod apps;
 mod clean;
+mod completions;
 mod docker;
 mod output;
 mod projects;
@@ -43,6 +44,11 @@ enum Command {
     Docker(Common),
     /// Projects with node_modules or a Rust target folder.
     Projects(projects::ProjectsArgs),
+    /// Print the shell completion script.
+    Completions(completions::CompletionsArgs),
+    /// Write the manual pages (roff) to a folder.
+    #[command(hide = true)]
+    Manpages(completions::ManpagesArgs),
 }
 
 /// Opciones que comparten todos los subcomandos que listan algo.
@@ -124,6 +130,8 @@ fn main() -> ExitCode {
         Command::Apps(args) => apps::run(&args),
         Command::Docker(common) => docker::run(common),
         Command::Projects(args) => projects::run(&args, &interrupt()),
+        Command::Completions(args) => completions::completions(&args),
+        Command::Manpages(args) => completions::manpages(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

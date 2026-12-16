@@ -126,3 +126,7 @@ help-projects-all = With --delete: delete in every project found, whatever its a
 help-projects-permanent = Delete permanently instead of moving to the trash.
 help-projects-yes = Do not ask for confirmation.
 help-projects-json = Print JSON instead of a table.
+help-completions = Print the shell completion script.
+help-completions-shell = bash, zsh, fish, powershell or elvish.
+help-manpages = Write the manual pages (roff) to a folder.
+help-manpages-dir = Folder for midiskscope-cli.1 and one page per subcommand.

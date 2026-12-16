@@ -81,6 +81,11 @@ depends = [
 "../../packaging/icons/midiskscope.svg" = "usr/share/icons/hicolor/scalable/apps/midiskscope.svg"
 "../../LICENSE" = "usr/share/doc/midiskscope/LICENSE"
 "../../NOTICE" = "usr/share/doc/midiskscope/NOTICE"
+# Los genera scripts/package.sh antes de empaquetar.
+"../../target/release/generated/man" = "usr/share/man/man1"
+"../../target/release/generated/completions/midiskscope-cli" = "usr/share/bash-completion/completions/midiskscope-cli"
+"../../target/release/generated/completions/_midiskscope-cli" = "usr/share/zsh/vendor-completions/_midiskscope-cli"
+"../../target/release/generated/completions/midiskscope-cli.fish" = "usr/share/fish/vendor_completions.d/midiskscope-cli.fish"
 
 [package.metadata.packager.appimage.files]
 "../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
@@ -117,6 +122,11 @@ assets = [
     { source = "../../packaging/icons/512x512.png", dest = "/usr/share/icons/hicolor/512x512/apps/midiskscope.png", mode = "644" },
     { source = "../../LICENSE", dest = "/usr/share/licenses/midiskscope/LICENSE", mode = "644", doc = false },
     { source = "../../NOTICE", dest = "/usr/share/licenses/midiskscope/NOTICE", mode = "644", doc = false },
+    # Los genera scripts/package.sh antes de empaquetar.
+    { source = "../../target/release/generated/man/*.1.gz", dest = "/usr/share/man/man1/", mode = "644", doc = true },
+    { source = "../../target/release/generated/completions/midiskscope-cli", dest = "/usr/share/bash-completion/completions/midiskscope-cli", mode = "644" },
+    { source = "../../target/release/generated/completions/_midiskscope-cli", dest = "/usr/share/zsh/site-functions/_midiskscope-cli", mode = "644" },
+    { source = "../../target/release/generated/completions/midiskscope-cli.fish", dest = "/usr/share/fish/vendor_completions.d/midiskscope-cli.fish", mode = "644" },
 ]
 
 [package.metadata.generate-rpm.requires]
