@@ -11,8 +11,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::i18n::LanguagePreference;
 use crate::theme::ThemePreference;
+use crate::window_geometry::WindowGeometry;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub language: LanguagePreference,
@@ -26,6 +27,8 @@ pub struct Settings {
     /// Windows: leer la MFT al escanear una unidad NTFS entera (Fase 7). Solo funciona con la
     /// aplicación abierta como administrador; si no, se hace el escaneo normal.
     pub fast_ntfs: bool,
+    /// Tamaño y posición de la ventana al salir (MEJORAS C1).
+    pub window: Option<WindowGeometry>,
 }
 
 impl Default for Settings {
@@ -37,6 +40,7 @@ impl Default for Settings {
             cross_file_systems: false,
             keep_history: true,
             fast_ntfs: false,
+            window: None,
         }
     }
 }

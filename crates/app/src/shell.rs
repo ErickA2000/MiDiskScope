@@ -20,6 +20,7 @@ use crate::ui_kit::NavItem;
 use crate::views::{
     AppsView, CleanView, DockerView, ExploreView, NodeView, SettingsView, SummaryView, View,
 };
+use crate::window_geometry::{self, WindowGeometry};
 
 pub struct Shell {
     focus_handle: FocusHandle,
@@ -36,7 +37,9 @@ pub struct Shell {
     node_installed: Option<bool>,
     views: [(View, AnyView); View::ALL.len()],
     status_bar: Entity<StatusBar>,
-    _subscriptions: [Subscription; 3],
+    /// Últimos límites de la ventana, que se guardan al salir.
+    window_geometry: Option<WindowGeometry>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl Shell {
@@ -63,6 +66,8 @@ impl Shell {
                 cx.notify();
             }
         });
+        let geometry =
+            window_geometry::track(window, cx, |this: &mut Self| &mut this.window_geometry);
         let explore = cx.new(|cx| ExploreView::new(state.clone(), window, cx));
         let docker = cx.new(|cx| DockerView::new(state.clone(), cx));
         let node = cx.new(|cx| NodeView::new(state.clone(), cx));
@@ -93,7 +98,11 @@ impl Shell {
             views,
             status_bar: cx.new(|cx| StatusBar::new(state.clone(), cx)),
             state,
-            _subscriptions: [appearance, events, observe],
+            window_geometry: None,
+            _subscriptions: [appearance, events, observe]
+                .into_iter()
+                .chain(geometry)
+                .collect(),
         }
     }
 

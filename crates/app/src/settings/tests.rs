@@ -55,6 +55,13 @@ fn save_then_load_round_trips() {
         cross_file_systems: true,
         keep_history: false,
         fast_ntfs: true,
+        window: Some(WindowGeometry {
+            x: 10.,
+            y: 20.,
+            width: 1000.,
+            height: 700.,
+            maximized: true,
+        }),
     };
     settings.save(&file).unwrap();
     assert_eq!(Settings::load(&file), settings);
