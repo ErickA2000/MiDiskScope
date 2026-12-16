@@ -109,6 +109,42 @@ fn scan_json_reports_sizes_and_children_of_a_folder() {
 }
 
 #[test]
+fn scan_skip_hidden_leaves_out_hidden_folders_and_files() {
+    let env = Env::new();
+    let root = env.path().join("data");
+    write(root.join(".hidden/big.bin"), 5000);
+    write(root.join(".dot.txt"), 50);
+    write(root.join("shown/a.txt"), 100);
+    let path = root.to_str().unwrap();
+
+    let output = env.run(&["scan", path, "--json", "--skip-hidden"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let report = json(&output);
+    assert_eq!(
+        (report["size"].clone(), report["files"].clone()),
+        (100.into(), 1.into())
+    );
+    let children = report["children"].as_array().unwrap();
+    assert_eq!(children.len(), 1);
+    assert!(children[0]["path"].as_str().unwrap().ends_with("shown"));
+    assert!(!stdout(&output).contains(".hidden"));
+}
+
+#[test]
+fn scan_includes_hidden_entries_without_the_flag() {
+    let env = Env::new();
+    let root = env.path().join("data");
+    write(root.join(".hidden/big.bin"), 5000);
+    write(root.join("shown/a.txt"), 100);
+
+    let output = env.run(&["scan", root.to_str().unwrap(), "--json"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let report = json(&output);
+    assert_eq!(report["size"], 5100);
+    assert_eq!(report["files"], 2);
+}
+
+#[test]
 fn scan_of_a_missing_folder_fails_with_a_message() {
     let env = Env::new();
     let missing = env.path().join("no-existe");

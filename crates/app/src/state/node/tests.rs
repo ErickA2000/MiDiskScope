@@ -3,6 +3,7 @@
 
 mod cargo;
 mod clean;
+mod tool_path;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
