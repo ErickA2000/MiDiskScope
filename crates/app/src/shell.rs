@@ -81,7 +81,9 @@ impl Shell {
                 View::Docker => docker.clone().into(),
                 View::Node => node.clone().into(),
                 View::Apps => apps.clone().into(),
-                View::Settings => cx.new(|cx| SettingsView::new(state.clone(), cx)).into(),
+                View::Settings => cx
+                    .new(|cx| SettingsView::new(state.clone(), window, cx))
+                    .into(),
             };
             (view, entity)
         });

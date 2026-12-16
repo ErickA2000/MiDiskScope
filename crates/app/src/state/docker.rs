@@ -12,6 +12,7 @@ use midiskscope_docker::{
 };
 
 use super::{AppState, StateEvent};
+use crate::settings::Settings;
 
 /// Cada cuánto se actualiza el progreso del borrado (DISENO.md §10).
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
@@ -61,17 +62,22 @@ impl Engine for Missing {
 
 impl Default for DockerState {
     fn default() -> Self {
-        // Los tests no deben leer ni borrar nada del Docker del equipo.
-        let engine: Arc<dyn Engine> = if cfg!(test) {
-            Arc::new(Missing)
-        } else {
-            Arc::new(DockerEngine)
-        };
-        Self::with_engine(engine)
+        Self::with_engine(system_engine(None).unwrap_or_else(|| Arc::new(Missing)))
     }
 }
 
+/// El Docker del equipo en `host` (`None`: la dirección de la CLI). `None` en los tests, que no
+/// deben leer ni borrar nada del Docker del equipo.
+fn system_engine(host: Option<String>) -> Option<Arc<dyn Engine>> {
+    (!cfg!(test)).then(|| Arc::new(DockerEngine::new(host)) as Arc<dyn Engine>)
+}
+
 impl DockerState {
+    /// Docker en la dirección de los ajustes.
+    pub fn new(host: Option<String>) -> Self {
+        Self::with_engine(system_engine(host).unwrap_or_else(|| Arc::new(Missing)))
+    }
+
     pub fn with_engine(engine: Arc<dyn Engine>) -> Self {
         Self {
             engine,
@@ -135,6 +141,32 @@ impl DockerState {
 }
 
 impl AppState {
+    /// Guarda la dirección de Docker (vacía: la de la CLI), olvida lo leído y vuelve a
+    /// comprobar si responde. Un borrado en curso termina con la dirección anterior.
+    pub fn set_docker_host(&mut self, host: Option<String>, cx: &mut Context<Self>) {
+        let host = host
+            .map(|host| host.trim().to_owned())
+            .filter(|host| !host.is_empty());
+        if Settings::get(cx).docker_host == host {
+            return;
+        }
+        Settings::update(cx, |settings| settings.docker_host = host.clone());
+        let docker = &mut self.docker;
+        if let Some(engine) = system_engine(host) {
+            docker.engine = engine;
+        }
+        if let Some(loading) = docker.loading.take() {
+            loading.cancel();
+        }
+        docker.availability = None;
+        docker.snapshot = None;
+        docker.loaded_at = None;
+        docker.error = None;
+        docker.selected.clear();
+        self.detect_docker(cx);
+        cx.notify();
+    }
+
     /// Comprueba en segundo plano si hay Docker, para la barra lateral (DISENO.md §6.2).
     pub fn detect_docker(&mut self, cx: &mut Context<Self>) {
         let engine = self.docker.engine.clone();

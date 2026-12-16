@@ -32,6 +32,10 @@ pub struct ScanArgs {
     /// terminal; otherwise the normal scan is used).
     #[arg(long)]
     pub fast_ntfs: bool,
+    /// Skip hidden files and folders (name starting with a dot; on Windows, also the hidden
+    /// attribute).
+    #[arg(long)]
+    pub skip_hidden: bool,
     #[command(flatten)]
     pub common: Common,
 }
@@ -48,6 +52,7 @@ pub fn run(args: &ScanArgs, cancel: &CancelToken) -> crate::Result {
         cross_file_systems: args.cross_file_systems,
         excluded: args.excluded.clone(),
         fast_ntfs: args.fast_ntfs,
+        skip_hidden: args.skip_hidden,
     };
     let tree = SharedTree::new(Tree::new(&root));
     let (sender, events) = flume::unbounded();
@@ -234,6 +239,7 @@ mod tests {
             excluded: Vec::new(),
             cross_file_systems: false,
             fast_ntfs: false,
+            skip_hidden: false,
             common: crate::Common::default(),
         };
         assert!(run(&args, &CancelToken::new()).is_ok());

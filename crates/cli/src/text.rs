@@ -47,7 +47,7 @@ pub fn choose(variable: Option<&str>, settings: Option<&str>) -> Language {
 }
 
 /// El mismo archivo de ajustes que usa la app.
-fn settings_file() -> Option<PathBuf> {
+pub(crate) fn settings_file() -> Option<PathBuf> {
     Some(dirs::config_dir()?.join("midiskscope/settings.json"))
 }
 

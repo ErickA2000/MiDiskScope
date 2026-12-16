@@ -8,6 +8,7 @@ use midiskscope_core::{CancelToken, ProtectedPaths};
 use midiskscope_node::{find_projects, global_roots, Project, SearchEvent};
 use serde_json::{json, Value};
 
+use crate::app_settings::ToolPaths;
 use crate::output::{self, days_ago, size, Table};
 use crate::text::{t, tr};
 use crate::{Common, Deletion};
@@ -47,10 +48,15 @@ pub fn run(args: &ProjectsArgs, cancel: &CancelToken) -> crate::Result {
         None => crate::home()?,
     };
     let mut projects = Vec::new();
-    find_projects(&root, &global_roots(), cancel, &mut |event| match event {
-        SearchEvent::Visiting(dir) => output::progress(&dir.display().to_string()),
-        SearchEvent::Found(project) => projects.push(project),
-    });
+    find_projects(
+        &root,
+        &global_roots(&ToolPaths::load().programs()),
+        cancel,
+        &mut |event| match event {
+            SearchEvent::Visiting(dir) => output::progress(&dir.display().to_string()),
+            SearchEvent::Found(project) => projects.push(project),
+        },
+    );
     output::progress_done();
     let now = output::now();
     let projects = filter(projects, args.older_than, now);

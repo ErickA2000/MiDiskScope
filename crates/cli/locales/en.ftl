@@ -103,6 +103,7 @@ help-scan-top = How many folders and files to show.
 help-scan-excluded = Folder to skip (repeatable).
 help-scan-cross_file_systems = Also enter other file systems (mounted drives, network shares).
 help-scan-fast_ntfs = Windows: read the MFT when scanning a whole NTFS drive (needs an administrator terminal; otherwise the normal scan is used).
+help-scan-skip_hidden = Skip hidden files and folders (name starting with a dot; on Windows, also the hidden attribute).
 help-scan-json = Print JSON instead of a table.
 help-clean = Cleanup rules: temporary files, caches, trash…
 help-clean-list = Show what each rule would free, without deleting anything.

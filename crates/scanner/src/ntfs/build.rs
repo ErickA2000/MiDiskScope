@@ -48,6 +48,9 @@ pub fn build(tree: &mut Tree, table: &Table, options: &ScanOptions, cancel: &Can
             let Some(entry) = table.get(number) else {
                 continue;
             };
+            if options.skip_hidden && (entry.is_hidden || name.starts_with('.')) {
+                continue;
+            }
             let child = path.join(name);
             let kind = if entry.is_reparse_point {
                 NodeKind::Special

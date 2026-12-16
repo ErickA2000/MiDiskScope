@@ -14,6 +14,7 @@ mod toolchain;
 mod tools;
 mod usage;
 
+pub use command::Programs;
 pub use find::{find_projects, SearchEvent};
 pub use model::{GlobalPackage, Manager, Project, Store, Tool, ToolKind, Tools};
 pub use toolchain::{SystemToolchain, Toolchain};

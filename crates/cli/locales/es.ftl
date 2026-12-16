@@ -103,6 +103,7 @@ help-scan-top = Cuántas carpetas y archivos mostrar.
 help-scan-excluded = Carpeta que saltar (se puede repetir).
 help-scan-cross_file_systems = Entra también en otros sistemas de archivos (unidades montadas, carpetas de red).
 help-scan-fast_ntfs = Windows: lee la MFT al escanear una unidad NTFS entera (necesita una terminal de administrador; si no, se hace el escaneo normal).
+help-scan-skip_hidden = Salta los archivos y carpetas ocultos (nombre que empieza por punto; en Windows, también el atributo de oculto).
 help-scan-json = Muestra JSON en vez de una tabla.
 help-clean = Reglas de limpieza: temporales, cachés, papelera…
 help-clean-list = Muestra lo que liberaría cada regla, sin borrar nada.

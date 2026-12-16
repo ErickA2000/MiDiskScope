@@ -16,6 +16,7 @@ pub struct Entry {
     pub in_use: bool,
     pub is_dir: bool,
     pub is_reparse_point: bool,
+    pub is_hidden: bool,
     pub modified: i64,
     pub names: Vec<FileName>,
     pub size: u64,
@@ -59,6 +60,7 @@ impl Table {
             entry.in_use = record.in_use;
             entry.is_dir = record.is_dir;
             entry.is_reparse_point = record.is_reparse_point;
+            entry.is_hidden = record.is_hidden;
             entry.modified = record.modified.unwrap_or(0);
         }
         entry.names.extend(record.names);

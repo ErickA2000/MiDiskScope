@@ -4,31 +4,32 @@ use std::path::{Path, PathBuf};
 
 use midiskscope_core::CancelToken;
 
-use crate::command::{find, run, run_lenient, CLEAN_TIMEOUT, QUERY_TIMEOUT};
+use crate::command::{Programs, CLEAN_TIMEOUT, QUERY_TIMEOUT};
 use crate::model::{GlobalPackage, Store, Tool, ToolKind, Tools};
 use crate::parse::{parse_npm_globals, parse_pnpm_globals, parse_version, Listed};
 use crate::usage::measure;
 
 /// `true` si node, npm o pnpm están en el `PATH`. Rápido: no ejecuta nada.
-pub fn is_any_installed() -> bool {
+pub fn is_any_installed(programs: &Programs) -> bool {
     ["node", "npm", "pnpm"]
         .iter()
-        .any(|program| find(program).is_some())
+        .any(|program| programs.find(program).is_some())
 }
 
 /// Lee versiones, cachés y globales. Puede tardar: mide la caché de npm y el store de pnpm.
-pub fn inspect(cancel: &CancelToken) -> Tools {
+pub fn inspect(programs: &Programs, cancel: &CancelToken) -> Tools {
     let version = |program| {
-        run(program, &["--version"], QUERY_TIMEOUT)
+        programs
+            .run(program, &["--version"], QUERY_TIMEOUT)
             .ok()
             .and_then(|output| parse_version(&output))
     };
-    let node = find("node").and_then(|_| version("node"));
+    let node = programs.find("node").and_then(|_| version("node"));
     let tool = |kind: ToolKind| {
-        find(kind.name())?;
+        programs.find(kind.name())?;
         let (cache, globals) = match kind {
-            ToolKind::Npm => (npm_cache(cancel), npm_globals(cancel)),
-            ToolKind::Pnpm => (pnpm_store(cancel), pnpm_globals(cancel)),
+            ToolKind::Npm => (npm_cache(programs, cancel), npm_globals(programs, cancel)),
+            ToolKind::Pnpm => (pnpm_store(programs, cancel), pnpm_globals(programs, cancel)),
         };
         Some(Tool {
             kind,
@@ -45,22 +46,22 @@ pub fn inspect(cancel: &CancelToken) -> Tools {
 }
 
 /// Limpia la caché con la herramienta oficial: `npm cache clean --force` o `pnpm store prune`.
-pub fn clean_cache(kind: ToolKind) -> Result<(), String> {
+pub fn clean_cache(programs: &Programs, kind: ToolKind) -> Result<(), String> {
     let args: &[&str] = match kind {
         ToolKind::Npm => &["cache", "clean", "--force"],
         ToolKind::Pnpm => &["store", "prune"],
     };
-    let result = run(kind.name(), args, CLEAN_TIMEOUT).map(|_| ());
+    let result = programs.run(kind.name(), args, CLEAN_TIMEOUT).map(|_| ());
     tracing::info!(command = kind.clean_command(), ?result, "limpieza de caché");
     result
 }
 
 /// Carpetas `node_modules` de los paquetes globales de npm y pnpm que están instalados.
-pub fn global_roots() -> Vec<PathBuf> {
+pub fn global_roots(programs: &Programs) -> Vec<PathBuf> {
     ["npm", "pnpm"]
         .into_iter()
-        .filter(|program| find(program).is_some())
-        .filter_map(|program| run(program, &["root", "-g"], QUERY_TIMEOUT).ok())
+        .filter(|program| programs.find(program).is_some())
+        .filter_map(|program| programs.run(program, &["root", "-g"], QUERY_TIMEOUT).ok())
         .filter_map(|output| path_from(&output))
         .collect()
 }
@@ -82,30 +83,36 @@ fn store(path: PathBuf, cancel: &CancelToken) -> Option<Store> {
 }
 
 /// Los paquetes de npm están en `_cacache`, dentro de la carpeta que da `npm config get cache`.
-fn npm_cache(cancel: &CancelToken) -> Option<Store> {
-    let output = run("npm", &["config", "get", "cache"], QUERY_TIMEOUT).ok()?;
+fn npm_cache(programs: &Programs, cancel: &CancelToken) -> Option<Store> {
+    let output = programs
+        .run("npm", &["config", "get", "cache"], QUERY_TIMEOUT)
+        .ok()?;
     let base = path_from(&output)?;
     let content = base.join("_cacache");
     store(if content.is_dir() { content } else { base }, cancel)
 }
 
-fn pnpm_store(cancel: &CancelToken) -> Option<Store> {
-    let output = run("pnpm", &["store", "path"], QUERY_TIMEOUT).ok()?;
+fn pnpm_store(programs: &Programs, cancel: &CancelToken) -> Option<Store> {
+    let output = programs
+        .run("pnpm", &["store", "path"], QUERY_TIMEOUT)
+        .ok()?;
     store(path_from(&output)?, cancel)
 }
 
-fn npm_globals(cancel: &CancelToken) -> Vec<GlobalPackage> {
+fn npm_globals(programs: &Programs, cancel: &CancelToken) -> Vec<GlobalPackage> {
     let listed = || -> Result<Vec<Listed>, String> {
-        let root = path_from(&run("npm", &["root", "-g"], QUERY_TIMEOUT)?)
+        let root = path_from(&programs.run("npm", &["root", "-g"], QUERY_TIMEOUT)?)
             .ok_or("npm root -g: sin salida")?;
-        let json = run_lenient("npm", &["ls", "-g", "--depth=0", "--json"], QUERY_TIMEOUT)?;
+        let json =
+            programs.run_lenient("npm", &["ls", "-g", "--depth=0", "--json"], QUERY_TIMEOUT)?;
         parse_npm_globals(&json, &root)
     };
     globals(listed(), ToolKind::Npm, cancel)
 }
 
-fn pnpm_globals(cancel: &CancelToken) -> Vec<GlobalPackage> {
-    let listed = run_lenient("pnpm", &["ls", "-g", "--json"], QUERY_TIMEOUT)
+fn pnpm_globals(programs: &Programs, cancel: &CancelToken) -> Vec<GlobalPackage> {
+    let listed = programs
+        .run_lenient("pnpm", &["ls", "-g", "--json"], QUERY_TIMEOUT)
         .and_then(|json| parse_pnpm_globals(&json));
     globals(listed, ToolKind::Pnpm, cancel)
 }

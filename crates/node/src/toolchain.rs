@@ -5,6 +5,7 @@ use std::path::Path;
 
 use midiskscope_core::CancelToken;
 
+use crate::command::Programs;
 use crate::find::{find_projects, SearchEvent};
 use crate::model::{ToolKind, Tools};
 use crate::tools::{clean_cache, global_roots, inspect, is_any_installed};
@@ -26,16 +27,25 @@ pub trait Toolchain: Send + Sync {
 }
 
 /// Las herramientas y el disco de este equipo.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct SystemToolchain;
+#[derive(Clone, Debug, Default)]
+pub struct SystemToolchain {
+    programs: Programs,
+}
+
+impl SystemToolchain {
+    /// Con npm y pnpm donde diga `programs`.
+    pub fn new(programs: Programs) -> Self {
+        Self { programs }
+    }
+}
 
 impl Toolchain for SystemToolchain {
     fn is_installed(&self) -> bool {
-        is_any_installed()
+        is_any_installed(&self.programs)
     }
 
     fn inspect(&self, cancel: &CancelToken) -> Tools {
-        inspect(cancel)
+        inspect(&self.programs, cancel)
     }
 
     fn search(
@@ -44,10 +54,10 @@ impl Toolchain for SystemToolchain {
         cancel: &CancelToken,
         on_event: &mut dyn FnMut(SearchEvent),
     ) -> bool {
-        find_projects(root, &global_roots(), cancel, on_event)
+        find_projects(root, &global_roots(&self.programs), cancel, on_event)
     }
 
     fn clean_cache(&self, kind: ToolKind) -> Result<(), String> {
-        clean_cache(kind)
+        clean_cache(&self.programs, kind)
     }
 }

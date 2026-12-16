@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use gpui_kit::{App, Global};
 use midiskscope_cleaner::DeleteMode;
+use midiskscope_node::{Programs, ToolKind};
 use midiskscope_scanner::ScanOptions;
 use serde::{Deserialize, Serialize};
 
@@ -34,6 +35,13 @@ pub struct Settings {
     pub start_folder: Option<PathBuf>,
     /// Opción con la que empiezan los diálogos de borrado (C7).
     pub delete_mode: DeletePreference,
+    /// Si se apaga, el escaneo salta los archivos y carpetas ocultos (C10).
+    pub show_hidden: bool,
+    /// Dirección del daemon de Docker; `None`, la de la CLI de docker (C10).
+    pub docker_host: Option<String>,
+    /// Ejecutables de npm y pnpm; `None`, los del `PATH` (C10).
+    pub npm_path: Option<PathBuf>,
+    pub pnpm_path: Option<PathBuf>,
 }
 
 /// Modo de borrado por defecto. Cada diálogo deja cambiarlo antes de confirmar.
@@ -75,6 +83,10 @@ impl Default for Settings {
             window: None,
             start_folder: None,
             delete_mode: DeletePreference::Trash,
+            show_hidden: true,
+            docker_host: None,
+            npm_path: None,
+            pnpm_path: None,
         }
     }
 }
@@ -179,6 +191,23 @@ impl Settings {
             cross_file_systems: self.cross_file_systems,
             excluded: self.excluded.clone(),
             fast_ntfs: self.fast_ntfs,
+            skip_hidden: !self.show_hidden,
+        }
+    }
+
+    /// Dónde buscar npm y pnpm.
+    pub fn programs(&self) -> Programs {
+        Programs {
+            npm: self.npm_path.clone(),
+            pnpm: self.pnpm_path.clone(),
+        }
+    }
+
+    /// La ruta elegida para `kind`.
+    pub fn tool_path(&self, kind: ToolKind) -> Option<&PathBuf> {
+        match kind {
+            ToolKind::Npm => self.npm_path.as_ref(),
+            ToolKind::Pnpm => self.pnpm_path.as_ref(),
         }
     }
 

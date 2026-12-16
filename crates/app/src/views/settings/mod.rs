@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -24,15 +25,20 @@ use crate::ui_kit::{view_layout, Segmented};
 
 pub struct SettingsView {
     state: Entity<AppState>,
-    _observe: Subscription,
+    /// Dirección del daemon de Docker (C10).
+    docker_host: Entity<InputState>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl SettingsView {
-    pub fn new(state: Entity<AppState>, cx: &mut Context<Self>) -> Self {
-        let observe = cx.observe(&state, |_, _, cx| cx.notify());
+    pub fn new(state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let (docker_host, input_subscriptions) = tools::docker_host_input(window, cx);
+        let mut subscriptions = vec![cx.observe(&state, |_, _, cx| cx.notify())];
+        subscriptions.extend(input_subscriptions);
         Self {
             state,
-            _observe: observe,
+            docker_host,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -50,6 +56,11 @@ impl SettingsView {
 
     fn set_cross_file_systems(&mut self, cross: bool, cx: &mut Context<Self>) {
         Settings::update(cx, |settings| settings.cross_file_systems = cross);
+        cx.notify();
+    }
+
+    pub(crate) fn set_show_hidden(&mut self, show: bool, cx: &mut Context<Self>) {
+        Settings::update(cx, |settings| settings.show_hidden = show);
         cx.notify();
     }
 
@@ -224,6 +235,7 @@ impl SettingsView {
                 });
             }));
         let cross_label = t("settings-cross-fs", cx);
+        let hidden_label = t("settings-hidden", cx);
         let fast_label = t("settings-fast-ntfs", cx);
         // Solo hay MFT que leer en Windows.
         let fast_ntfs = cfg!(windows).then(|| {
@@ -269,6 +281,17 @@ impl SettingsView {
                     })),
                 cx,
             ))
+            .child(row(
+                hidden_label.clone(),
+                Some(t("settings-hidden-desc", cx)),
+                Switch::new("show-hidden")
+                    .checked(settings.show_hidden)
+                    .accessibility_label(hidden_label)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.set_show_hidden(*checked, cx)
+                    })),
+                cx,
+            ))
             .children(fast_ntfs)
             .child(
                 div()
@@ -298,20 +321,22 @@ impl SettingsView {
         ))
     }
 
-    fn render_advanced(&self, cx: &mut Context<Self>) -> Option<Div> {
-        let dir = logging::log_file()?.parent()?.to_path_buf();
-        let shown: SharedString = dir.display().to_string().into();
-        let open = Button::new("open-logs")
-            .small()
-            .icon(IconName::FolderOpen)
-            .label(t("settings-logs-open", cx))
-            .on_click(move |_, _, cx| cx.open_with_system(&dir));
-        Some(section(t("settings-advanced", cx), cx).child(row(
-            t("settings-logs", cx),
-            Some(shown),
-            open,
-            cx,
-        )))
+    fn render_advanced(&self, settings: &Settings, cx: &mut Context<Self>) -> Div {
+        let logs = logging::log_file()
+            .and_then(|file| Some(file.parent()?.to_path_buf()))
+            .map(|dir| {
+                let shown: SharedString = dir.display().to_string().into();
+                let open = Button::new("open-logs")
+                    .small()
+                    .icon(IconName::FolderOpen)
+                    .label(t("settings-logs-open", cx))
+                    .on_click(move |_, _, cx| cx.open_with_system(&dir));
+                row(t("settings-logs", cx), Some(shown), open, cx)
+            });
+        let tools = self.render_tools(settings, cx);
+        section(t("settings-advanced", cx), cx)
+            .children(tools)
+            .children(logs)
     }
 }
 
@@ -383,7 +408,7 @@ impl Render for SettingsView {
         let scan = self.render_scan(&settings, cx);
         let delete = self.render_delete(&settings, cx);
         let history = self.render_history(&settings, cx);
-        let advanced = self.render_advanced(cx);
+        let advanced = self.render_advanced(&settings, cx);
         view_layout(t(View::Settings.title_key(), cx), cx).child(
             div()
                 .id("settings")
@@ -398,10 +423,12 @@ impl Render for SettingsView {
                 .child(scan)
                 .child(delete)
                 .child(history)
-                .children(advanced),
+                .child(advanced),
         )
     }
 }
+
+mod tools;
 
 #[cfg(test)]
 mod tests;

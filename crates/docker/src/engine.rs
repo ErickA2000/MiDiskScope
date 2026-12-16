@@ -53,10 +53,28 @@ const DEFAULT_DOCKER_HOST: &str = if cfg!(windows) {
 /// Lo que tarda como mucho en responder un daemon que está en marcha.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
-#[derive(Clone, Copy, Debug, Default)]
-pub struct DockerEngine;
+/// Docker del equipo.
+#[derive(Clone, Debug, Default)]
+pub struct DockerEngine {
+    /// Dirección elegida por el usuario; `None`, la de la CLI.
+    host: Option<String>,
+}
 
 impl DockerEngine {
+    /// `host` es la dirección del daemon (`unix:///…`, `npipe:////./pipe/…`, `tcp://…` o la ruta
+    /// del socket). `None` o vacía: la misma que la CLI (`DOCKER_HOST`, contexto activo o
+    /// socket por defecto).
+    pub fn new(host: Option<String>) -> Self {
+        Self {
+            host: host.as_deref().and_then(normalize_host),
+        }
+    }
+
+    /// La dirección elegida, ya completada con su esquema.
+    pub fn host(&self) -> Option<&str> {
+        self.host.as_deref()
+    }
+
     fn block_on<T>(future: impl Future<Output = T>) -> Result<T, String> {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -67,12 +85,15 @@ impl DockerEngine {
 
     /// Conecta como la CLI (`DOCKER_HOST`, contexto o socket por defecto) y acuerda la versión.
     /// Devuelve también la dirección, para mostrarla.
-    async fn connect() -> Result<(Docker, String), LoadError> {
+    async fn connect(&self) -> Result<(Docker, String), LoadError> {
         let unavailable = |error: bollard::errors::Error| match classify(&error, is_installed()) {
             Some(availability) => LoadError::Unavailable(availability),
             None => LoadError::Failed(error.to_string()),
         };
-        let host = resolve_host(DEFAULT_DOCKER_HOST).map_err(unavailable)?;
+        let host = match &self.host {
+            Some(host) => host.clone(),
+            None => resolve_host(DEFAULT_DOCKER_HOST).map_err(unavailable)?,
+        };
         let docker = Docker::connect_with_host(&host).map_err(unavailable)?;
         match tokio::time::timeout(CONNECT_TIMEOUT, docker.negotiate_version()).await {
             Ok(result) => result.map(|docker| (docker, host)).map_err(unavailable),
@@ -171,7 +192,7 @@ impl DockerEngine {
 
 impl Engine for DockerEngine {
     fn availability(&self) -> Availability {
-        let result = Self::block_on(Self::connect());
+        let result = Self::block_on(self.connect());
         match result {
             Ok(Ok(_)) => Availability::Available,
             Ok(Err(LoadError::Unavailable(availability))) => availability,
@@ -182,7 +203,7 @@ impl Engine for DockerEngine {
 
     fn snapshot(&self) -> Result<Snapshot, LoadError> {
         Self::block_on(async {
-            let (docker, host) = Self::connect().await?;
+            let (docker, host) = self.connect().await?;
             Self::load(&docker, &host)
                 .await
                 .map_err(|error| match classify(&error, true) {
@@ -195,10 +216,30 @@ impl Engine for DockerEngine {
 
     fn remove(&self, target: &Target) -> Result<Option<u64>, String> {
         Self::block_on(async {
-            let (docker, _) = Self::connect().await.map_err(|error| error.to_string())?;
+            let (docker, _) = self.connect().await.map_err(|error| error.to_string())?;
             Self::remove_target(&docker, target).await
         })?
     }
+}
+
+/// Completa la dirección que escribe el usuario: una ruta es un socket (`unix://`) o, en
+/// Windows, una tubería con nombre (`npipe://`); `host:puerto` es `tcp://`. `None` si está vacía.
+pub fn normalize_host(host: &str) -> Option<String> {
+    let host = host.trim();
+    if host.is_empty() {
+        return None;
+    }
+    if host.contains("://") {
+        return Some(host.to_owned());
+    }
+    let pipe = host.replace('\\', "/");
+    if pipe.starts_with("//./pipe/") {
+        return Some(format!("npipe://{pipe}"));
+    }
+    if host.starts_with('/') {
+        return Some(format!("unix://{host}"));
+    }
+    Some(format!("tcp://{host}"))
 }
 
 /// Los daemons con la API anterior a la 1.52 usan otro formato en `/system/df`: se lee con
@@ -226,5 +267,41 @@ fn message(error: bollard::errors::Error) -> String {
     match error {
         bollard::errors::Error::DockerResponseServerError { message, .. } => message,
         error => error.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completes_the_address_the_user_types() {
+        assert_eq!(normalize_host("  "), None);
+        assert_eq!(
+            normalize_host("/run/user/1000/docker.sock").as_deref(),
+            Some("unix:///run/user/1000/docker.sock")
+        );
+        assert_eq!(
+            normalize_host(r"\\.\pipe\docker_engine").as_deref(),
+            Some("npipe:////./pipe/docker_engine")
+        );
+        assert_eq!(
+            normalize_host("localhost:2375").as_deref(),
+            Some("tcp://localhost:2375")
+        );
+        assert_eq!(
+            normalize_host(" tcp://10.0.0.2:2376 ").as_deref(),
+            Some("tcp://10.0.0.2:2376")
+        );
+    }
+
+    #[test]
+    fn an_empty_address_uses_the_cli_one() {
+        assert_eq!(DockerEngine::new(Some(String::new())).host(), None);
+        assert_eq!(DockerEngine::new(None).host(), None);
+        assert_eq!(
+            DockerEngine::new(Some("/tmp/d.sock".into())).host(),
+            Some("unix:///tmp/d.sock")
+        );
     }
 }

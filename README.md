@@ -44,7 +44,7 @@ Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren
 `midiskscope-cli` (incluida en los paquetes) usa los mismos crates que la aplicación y habla el mismo idioma que ella (o el de `MIDISKSCOPE_LANG=es|en`). `Ctrl+C` para `scan`, `projects` y `clean run` entre elementos y muestra lo que alcanzó. Todos los subcomandos aceptan `--json`:
 
 ```sh
-midiskscope-cli scan [CARPETA] [--top N] [--exclude RUTA] [--fast-ntfs]
+midiskscope-cli scan [CARPETA] [--top N] [--exclude RUTA] [--skip-hidden] [--fast-ntfs]
 midiskscope-cli clean list
 midiskscope-cli clean run [REGLA…] [--all] [--admin] [--permanent] [--yes]
 midiskscope-cli apps [--top N]
@@ -55,7 +55,7 @@ midiskscope-cli completions bash|zsh|fish|powershell   # los paquetes de Linux y
 
 Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `projects --delete` exige además `--older-than` o `--all`. `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
-La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
+La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto), salvo que se elija otra dirección en Ajustes › Avanzado, donde también se pueden fijar las rutas de npm y pnpm (la CLI usa las mismas). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
 
 ## Licencia
 

@@ -8,10 +8,11 @@ use gpui_kit::{AppContext as _, Context};
 use midiskscope_cleaner::{CleanItem, CleanPlan, CleanReport};
 use midiskscope_core::CancelToken;
 use midiskscope_node::{
-    measure, Project, SearchEvent, SystemToolchain, ToolKind, Toolchain, Tools,
+    measure, Programs, Project, SearchEvent, SystemToolchain, ToolKind, Toolchain, Tools,
 };
 
 use super::{AppState, StateEvent};
+use crate::settings::Settings;
 
 /// Búsqueda de `node_modules` en curso.
 pub struct NodeSearch {
@@ -77,14 +78,16 @@ impl Toolchain for Missing {
     }
 }
 
+/// Las herramientas del equipo. `None` en los tests, que no deben recorrer el disco ni ejecutar
+/// npm o pnpm del equipo.
+fn system_toolchain(programs: Programs) -> Option<Arc<dyn Toolchain>> {
+    (!cfg!(test)).then(|| Arc::new(SystemToolchain::new(programs)) as Arc<dyn Toolchain>)
+}
+
 impl NodeState {
-    pub fn new(root: PathBuf) -> Self {
-        // Los tests no deben recorrer el disco ni ejecutar npm o pnpm del equipo.
-        let toolchain: Arc<dyn Toolchain> = if cfg!(test) {
-            Arc::new(Missing)
-        } else {
-            Arc::new(SystemToolchain)
-        };
+    /// npm y pnpm donde digan `programs`.
+    pub fn new(root: PathBuf, programs: Programs) -> Self {
+        let toolchain = system_toolchain(programs).unwrap_or_else(|| Arc::new(Missing));
         Self::with_toolchain(toolchain, root)
     }
 
@@ -156,6 +159,31 @@ impl NodeState {
 }
 
 impl AppState {
+    /// Guarda la ruta de npm o pnpm (`None`: la del `PATH`) y vuelve a leer las herramientas.
+    /// Los proyectos encontrados siguen ahí.
+    pub fn set_tool_path(&mut self, kind: ToolKind, path: Option<PathBuf>, cx: &mut Context<Self>) {
+        if Settings::get(cx).tool_path(kind) == path.as_ref() {
+            return;
+        }
+        Settings::update(cx, |settings| match kind {
+            ToolKind::Npm => settings.npm_path = path,
+            ToolKind::Pnpm => settings.pnpm_path = path,
+        });
+        if let Some(toolchain) = system_toolchain(Settings::get(cx).programs()) {
+            self.node.toolchain = toolchain;
+        }
+        if let Some(inspecting) = self.node.inspecting.take() {
+            inspecting.cancel();
+        }
+        let had_tools = self.node.tools.take().is_some();
+        self.node.installed = None;
+        self.detect_node(cx);
+        if had_tools {
+            self.inspect_node(cx);
+        }
+        cx.notify();
+    }
+
     /// Comprueba en segundo plano si hay node, npm o pnpm, para la barra lateral.
     pub fn detect_node(&mut self, cx: &mut Context<Self>) {
         let toolchain = self.node.toolchain.clone();

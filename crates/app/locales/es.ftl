@@ -45,6 +45,17 @@ settings-history-title = Historial
 settings-history = Guardar el último escaneo
 settings-history-desc = Se guarda comprimido para compararlo con el siguiente escaneo de la misma carpeta. Al desactivarlo se borra.
 settings-advanced = Avanzado
+settings-hidden = Mostrar archivos ocultos
+settings-hidden-desc = Si se apaga, el escaneo salta los archivos y carpetas cuyo nombre empieza por un punto (en Windows, también los marcados como ocultos) y Explorar no los muestra.
+settings-docker-host = Dirección de Docker
+settings-docker-host-desc = Socket o dirección del daemon. Vacía, la misma que la CLI de docker. Se guarda al pulsar Intro o al salir del campo.
+settings-docker-host-placeholder = Como la CLI de docker
+settings-npm-path = Ruta de npm
+settings-pnpm-path = Ruta de pnpm
+settings-tool-from-path = Se busca en el PATH.
+settings-tool-missing = No existe { $path }: se toma como no instalado.
+settings-tool-choose = Elegir…
+settings-tool-reset = Buscar en el PATH
 settings-logs = Carpeta de registros
 settings-logs-open = Abrir
 

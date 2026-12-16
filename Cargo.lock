@@ -4713,6 +4713,7 @@ dependencies = [
  "midiskscope-i18n",
  "midiskscope-node",
  "midiskscope-scanner",
+ "serde",
  "serde_json",
  "tempfile",
 ]

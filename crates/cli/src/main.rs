@@ -4,6 +4,7 @@
 //! por reglas, siempre con `midiskscope-cleaner` y tras confirmar (o con `--yes`). Nunca
 //! desinstala aplicaciones ni borra nada de Docker.
 
+mod app_settings;
 mod apps;
 mod clean;
 mod completions;

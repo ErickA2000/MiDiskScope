@@ -3,7 +3,7 @@
 use midiskscope_docker::{DockerEngine, Engine};
 
 fn main() {
-    let engine = DockerEngine;
+    let engine = DockerEngine::default();
     println!("Disponibilidad: {:?}", engine.availability());
     match engine.snapshot() {
         Ok(snapshot) => {

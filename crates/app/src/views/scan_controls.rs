@@ -33,9 +33,27 @@ pub fn pick_folder(
     cx: &mut App,
     on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
 ) {
+    pick(true, window, cx, on_pick);
+}
+
+/// Como [`pick_folder`], pero con un archivo.
+pub fn pick_file(
+    window: &mut Window,
+    cx: &mut App,
+    on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
+) {
+    pick(false, window, cx, on_pick);
+}
+
+fn pick(
+    directories: bool,
+    window: &mut Window,
+    cx: &mut App,
+    on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
+) {
     let paths = cx.prompt_for_paths(PathPromptOptions {
-        files: false,
-        directories: true,
+        files: !directories,
+        directories,
         multiple: false,
         prompt: None,
     });

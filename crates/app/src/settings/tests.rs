@@ -64,6 +64,10 @@ fn save_then_load_round_trips() {
         }),
         start_folder: Some(PathBuf::from("/data")),
         delete_mode: DeletePreference::Permanent,
+        show_hidden: false,
+        docker_host: Some("unix:///run/docker.sock".into()),
+        npm_path: Some(PathBuf::from("/opt/npm")),
+        pnpm_path: None,
     };
     settings.save(&file).unwrap();
     assert_eq!(Settings::load(&file), settings);
@@ -178,4 +182,47 @@ fn start_folder_and_delete_mode_default_to_home_and_trash() {
         Path::new("/data")
     );
     assert_eq!(settings.delete_mode.mode(), DeleteMode::Permanent);
+}
+
+#[test]
+fn hidden_files_are_shown_by_default_and_when_missing_from_the_json() {
+    assert!(Settings::default().show_hidden);
+    assert!(!Settings::default().scan_options().skip_hidden);
+    let dir = TempDir::new().unwrap();
+    let file = dir.path().join("settings.json");
+    fs::write(&file, r#"{"theme": "dark"}"#).unwrap();
+    assert!(Settings::load(&file).show_hidden);
+    fs::write(&file, r#"{"show_hidden": false}"#).unwrap();
+    let settings = Settings::load(&file);
+    assert!(!settings.show_hidden);
+    assert!(settings.scan_options().skip_hidden);
+}
+
+#[test]
+fn tool_settings_default_to_none_and_feed_programs_and_tool_path() {
+    let settings = Settings::default();
+    assert_eq!(settings.docker_host, None);
+    assert_eq!(settings.programs(), Programs::default());
+    assert_eq!(settings.tool_path(ToolKind::Npm), None);
+
+    let settings = Settings {
+        npm_path: Some("/opt/npm".into()),
+        pnpm_path: Some("/opt/pnpm".into()),
+        ..Settings::default()
+    };
+    assert_eq!(
+        settings.programs(),
+        Programs {
+            npm: Some("/opt/npm".into()),
+            pnpm: Some("/opt/pnpm".into()),
+        }
+    );
+    assert_eq!(
+        settings.tool_path(ToolKind::Npm),
+        Some(&PathBuf::from("/opt/npm"))
+    );
+    assert_eq!(
+        settings.tool_path(ToolKind::Pnpm),
+        Some(&PathBuf::from("/opt/pnpm"))
+    );
 }

@@ -45,6 +45,17 @@ settings-history-title = History
 settings-history = Keep the last scan
 settings-history-desc = Stored compressed to compare it with the next scan of the same folder. Turning it off deletes it.
 settings-advanced = Advanced
+settings-hidden = Show hidden files
+settings-hidden-desc = When off, the scan skips files and folders whose name starts with a dot (on Windows, also those marked hidden) and Explore doesn't show them.
+settings-docker-host = Docker address
+settings-docker-host-desc = Daemon socket or address. Empty: the same as the docker CLI. Saved when you press Enter or leave the field.
+settings-docker-host-placeholder = Same as the docker CLI
+settings-npm-path = npm path
+settings-pnpm-path = pnpm path
+settings-tool-from-path = Looked up in the PATH.
+settings-tool-missing = { $path } doesn't exist: treated as not installed.
+settings-tool-choose = Choose…
+settings-tool-reset = Look up in the PATH
 settings-logs = Log folder
 settings-logs-open = Open
 

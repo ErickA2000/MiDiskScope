@@ -1,17 +1,21 @@
 //! `docker`: espacio de Docker, solo lectura.
 
-use midiskscope_docker::{Availability, DockerEngine, Engine as _, LoadError, Totals, Usage};
+use midiskscope_docker::{Availability, Engine as _, LoadError, Totals, Usage};
 use serde_json::{json, Value};
 
+use crate::app_settings::ToolPaths;
 use crate::output::{size, Table};
 use crate::text::{t, tr};
 use crate::Common;
 
 pub fn run(common: Common) -> crate::Result {
-    let snapshot = DockerEngine.snapshot().map_err(|error| match error {
-        LoadError::Unavailable(availability) => t(unavailable(availability)),
-        LoadError::Failed(message) => message,
-    })?;
+    let snapshot = ToolPaths::load()
+        .docker()
+        .snapshot()
+        .map_err(|error| match error {
+            LoadError::Unavailable(availability) => t(unavailable(availability)),
+            LoadError::Failed(message) => message,
+        })?;
     if common.json {
         println!("{:#}", totals_json(&snapshot.totals));
     } else {

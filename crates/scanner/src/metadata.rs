@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::fs::Metadata;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -58,4 +59,22 @@ impl FileInfo {
     fn add_system_data(&mut self, _: &Path, _: &Metadata) {
         self.disk = self.size;
     }
+}
+
+/// Si un archivo está oculto: su nombre empieza por `.` o, en Windows, tiene el atributo de
+/// oculto. Es lo mismo que salta la búsqueda de proyectos.
+pub fn is_hidden(name: &OsStr, path: &Path) -> bool {
+    name.as_encoded_bytes().starts_with(b".") || has_hidden_attribute(path)
+}
+
+#[cfg(windows)]
+fn has_hidden_attribute(path: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt as _;
+    const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0)
+}
+
+#[cfg(not(windows))]
+fn has_hidden_attribute(_: &Path) -> bool {
+    false
 }
