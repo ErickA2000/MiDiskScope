@@ -20,6 +20,7 @@ use crate::views::View;
 mod apps;
 mod clean;
 mod docker;
+mod duplicates;
 mod export;
 mod history;
 mod node;
@@ -32,6 +33,7 @@ pub use clean::CleanState;
 #[cfg(test)]
 pub(crate) use docker::fake::{snapshot as fake_snapshot, FakeEngine};
 pub use docker::DockerState;
+pub use duplicates::{DuplicatesState, MIN_DUPLICATE_SIZE};
 pub use export::{Export, ExportFormat};
 pub use history::ScanHistory;
 #[cfg(test)]
@@ -162,6 +164,7 @@ pub struct AppState {
     pub docker: DockerState,
     pub node: NodeState,
     pub apps: AppsState,
+    pub duplicates: DuplicatesState,
     /// Bytes borrados definitivamente en esta sesión.
     pub freed: u64,
     protected: ProtectedPaths,
@@ -187,6 +190,7 @@ impl AppState {
             clean: CleanState::default(),
             docker: DockerState::new(settings.docker_host.clone()),
             apps: AppsState::default(),
+            duplicates: DuplicatesState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),
             history_dir: history::history_dir(),
@@ -238,6 +242,7 @@ impl AppState {
         let tree = SharedTree::new(Tree::new(root.clone()));
         let cancel = CancelToken::new();
         let (events, received) = flume::unbounded();
+        self.duplicates.clear();
         self.scan = Some(Scan {
             root,
             tree: tree.clone(),
@@ -312,6 +317,8 @@ impl AppState {
             inspecting.cancel();
         } else if let Some(loading) = &self.apps.loading {
             loading.cancel();
+        } else if let Some(search) = &self.duplicates.search {
+            search.cancel.cancel();
         }
     }
 
@@ -431,6 +438,7 @@ impl AppState {
                 this.deleting = None;
                 this.apply_removed(insights);
                 this.forget_node_modules(&report);
+                this.forget_duplicates(&report);
                 if mode == DeleteMode::Permanent {
                     this.freed += report.done_size();
                 }

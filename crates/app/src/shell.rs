@@ -18,7 +18,8 @@ use crate::status_bar::StatusBar;
 use crate::theme::ThemePreference;
 use crate::ui_kit::NavItem;
 use crate::views::{
-    AppsView, CleanView, DockerView, ExploreView, NodeView, SettingsView, SummaryView, View,
+    AppsView, CleanView, DockerView, DuplicatesView, ExploreView, NodeView, SettingsView,
+    SummaryView, View,
 };
 use crate::window_geometry::{self, WindowGeometry};
 
@@ -31,6 +32,7 @@ pub struct Shell {
     docker: Entity<DockerView>,
     node: Entity<NodeView>,
     apps: Entity<AppsView>,
+    duplicates: Entity<DuplicatesView>,
     /// La que muestra la barra lateral, para repintar solo cuando cambia.
     docker_availability: Option<Availability>,
     /// Sin node, npm ni pnpm y sin proyectos encontrados ([`crate::state::NodeState::is_unavailable`]).
@@ -73,6 +75,7 @@ impl Shell {
         let docker = cx.new(|cx| DockerView::new(state.clone(), cx));
         let node = cx.new(|cx| NodeView::new(state.clone(), cx));
         let apps = cx.new(|cx| AppsView::new(state.clone(), window, cx));
+        let duplicates = cx.new(|cx| DuplicatesView::new(state.clone(), cx));
         let views = View::ALL.map(|view| {
             let entity: AnyView = match view {
                 View::Summary => cx.new(|cx| SummaryView::new(state.clone(), cx)).into(),
@@ -81,6 +84,7 @@ impl Shell {
                 View::Docker => docker.clone().into(),
                 View::Node => node.clone().into(),
                 View::Apps => apps.clone().into(),
+                View::Duplicates => duplicates.clone().into(),
                 View::Settings => cx
                     .new(|cx| SettingsView::new(state.clone(), window, cx))
                     .into(),
@@ -96,6 +100,7 @@ impl Shell {
             docker,
             node,
             apps,
+            duplicates,
             docker_availability: None,
             node_unavailable: false,
             views,
@@ -130,6 +135,9 @@ impl Shell {
                     state.load_node(cx);
                 }
             });
+        } else if view == View::Duplicates {
+            self.duplicates
+                .update(cx, |duplicates, cx| duplicates.focus(window, cx));
         } else if view == View::Apps {
             self.apps.update(cx, |apps, cx| apps.focus(window, cx));
             self.state.update(cx, |state, cx| {
@@ -178,6 +186,7 @@ impl Shell {
                     state.load_apps(cx);
                 }
             }),
+            View::Duplicates => self.state.update(cx, |state, cx| state.find_duplicates(cx)),
             View::Settings => {}
         }
     }
@@ -333,6 +342,9 @@ impl Render for Shell {
             .on_action(
                 cx.listener(|this, _: &GoToNode, window, cx| this.go_to(View::Node, window, cx)),
             )
+            .on_action(cx.listener(|this, _: &GoToDuplicates, window, cx| {
+                this.go_to(View::Duplicates, window, cx)
+            }))
             .on_action(cx.listener(|this, _: &GoToSettings, window, cx| {
                 this.go_to(View::Settings, window, cx)
             }))

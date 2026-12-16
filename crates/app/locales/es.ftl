@@ -4,6 +4,27 @@ view-clean = Limpieza
 view-apps = Aplicaciones
 view-docker = Docker
 view-node = Proyectos
+view-duplicates = Duplicados
+duplicates-subtitle = { $n ->
+    [one] 1 grupo
+   *[other] { $n } grupos
+} · { $size } recuperables
+duplicates-find = Buscar duplicados
+duplicates-grouping = Agrupando los archivos por tamaño…
+duplicates-progress = Comparando archivos: { $done } de { $total }
+duplicates-no-scan-title = Aún no has escaneado nada
+duplicates-no-scan = Los duplicados se buscan en el último escaneo. Escanea una carpeta o una unidad en Explorar.
+duplicates-start-title = Busca archivos repetidos
+duplicates-start = Se comparan los archivos de { $size } o más del último escaneo: primero por tamaño y luego por contenido. No se borra nada sin tu confirmación.
+duplicates-none-title = No hay duplicados
+duplicates-none = Ningún archivo de { $size } o más está repetido en este escaneo.
+duplicates-outdated = El escaneo cambió desde la búsqueda: busca de nuevo para ver los grupos al día.
+duplicates-group = { $n } copias de { $size }
+duplicates-group-frees = libera { $size }
+duplicates-select = Marcar { $name }
+duplicates-select-copies = Marcar copias
+duplicates-clear-selection = Desmarcar
+duplicates-delete = Borrar marcados…
 view-settings = Ajustes
 
 view-docker-empty = Aquí verás el espacio de imágenes, contenedores, volúmenes y caché de build.

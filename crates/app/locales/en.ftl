@@ -4,6 +4,27 @@ view-clean = Clean up
 view-apps = Applications
 view-docker = Docker
 view-node = Projects
+view-duplicates = Duplicates
+duplicates-subtitle = { $n ->
+    [one] 1 group
+   *[other] { $n } groups
+} · { $size } reclaimable
+duplicates-find = Find duplicates
+duplicates-grouping = Grouping files by size…
+duplicates-progress = Comparing files: { $done } of { $total }
+duplicates-no-scan-title = You have not scanned anything yet
+duplicates-no-scan = Duplicates are searched in the last scan. Scan a folder or a drive in Explore.
+duplicates-start-title = Find repeated files
+duplicates-start = Files of { $size } or more from the last scan are compared: first by size and then by content. Nothing is deleted without your confirmation.
+duplicates-none-title = No duplicates
+duplicates-none = No file of { $size } or more is repeated in this scan.
+duplicates-outdated = The scan changed since the search: search again to see up-to-date groups.
+duplicates-group = { $n } copies of { $size }
+duplicates-group-frees = frees { $size }
+duplicates-select = Mark { $name }
+duplicates-select-copies = Mark copies
+duplicates-clear-selection = Unmark
+duplicates-delete = Delete marked…
 view-settings = Settings
 
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
