@@ -8,6 +8,7 @@
 
 mod command;
 mod find;
+mod kinds;
 mod model;
 mod parse;
 mod toolchain;

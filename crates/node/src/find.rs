@@ -1,4 +1,4 @@
-//! Búsqueda de carpetas `node_modules` y `target` de Rust bajo una ruta.
+//! Búsqueda de carpetas `node_modules`, `target` de Rust y otras de compilación bajo una ruta.
 
 use std::fs::{self, DirEntry};
 use std::path::{Path, PathBuf};
@@ -6,6 +6,7 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use midiskscope_core::CancelToken;
 
+use crate::kinds::build_kind;
 use crate::model::{Manager, Project};
 use crate::usage::measure;
 
@@ -22,12 +23,12 @@ pub enum SearchEvent {
 /// Carpetas del sistema que no tiene sentido recorrer.
 const SKIPPED: &[&str] = &["/proc", "/sys", "/dev", "/run"];
 
-/// Busca proyectos con `node_modules` (o con `target`, los de Rust) bajo `root` y avisa de
-/// cada uno al encontrarlo.
+/// Busca proyectos con `node_modules` (o con otra carpeta de compilación: `target` de Rust,
+/// `.venv`, `build` de Gradle…) bajo `root` y avisa de cada una al encontrarla.
 ///
-/// No entra en `node_modules` (ni en los anidados), en `target`, en carpetas ocultas ni en
-/// enlaces simbólicos. Una carpeta `target` solo cuenta si la creó Cargo: tiene `CACHEDIR.TAG`
-/// y está junto a un `Cargo.toml`. Las carpetas `node_modules` de `excluded` (las de los paquetes globales) no se
+/// No entra en esas carpetas, en las ocultas ni en enlaces simbólicos. Cada tipo solo cuenta
+/// con su señal (ver `kinds.rs`): `target`, por ejemplo, si tiene `CACHEDIR.TAG` y está junto
+/// a un `Cargo.toml`. Las carpetas `node_modules` de `excluded` (las de los paquetes globales) no se
 /// devuelven: borrarlas desinstalaría esos paquetes. Devuelve `false` si se canceló.
 pub fn find_projects(
     root: &Path,
@@ -63,8 +64,8 @@ pub fn find_projects(
                     return false;
                 }
                 on_event(SearchEvent::Found(project));
-            } else if entry.file_name() == "target" && is_cargo_target(&dir) {
-                let project = project(&dir, Manager::Cargo, cancel);
+            } else if let Some(kind) = build_kind(&dir, &entry.file_name().to_string_lossy()) {
+                let project = project(&dir, kind, cancel);
                 if cancel.is_cancelled() {
                     return false;
                 }
@@ -107,17 +108,18 @@ fn has_hidden_attribute(_: &DirEntry) -> bool {
     false
 }
 
-/// `true` si `dir/target` es la carpeta de compilación de Cargo.
-fn is_cargo_target(dir: &Path) -> bool {
-    dir.join("Cargo.toml").is_file() && dir.join("target/CACHEDIR.TAG").is_file()
-}
-
 /// Lee un proyecto y mide su carpeta de dependencias o de compilación.
 pub(crate) fn project(dir: &Path, manager: Manager, cancel: &CancelToken) -> Project {
     let usage = measure(&dir.join(manager.build_dir()), cancel);
     let name = match manager {
         Manager::Cargo => crate_name(dir),
-        _ => package_name(dir),
+        Manager::Npm
+        | Manager::Pnpm
+        | Manager::Yarn
+        | Manager::Unknown
+        | Manager::Next
+        | Manager::Dist => package_name(dir),
+        _ => None,
     };
     Project {
         name: name.unwrap_or_else(|| {

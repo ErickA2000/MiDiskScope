@@ -147,7 +147,7 @@ summary-categories = Por categoría
 summary-reclaimable = Recuperable
 summary-reclaim-system = Temporales y cachés del sistema
 summary-reclaim-docker = Docker
-summary-reclaim-node = node_modules, carpetas target de Rust y cachés de npm / pnpm
+summary-reclaim-node = node_modules, carpetas de compilación (Rust, Python, Gradle…) y cachés de npm / pnpm
 summary-reclaim-hint = Aún sin calcular
 summary-largest = 20 archivos más grandes
 summary-no-files = No hay archivos en esta carpeta.
@@ -468,7 +468,7 @@ node-packages = { $n ->
     [one] 1 paquete
    *[other] { $n } paquetes
 }
-node-tab-projects = Proyectos (node_modules y target)
+node-tab-projects = Proyectos (node_modules y compilación)
 node-tab-globals = Globales
 node-search-in = Buscar en
 node-change = Cambiar
@@ -484,8 +484,8 @@ node-age-30 = > 30 días
 node-age-90 = > 90 días
 node-age-365 = > 1 año
 node-pnpm-note = En proyectos de pnpm la mayor parte de node_modules está enlazada al store; borrar aquí libera poco espacio. Mostramos lo que se libera de verdad, sin contar los enlaces duros.
-node-searching = Buscando carpetas node_modules y target…
-node-none = No hay carpetas node_modules ni target de Rust en esta carpeta.
+node-searching = Buscando carpetas node_modules y de compilación…
+node-none = No hay carpetas node_modules ni de compilación en esta carpeta.
 node-none-filtered = Ningún proyecto cumple el filtro de antigüedad.
 node-select-all = Seleccionar todos
 node-select = Seleccionar { $name }

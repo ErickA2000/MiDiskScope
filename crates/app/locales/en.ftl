@@ -147,7 +147,7 @@ summary-categories = By category
 summary-reclaimable = Reclaimable
 summary-reclaim-system = System temporary files and caches
 summary-reclaim-docker = Docker
-summary-reclaim-node = node_modules, Rust target folders and npm / pnpm caches
+summary-reclaim-node = node_modules, build folders (Rust, Python, Gradle…) and npm / pnpm caches
 summary-reclaim-hint = Not calculated yet
 summary-largest = 20 largest files
 summary-no-files = There are no files in this folder.
@@ -468,7 +468,7 @@ node-packages = { $n ->
     [one] 1 package
    *[other] { $n } packages
 }
-node-tab-projects = Projects (node_modules and target)
+node-tab-projects = Projects (node_modules and builds)
 node-tab-globals = Globals
 node-search-in = Search in
 node-change = Change
@@ -481,8 +481,8 @@ node-age-30 = > 30 days
 node-age-90 = > 90 days
 node-age-365 = > 1 year
 node-pnpm-note = In pnpm projects most of node_modules is linked to the store; deleting it here frees little space. We show what is really freed, without counting hard links.
-node-searching = Searching for node_modules and target folders…
-node-none = There are no node_modules or Rust target folders in this folder.
+node-searching = Searching for node_modules and build folders…
+node-none = There are no node_modules or build folders in this folder.
 node-none-filtered = No project matches the age filter.
 node-select-all = Select all
 node-select = Select { $name }
