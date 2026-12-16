@@ -397,6 +397,7 @@ mod tests {
             ("ctrl-4", View::Apps),
             ("ctrl-5", View::Docker),
             ("ctrl-6", View::Node),
+            ("ctrl-7", View::Duplicates),
             ("ctrl-,", View::Settings),
             ("ctrl-1", View::Summary),
         ] {
