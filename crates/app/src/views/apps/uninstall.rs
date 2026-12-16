@@ -55,13 +55,7 @@ pub(super) fn command_popover(
         )
         .content(move |_, _, cx| {
             let theme = cx.theme();
-            let (muted, secondary, border, background) = (
-                theme.muted_foreground,
-                theme.text_secondary(),
-                theme.border,
-                theme.background,
-            );
-            let mono = theme.mono_font_family.clone();
+            let (muted, secondary) = (theme.muted_foreground, theme.text_secondary());
             let command = command.clone();
             div()
                 .w(px(400.))
@@ -99,38 +93,7 @@ pub(super) fn command_popover(
                         .line_height(px(18.))
                         .child(t("apps-no-uninstall", cx)),
                 )
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.))
-                        .h(px(36.))
-                        .pl(px(12.))
-                        .pr(px(6.))
-                        .border_1()
-                        .border_color(border)
-                        .rounded(px(4.))
-                        .bg(background)
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .truncate()
-                                .font_family(mono)
-                                .text_size(px(12.))
-                                .child(command.clone()),
-                        )
-                        .child(
-                            Button::new("apps-copy-command")
-                                .small()
-                                .icon(IconName::Copy)
-                                .label(t("action-copy", cx))
-                                .on_click(move |_, _, cx| {
-                                    let text = command.to_string();
-                                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                                }),
-                        ),
-                )
+                .child(command_box("apps-copy-command".into(), command, cx))
                 .child(
                     div()
                         .text_size(px(12.))
@@ -138,4 +101,39 @@ pub(super) fn command_popover(
                         .child(details.clone()),
                 )
         })
+}
+
+/// El comando en letra monoespaciada, con un botón para copiarlo.
+pub(super) fn command_box(id: SharedString, command: SharedString, cx: &App) -> impl IntoElement {
+    let theme = cx.theme();
+    div()
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        .min_h(px(36.))
+        .py(px(4.))
+        .pl(px(12.))
+        .pr(px(6.))
+        .border_1()
+        .border_color(theme.border)
+        .rounded(px(4.))
+        .bg(theme.background)
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .font_family(theme.mono_font_family.clone())
+                .text_size(px(12.))
+                .child(command.clone()),
+        )
+        .child(
+            Button::new(id)
+                .small()
+                .icon(IconName::Copy)
+                .label(t("action-copy", cx))
+                .on_click(move |_, _, cx| {
+                    let text = command.to_string();
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                }),
+        )
 }

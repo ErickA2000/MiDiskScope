@@ -537,6 +537,21 @@ apps-origin = Source: { $source }
 apps-package = package { $package }
 apps-would-free = would free ≈ { $size }
 apps-uninstaller-failed = Could not open the uninstaller of { $name }
+maintenance = Maintenance
+maintenance-title = System maintenance
+maintenance-note = MiDiskScope does not run these commands. Copy them and run them in your terminal if you want to free that space.
+maintenance-kernels = { $n ->
+    [one] { $n } old kernel
+   *[other] { $n } old kernels
+}
+maintenance-flatpak = Unused Flatpak runtimes
+maintenance-flatpak-desc = Runtimes and extensions that no installed application needs anymore.
+maintenance-snap = Old Snap revisions
+maintenance-snap-desc = Snap keeps disabled older versions of each snap. This command removes them and keeps the one in use.
+maintenance-apt-kernels = Old kernels (apt)
+maintenance-apt-kernels-desc = Removes kernels and packages that are no longer needed. apt keeps the running kernel and the newest one.
+maintenance-dnf-kernels = Old kernels (dnf)
+maintenance-dnf-kernels-desc = Removes the kernels older than the newest one. dnf never removes the running one.
 
 history-title = Since the last scan
 history-previous = Previous: { $date }

@@ -41,6 +41,7 @@ gpui_kit::assets::icon_assets!(
         TrendingUp,
         TriangleAlert,
         Usb,
+        Wrench,
     ]
 );
 

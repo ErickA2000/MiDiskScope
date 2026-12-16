@@ -540,6 +540,21 @@ apps-origin = Origen: { $source }
 apps-package = paquete { $package }
 apps-would-free = liberaría ≈ { $size }
 apps-uninstaller-failed = No se pudo abrir el desinstalador de { $name }
+maintenance = Mantenimiento
+maintenance-title = Mantenimiento del sistema
+maintenance-note = MiDiskScope no ejecuta estos comandos. Cópialos y ejecútalos en tu terminal si quieres liberar ese espacio.
+maintenance-kernels = { $n ->
+    [one] { $n } kernel antiguo
+   *[other] { $n } kernels antiguos
+}
+maintenance-flatpak = Runtimes de Flatpak sin usar
+maintenance-flatpak-desc = Runtimes y extensiones que ya no necesita ninguna aplicación instalada.
+maintenance-snap = Revisiones antiguas de Snap
+maintenance-snap-desc = Snap guarda versiones anteriores desactivadas de cada snap. Este comando las quita y deja la que está en uso.
+maintenance-apt-kernels = Kernels antiguos (apt)
+maintenance-apt-kernels-desc = Quita los kernels y paquetes que ya no hacen falta. apt conserva el kernel en uso y el más reciente.
+maintenance-dnf-kernels = Kernels antiguos (dnf)
+maintenance-dnf-kernels-desc = Quita los kernels anteriores al más reciente. dnf nunca quita el que está en uso.
 
 history-title = Desde el último escaneo
 history-previous = Anterior: { $date }
