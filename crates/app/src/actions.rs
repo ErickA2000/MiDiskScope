@@ -26,6 +26,7 @@ actions!(
         MoveToTrash,
         DeleteSelected,
         SelectAll,
+        ToggleRow,
     ]
 );
 
@@ -70,11 +71,18 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("delete", DeleteSelected, docker),
         KeyBinding::new("ctrl-a", SelectAll, docker),
+        KeyBinding::new("up", SelectPrevious, docker),
+        KeyBinding::new("down", SelectNext, docker),
+        KeyBinding::new("space", ToggleRow, docker),
     ]);
 
     let node = Some(NODE_CONTEXT);
     cx.bind_keys([
         KeyBinding::new("delete", DeleteSelected, node),
         KeyBinding::new("ctrl-a", SelectAll, node),
+        KeyBinding::new("up", SelectPrevious, node),
+        KeyBinding::new("down", SelectNext, node),
+        KeyBinding::new("space", ToggleRow, node),
+        KeyBinding::new("ctrl-c", CopyPath, node),
     ]);
 }

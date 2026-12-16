@@ -2,6 +2,7 @@
 
 mod cells;
 mod footer;
+mod keyboard;
 mod quick_clean;
 mod states;
 mod table;
@@ -19,7 +20,9 @@ use midiskscope_docker::Snapshot;
 
 use super::confirm_docker::confirm_docker;
 use super::View;
-use crate::actions::{DeleteSelected, SelectAll, DOCKER_CONTEXT};
+use crate::actions::{
+    DeleteSelected, SelectAll, SelectNext, SelectPrevious, ToggleRow, DOCKER_CONTEXT,
+};
 use crate::format;
 use crate::i18n::{t, tr};
 use crate::state::AppState;
@@ -36,6 +39,8 @@ pub struct DockerView {
     sort: [Sort; Tab::ALL.len()],
     /// Índices de la pestaña actual, ya ordenados; se calculan al pintar.
     rows: Vec<usize>,
+    /// Fila activa de la tabla (posición en `rows`), para el teclado.
+    pub(crate) cursor: Option<usize>,
     _observe: Subscription,
 }
 
@@ -48,6 +53,7 @@ impl DockerView {
             tab: Tab::Images,
             sort: [Sort::default(); Tab::ALL.len()],
             rows: Vec::new(),
+            cursor: None,
             _observe: observe,
         }
     }
@@ -265,6 +271,9 @@ impl DockerView {
                 }),
             )
             .on_action(cx.listener(|this, _: &SelectAll, _, cx| this.select_all(cx)))
+            .on_action(cx.listener(|this, _: &SelectPrevious, _, cx| this.move_cursor(-1, cx)))
+            .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.move_cursor(1, cx)))
+            .on_action(cx.listener(|this, _: &ToggleRow, _, cx| this.toggle_cursor(cx)))
             .size_full()
             .child(content)
             .into_any_element()
@@ -275,3 +284,6 @@ impl DockerView {
 mod design_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod keyboard_tests;

@@ -9,8 +9,9 @@ use gpui_kit::component::tab::{Tab as TabItem, TabBar};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, uniform_list, AnyElement, App, Context, Div, FontWeight, InteractiveElement as _,
-    IntoElement, ParentElement, SharedString, StatefulInteractiveElement as _, Styled, Window,
+    div, px, transparent_black, uniform_list, AnyElement, App, Context, Div, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement as _, Styled, Window,
 };
 use midiskscope_docker::{Removal, Snapshot, Target};
 
@@ -130,7 +131,7 @@ pub fn sorted(snapshot: &Snapshot, tab: Tab, sort: Sort) -> Vec<usize> {
 }
 
 /// Una fila: qué es, si se puede borrar y, si no, por qué.
-fn target(
+pub(super) fn target(
     snapshot: &Snapshot,
     tab: Tab,
     index: usize,
@@ -216,6 +217,7 @@ impl DockerView {
             .selected_index(self.tab.index())
             .on_click(cx.listener(|this, index: &usize, _, cx| {
                 this.tab = Tab::ALL[*index];
+                this.cursor = None;
                 cx.notify();
             }))
             .children(Tab::ALL.map(|tab| {
@@ -360,7 +362,9 @@ impl DockerView {
         index: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let is_cursor = self.cursor == Some(position);
         let theme = cx.theme();
+        let ring = theme.ring;
         let (muted, secondary, hover, selected_bg) = (
             theme.muted_foreground,
             theme.text_secondary(),
@@ -423,7 +427,13 @@ impl DockerView {
             .h(px(36.))
             .rounded(px(4.))
             .when(is_selected, |this| this.bg(selected_bg))
+            .border_1()
+            .border_color(if is_cursor { ring } else { transparent_black() })
             .hover(move |style| style.bg(hover))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.cursor = Some(position);
+                cx.notify();
+            }))
             .map(|this| match check {
                 Some(check) => this.child(check),
                 None => this,

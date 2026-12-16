@@ -90,3 +90,17 @@ impl View {
         }
     }
 }
+
+/// La fila activa tras moverla `delta` en una tabla de `len` filas. Sin fila activa, bajar
+/// lleva a la primera y subir a la última.
+pub(crate) fn step_cursor(cursor: Option<usize>, delta: isize, len: usize) -> Option<usize> {
+    if len == 0 {
+        return None;
+    }
+    let last = len - 1;
+    Some(match cursor {
+        None if delta < 0 => last,
+        None => 0,
+        Some(cursor) => cursor.min(last).saturating_add_signed(delta).min(last),
+    })
+}

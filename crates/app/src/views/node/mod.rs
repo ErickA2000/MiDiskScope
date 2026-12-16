@@ -2,6 +2,7 @@
 
 mod cards;
 mod globals;
+mod keyboard;
 mod projects;
 mod toolbar;
 
@@ -21,7 +22,9 @@ use midiskscope_node::Project;
 
 use super::confirm_delete::confirm_delete;
 use super::View;
-use crate::actions::{DeleteSelected, SelectAll, NODE_CONTEXT};
+use crate::actions::{
+    CopyPath, DeleteSelected, SelectAll, SelectNext, SelectPrevious, ToggleRow, NODE_CONTEXT,
+};
 use crate::i18n::{t, tr};
 use crate::state::AppState;
 use crate::ui_kit::{card, view_layout};
@@ -89,6 +92,8 @@ pub struct NodeView {
     pub(crate) global_sort: GlobalSort,
     /// Índices de los proyectos que se ven, ya ordenados; se calculan al pintar.
     rows: Vec<usize>,
+    /// Fila activa de la tabla de proyectos (posición en `rows`), para el teclado.
+    pub(crate) cursor: Option<usize>,
     _observe: Subscription,
 }
 
@@ -103,6 +108,7 @@ impl NodeView {
             sort: ProjectSort::default(),
             global_sort: GlobalSort::default(),
             rows: Vec::new(),
+            cursor: None,
             _observe: observe,
         }
     }
@@ -225,6 +231,7 @@ impl NodeView {
                     .selected_index(self.tab.index())
                     .on_click(cx.listener(|this, index: &usize, _, cx| {
                         this.tab = NodeTab::ALL[*index];
+                        this.cursor = None;
                         cx.notify();
                     }))
                     .children(tabs),
@@ -274,6 +281,10 @@ impl Render for NodeView {
                 }),
             )
             .on_action(cx.listener(|this, _: &SelectAll, _, cx| this.select_all(cx)))
+            .on_action(cx.listener(|this, _: &SelectPrevious, _, cx| this.move_cursor(-1, cx)))
+            .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.move_cursor(1, cx)))
+            .on_action(cx.listener(|this, _: &ToggleRow, _, cx| this.toggle_cursor(cx)))
+            .on_action(cx.listener(|this, _: &CopyPath, _, cx| this.copy_cursor_path(cx)))
             .size_full()
             .child(layout)
     }
@@ -317,3 +328,6 @@ mod sort_tests;
 
 #[cfg(test)]
 mod missing_tests;
+
+#[cfg(test)]
+mod keyboard_tests;
