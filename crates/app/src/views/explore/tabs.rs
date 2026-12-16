@@ -74,7 +74,7 @@ impl ExploreView {
             .flex()
             .flex_col()
             .flex_none()
-            .h(px(if self.tab == Tab::Filter { 260. } else { 160. }))
+            .h(px(160.))
             .border_t_1()
             .border_color(cx.theme().border)
             .child(bar)
@@ -95,6 +95,7 @@ impl ExploreView {
                 .flex()
                 .flex_col()
                 .flex_1()
+                .w_full()
                 .min_h_0()
                 .child(self.render_filter_bar(cx))
                 .child(self.render_list(count, "filter-none", cx))
@@ -134,6 +135,7 @@ impl ExploreView {
             _ => uniform_list("tab-file-rows", count, cx.processor(Self::render_files)),
         };
         list.flex_1()
+            .w_full()
             .px(px(16.))
             .py(px(4.))
             .text_size(px(12.))
