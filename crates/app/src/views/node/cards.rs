@@ -14,7 +14,6 @@ use midiskscope_node::{Tool, ToolKind};
 use super::NodeView;
 use crate::format;
 use crate::i18n::{t, tr};
-use crate::theme::DesignTokens as _;
 use crate::ui_kit::card;
 use crate::views::confirm_node::confirm_node_cache;
 
@@ -22,8 +21,6 @@ use crate::views::confirm_node::confirm_node_cache;
 enum Value {
     /// Aún sin leer.
     Loading,
-    /// La herramienta no está en el `PATH`.
-    Missing,
     Ready {
         value: SharedString,
         detail: SharedString,
@@ -33,35 +30,58 @@ enum Value {
 }
 
 impl NodeView {
-    pub(super) fn render_cards(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    /// Tarjetas de caché y globales de npm y pnpm. Una vez leídas las herramientas, solo las
+    /// de las que están instaladas (MEJORAS C3); sin ninguna, `None`.
+    pub(super) fn render_cards(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let state = self.state.read(cx);
         let home = state.home.clone();
         let tools = state.node.tools.clone();
         let is_loading = tools.is_none();
         let tool = |kind| tools.as_ref().and_then(|tools| tools.get(kind).cloned());
-        let value = |kind, cache: bool, cx: &App| match tool(kind) {
-            _ if is_loading => Value::Loading,
-            None => Value::Missing,
-            Some(tool) if cache => cache_value(&tool, &home, cx),
-            Some(tool) => globals_value(&tool, cx),
-        };
-        let cards = [
-            (ToolKind::Npm, true, "node-npm-cache"),
-            (ToolKind::Pnpm, true, "node-pnpm-store"),
-            (ToolKind::Npm, false, "node-npm-globals"),
-            (ToolKind::Pnpm, false, "node-pnpm-globals"),
-        ]
-        .map(|(kind, is_cache, key)| {
-            let action = is_cache.then(|| self.clean_button(kind, cx));
-            let value = value(kind, is_cache, cx);
-            stat_card(t(key, cx), value, action, cx)
-        });
-        div()
-            .grid()
-            .grid_cols(4)
-            .gap(px(16.))
-            .flex_none()
-            .children(cards)
+        let cards: Vec<_> = Self::CARDS
+            .into_iter()
+            .filter_map(|(kind, is_cache, key)| {
+                let value = match tool(kind) {
+                    _ if is_loading => Value::Loading,
+                    None => return None,
+                    Some(tool) if is_cache => cache_value(&tool, &home, cx),
+                    Some(tool) => globals_value(&tool, cx),
+                };
+                let action = is_cache.then(|| self.clean_button(kind, cx));
+                Some(stat_card(t(key, cx), value, action, cx))
+            })
+            .collect();
+        (!cards.is_empty()).then(|| {
+            div()
+                .grid()
+                .grid_cols(4)
+                .gap(px(16.))
+                .flex_none()
+                .children(cards)
+        })
+    }
+
+    /// Herramienta, si es la tarjeta de su caché, y clave del título.
+    pub(super) const CARDS: [(ToolKind, bool, &str); 4] = [
+        (ToolKind::Npm, true, "node-npm-cache"),
+        (ToolKind::Pnpm, true, "node-pnpm-store"),
+        (ToolKind::Npm, false, "node-npm-globals"),
+        (ToolKind::Pnpm, false, "node-pnpm-globals"),
+    ];
+
+    /// Claves de las tarjetas que se pintan ahora.
+    #[cfg(test)]
+    pub(super) fn card_keys(&self, cx: &App) -> Vec<&'static str> {
+        let tools = self.state.read(cx).node.tools.clone();
+        Self::CARDS
+            .into_iter()
+            .filter(|(kind, _, _)| {
+                tools
+                    .as_ref()
+                    .is_none_or(|tools| tools.get(*kind).is_some())
+            })
+            .map(|(_, _, key)| key)
+            .collect()
     }
 
     /// «Limpiar» o «Prune»: pide confirmación antes de ejecutar el comando oficial.
@@ -118,7 +138,6 @@ fn stat_card(
     cx: &App,
 ) -> impl IntoElement {
     let theme = cx.theme();
-    let is_missing = matches!(value, Value::Missing);
     let (value, detail, is_path) = match value {
         Value::Loading => (
             div()
@@ -128,18 +147,6 @@ fn stat_card(
                 .child(Spinner::new().small())
                 .into_any_element(),
             None,
-            false,
-        ),
-        Value::Missing => (
-            div()
-                .truncate()
-                .text_size(px(14.))
-                .line_height(px(26.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.text_secondary())
-                .child(t("node-not-in-path", cx))
-                .into_any_element(),
-            Some(t("node-search-still-works", cx)),
             false,
         ),
         Value::Ready {
@@ -164,7 +171,6 @@ fn stat_card(
         .px(px(16.))
         .py(px(12.))
         .min_w_0()
-        .when(is_missing, |this| this.bg(theme.background).border_dashed())
         .child(
             div()
                 .flex()

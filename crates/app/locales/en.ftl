@@ -3,7 +3,7 @@ view-explore = Explore
 view-clean = Clean up
 view-apps = Applications
 view-docker = Docker
-view-node = Node
+view-node = Projects
 view-settings = Settings
 
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
@@ -414,7 +414,7 @@ docker-cancelled = { $n ->
 docker-failed = Could not delete { $item }: { $error }
 
 # Node
-node-title-note = (npm / pnpm)
+node-title-note = (Node · Rust)
 node-selected = Selected:
 node-inspecting = Reading npm and pnpm…
 node-no-tools = npm and pnpm are not in the PATH
@@ -429,8 +429,6 @@ node-packages = { $n ->
     [one] 1 package
    *[other] { $n } packages
 }
-node-not-in-path = Not found in the PATH
-node-search-still-works = Searching for node_modules and target folders still works.
 node-tab-projects = Projects (node_modules and target)
 node-tab-globals = Globals
 node-search-in = Search in

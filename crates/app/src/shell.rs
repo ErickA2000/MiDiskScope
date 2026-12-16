@@ -33,8 +33,8 @@ pub struct Shell {
     apps: Entity<AppsView>,
     /// La que muestra la barra lateral, para repintar solo cuando cambia.
     docker_availability: Option<Availability>,
-    /// `Some(false)` si no hay node, npm ni pnpm.
-    node_installed: Option<bool>,
+    /// Sin node, npm ni pnpm y sin proyectos encontrados ([`crate::state::NodeState::is_unavailable`]).
+    node_unavailable: bool,
     views: [(View, AnyView); View::ALL.len()],
     status_bar: Entity<StatusBar>,
     /// Últimos límites de la ventana, que se guardan al salir.
@@ -59,10 +59,11 @@ impl Shell {
         });
         let observe = cx.observe(&state, |this: &mut Self, state, cx| {
             let state = state.read(cx);
-            let (availability, installed) = (state.docker.availability, state.node.installed);
-            if availability != this.docker_availability || installed != this.node_installed {
+            let (availability, unavailable) =
+                (state.docker.availability, state.node.is_unavailable());
+            if availability != this.docker_availability || unavailable != this.node_unavailable {
                 this.docker_availability = availability;
-                this.node_installed = installed;
+                this.node_unavailable = unavailable;
                 cx.notify();
             }
         });
@@ -94,7 +95,7 @@ impl Shell {
             node,
             apps,
             docker_availability: None,
-            node_installed: None,
+            node_unavailable: false,
             views,
             status_bar: cx.new(|cx| StatusBar::new(state.clone(), cx)),
             state,
@@ -217,7 +218,7 @@ impl Shell {
             View::Docker => self
                 .docker_availability
                 .is_some_and(|a| a != Availability::Available),
-            View::Node => self.node_installed == Some(false),
+            View::Node => self.node_unavailable,
             _ => false,
         };
         NavItem::new(

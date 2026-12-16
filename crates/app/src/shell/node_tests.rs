@@ -17,9 +17,17 @@ fn open_with(
     cx: &mut TestAppContext,
     tools: Tools,
 ) -> (Entity<Shell>, Arc<FakeToolchain>, &mut VisualTestContext) {
+    open_with_projects(cx, tools, fake_projects())
+}
+
+fn open_with_projects(
+    cx: &mut TestAppContext,
+    tools: Tools,
+    projects: Vec<midiskscope_node::Project>,
+) -> (Entity<Shell>, Arc<FakeToolchain>, &mut VisualTestContext) {
     cx.update(crate::init);
     cx.executor().allow_parking();
-    let toolchain = Arc::new(FakeToolchain::new(tools, fake_projects()));
+    let toolchain = Arc::new(FakeToolchain::new(tools, projects));
     let slot = Rc::new(RefCell::new(None));
     let sink = slot.clone();
     let chain = toolchain.clone();
@@ -69,9 +77,22 @@ fn cleaned(kind: ToolKind, result: Result<u64, String>) -> StateEvent {
     StateEvent::NodeCacheCleaned(CacheCleaned { kind, result })
 }
 
+/// Busca proyectos y espera a que termine.
+fn search(shell: &Entity<Shell>, cx: &mut VisualTestContext) {
+    let state = state_of(shell, cx);
+    state.update(cx, |s, cx| s.load_node(cx));
+    wait(cx, &state, |s| s.node.searched && !s.node.is_busy());
+}
+
 #[gpui_kit::test]
-fn the_badge_shows_only_on_node_when_no_tool_is_installed(cx: &mut TestAppContext) {
-    let (shell, _, cx) = open_with(cx, Tools::default());
+fn the_badge_shows_only_without_tools_nor_projects(cx: &mut TestAppContext) {
+    let (shell, _, cx) = open_with_projects(cx, Tools::default(), Vec::new());
+    assert_eq!(
+        badge(&shell, View::Node, cx),
+        None,
+        "antes de buscar no se sabe"
+    );
+    search(&shell, cx);
     let expected = cx.update(|_, cx| t("nav-unavailable", cx).to_string());
     assert_eq!(badge(&shell, View::Node, cx), Some(expected));
     assert_eq!(badge(&shell, View::Clean, cx), None);
@@ -79,8 +100,21 @@ fn the_badge_shows_only_on_node_when_no_tool_is_installed(cx: &mut TestAppContex
 }
 
 #[gpui_kit::test]
+fn projects_without_tools_show_no_badge(cx: &mut TestAppContext) {
+    let (shell, _, cx) = open_with(cx, Tools::default());
+    search(&shell, cx);
+    let state = state_of(&shell, cx);
+    state.read_with(cx, |s, _| {
+        assert_eq!(s.node.installed, Some(false));
+        assert!(!s.node.projects.is_empty());
+    });
+    assert_eq!(badge(&shell, View::Node, cx), None);
+}
+
+#[gpui_kit::test]
 fn there_is_no_badge_when_a_tool_is_installed(cx: &mut TestAppContext) {
-    let (shell, _, cx) = open_with(cx, fake_tools());
+    let (shell, _, cx) = open_with_projects(cx, fake_tools(), Vec::new());
+    search(&shell, cx);
     assert_eq!(
         state_of(&shell, cx).read_with(cx, |s, _| s.node.installed),
         Some(true)
@@ -89,23 +123,16 @@ fn there_is_no_badge_when_a_tool_is_installed(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn there_is_no_badge_before_node_is_checked(cx: &mut TestAppContext) {
-    let (shell, _, cx) = open_with(cx, Tools::default());
-    state_of(&shell, cx).update(cx, |s, _| s.node.installed = None);
-    shell.update(cx, |s, _| s.node_installed = None);
-    assert_eq!(badge(&shell, View::Node, cx), None);
-}
-
-#[gpui_kit::test]
 fn the_badge_follows_the_tools_when_they_appear(cx: &mut TestAppContext) {
-    let (shell, toolchain, cx) = open_with(cx, Tools::default());
+    let (shell, toolchain, cx) = open_with_projects(cx, Tools::default(), Vec::new());
+    search(&shell, cx);
     assert!(badge(&shell, View::Node, cx).is_some());
     *toolchain.tools.lock().unwrap() = fake_tools();
     let state = state_of(&shell, cx);
     state.update(cx, |s, cx| s.inspect_node(cx));
     wait(cx, &state, |s| s.node.tools.is_some() && !s.node.is_busy());
     assert_eq!(badge(&shell, View::Node, cx), None);
-    assert_eq!(shell.read_with(cx, |s, _| s.node_installed), Some(true));
+    assert!(!shell.read_with(cx, |s, _| s.node_unavailable));
 }
 
 #[gpui_kit::test]

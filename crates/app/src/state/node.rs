@@ -104,6 +104,12 @@ impl NodeState {
         }
     }
 
+    /// Si la vista Proyectos no sirve de nada: no hay node, npm ni pnpm y una búsqueda ya
+    /// terminó sin encontrar proyectos (MEJORAS C3). Antes de buscar no se sabe.
+    pub fn is_unavailable(&self) -> bool {
+        self.installed == Some(false) && self.searched && self.projects.is_empty()
+    }
+
     /// `build_dir` es la de [`Project::build_dir`].
     pub fn is_selected(&self, build_dir: &Path) -> bool {
         self.selected.contains(build_dir)

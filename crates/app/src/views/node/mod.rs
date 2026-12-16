@@ -1,4 +1,5 @@
-//! Vista Node (DISENO.md §4.6).
+//! Vista Proyectos (antes «Node»; DISENO.md §4.6): `node_modules`, `target/` de Rust y las
+//! cachés de npm y pnpm.
 
 mod cards;
 mod globals;
@@ -257,7 +258,7 @@ impl Render for NodeView {
             .gap(px(16.))
             .p(px(24.))
             .pb(px(16.))
-            .child(self.render_cards(cx))
+            .children(self.render_cards(cx))
             .child(self.render_tabs(cx));
         let layout = view_layout(t(View::Node.title_key(), cx), cx)
             .title_note(t("node-title-note", cx))
