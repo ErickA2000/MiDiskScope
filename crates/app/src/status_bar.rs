@@ -13,6 +13,7 @@ use gpui_kit::{
     Task, Window,
 };
 use midiskscope_cleaner::DeleteMode;
+use midiskscope_scanner::FastFallback;
 
 use crate::format;
 use crate::i18n::{t, tr};
@@ -25,6 +26,15 @@ pub struct StatusBar {
     /// Mantiene el reloj en marcha aunque el escáner no avise.
     clock: Option<Task<()>>,
     _observe: Subscription,
+}
+
+/// Texto del aviso de que el escaneo rápido de NTFS no se pudo usar.
+fn fallback_key(reason: &FastFallback) -> &'static str {
+    match reason {
+        FastFallback::NoPermission => "scan-fast-permission",
+        FastFallback::NotWholeDrive => "scan-fast-not-drive",
+        FastFallback::Unsupported(_) => "scan-fast-unsupported",
+    }
 }
 
 impl StatusBar {
@@ -173,6 +183,16 @@ impl StatusBar {
         let progress = scan.live_progress();
         if !scan.is_running() {
             let mut elements = self.render_idle(cx);
+            if let Some(reason) = &scan.fast_fallback {
+                elements.push(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_color(cx.theme().warning)
+                        .child(t(fallback_key(reason), cx))
+                        .into_any_element(),
+                );
+            }
             if progress.issues > 0 {
                 elements.push(self.render_issues(progress.issues, cx));
             }
@@ -257,5 +277,47 @@ impl Render for StatusBar {
                     .text_color(theme.muted_foreground)
                     .child(concat!("v", env!("CARGO_PKG_VERSION"))),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::TestAppContext;
+
+    use super::*;
+    use crate::i18n::{set_language, Language};
+
+    fn reasons() -> [FastFallback; 3] {
+        [
+            FastFallback::NoPermission,
+            FastFallback::NotWholeDrive,
+            FastFallback::Unsupported("x".into()),
+        ]
+    }
+
+    #[test]
+    fn each_fallback_reason_has_its_own_key() {
+        let keys: Vec<_> = reasons().iter().map(fallback_key).collect();
+        assert_eq!(
+            keys,
+            [
+                "scan-fast-permission",
+                "scan-fast-not-drive",
+                "scan-fast-unsupported"
+            ]
+        );
+    }
+
+    #[gpui_kit::test]
+    fn fallback_keys_are_translated_in_both_languages(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            for language in [Language::Spanish, Language::English] {
+                set_language(language, cx);
+                for reason in reasons() {
+                    let key = fallback_key(&reason);
+                    assert_ne!(t(key, cx).as_ref(), key, "falta {key}");
+                }
+            }
+        });
     }
 }

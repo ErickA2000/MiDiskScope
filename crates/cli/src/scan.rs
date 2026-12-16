@@ -6,7 +6,8 @@ use std::thread;
 use clap::Args;
 use midiskscope_core::CancelToken;
 use midiskscope_scanner::{
-    scan, Insights, NodeId, Outcome, ScanEvent, ScanOptions, ScanProgress, SharedTree, Tree,
+    scan, FastFallback, Insights, NodeId, Outcome, ScanEvent, ScanOptions, ScanProgress,
+    SharedTree, Tree,
 };
 use serde_json::{json, Value};
 
@@ -65,16 +66,20 @@ pub fn run(args: &ScanArgs) -> crate::Result {
                 outcome,
                 progress,
                 insights,
-            } => finished = Some((outcome, progress, insights)),
+                fast_fallback,
+            } => finished = Some((outcome, progress, insights, fast_fallback)),
         }
     }
     output::progress_done();
     let _ = worker.join();
-    let Some((outcome, progress, insights)) = finished else {
+    let Some((outcome, progress, insights, fast_fallback)) = finished else {
         return Err("the scan stopped unexpectedly".into());
     };
     if let Outcome::Failed(message) = outcome {
         return Err(format!("{}: {message}", root.display()).into());
+    }
+    if let Some(reason) = fast_fallback {
+        eprintln!("note: {}", fallback_note(&reason));
     }
     let tree = tree.read();
     let report = Report::new(&tree, &progress, &insights, args.top);
@@ -84,6 +89,21 @@ pub fn run(args: &ScanArgs) -> crate::Result {
         print!("{}", report.text());
     }
     Ok(())
+}
+
+/// Por qué `--fast-ntfs` no se pudo usar.
+fn fallback_note(reason: &FastFallback) -> String {
+    match reason {
+        FastFallback::NotWholeDrive => {
+            "normal scan: --fast-ntfs only works on a whole NTFS drive (Windows)".into()
+        }
+        FastFallback::NoPermission => {
+            "normal scan: run in an administrator terminal for the fast NTFS scan".into()
+        }
+        FastFallback::Unsupported(reason) => {
+            format!("normal scan: the MFT could not be read ({reason})")
+        }
+    }
 }
 
 /// Lo que se muestra de un escaneo terminado.
@@ -226,6 +246,14 @@ mod tests {
         assert_eq!(json["files"], 3);
         assert_eq!(json["children"][0]["dir"], true);
         assert_eq!(json["children"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn fallback_notes_explain_each_reason() {
+        assert!(fallback_note(&FastFallback::NotWholeDrive).contains("whole NTFS drive"));
+        assert!(fallback_note(&FastFallback::NoPermission).contains("administrator"));
+        let note = fallback_note(&FastFallback::Unsupported("bad MFT".into()));
+        assert!(note.contains("bad MFT"), "{note}");
     }
 
     #[test]

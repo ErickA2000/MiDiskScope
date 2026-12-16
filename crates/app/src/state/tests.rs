@@ -110,6 +110,28 @@ fn new_state_has_no_scan_and_can_not_preview(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn fast_ntfs_on_a_plain_folder_records_the_fallback(cx: &mut TestAppContext) {
+    let (state, dir) = (new_state(cx), sample());
+    cx.update(|cx| Settings::update(cx, |s| s.fast_ntfs = true));
+    scan_and_wait(cx, &state, dir.path());
+    state.read_with(cx, |state, _| {
+        let scan = state.scan.as_ref().unwrap();
+        assert_eq!(scan.status, ScanStatus::Completed);
+        assert_eq!(scan.fast_fallback, Some(FastFallback::NotWholeDrive));
+    });
+}
+
+#[gpui_kit::test]
+fn normal_scan_records_no_fallback(cx: &mut TestAppContext) {
+    let (state, dir) = (new_state(cx), sample());
+    cx.update(|cx| Settings::update(cx, |s| s.fast_ntfs = false));
+    scan_and_wait(cx, &state, dir.path());
+    state.read_with(cx, |state, _| {
+        assert_eq!(state.scan.as_ref().unwrap().fast_fallback, None);
+    });
+}
+
+#[gpui_kit::test]
 fn start_scan_runs_until_completed_with_the_totals(cx: &mut TestAppContext) {
     let (state, dir) = (new_state(cx), sample());
     let before = state.read_with(cx, |s, _| s.revision());

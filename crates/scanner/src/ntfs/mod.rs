@@ -10,6 +10,7 @@ mod record;
 mod volume;
 
 use std::fs::File;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -23,7 +24,9 @@ use crate::tree::SharedTree;
 #[derive(Debug, PartialEq, Eq)]
 pub enum Failure {
     Cancelled,
-    /// No es NTFS, no hay permisos o la MFT no se entiende: toca el recorrido normal.
+    /// Abrir el volumen exige ser administrador: toca el recorrido normal.
+    NoPermission,
+    /// No es NTFS o la MFT no se entiende: toca el recorrido normal.
     Unsupported(String),
 }
 
@@ -59,7 +62,10 @@ pub(crate) fn scan(
     events: &Sender<ScanEvent>,
 ) -> Result<Outcome, Failure> {
     let started = Instant::now();
-    let mut file = File::open(device).map_err(|e| Failure::Unsupported(e.to_string()))?;
+    let mut file = File::open(device).map_err(|e| match e.kind() {
+        io::ErrorKind::PermissionDenied => Failure::NoPermission,
+        _ => Failure::Unsupported(e.to_string()),
+    })?;
     let mut progress = |records| {
         let progress = ScanProgress {
             files: records,

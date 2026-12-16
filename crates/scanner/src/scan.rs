@@ -29,6 +29,17 @@ pub struct ScanOptions {
     pub fast_ntfs: bool,
 }
 
+/// Por qué un escaneo con `fast_ntfs` hizo el recorrido normal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FastFallback {
+    /// La raíz no es una unidad entera (o no es Windows): no hay MFT que leer.
+    NotWholeDrive,
+    /// Abrir la unidad exige administrador.
+    NoPermission,
+    /// No es NTFS o la MFT no se entiende.
+    Unsupported(String),
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ScanProgress {
     pub files: u64,
@@ -55,6 +66,8 @@ pub enum ScanEvent {
         outcome: Outcome,
         progress: ScanProgress,
         insights: Insights,
+        /// Solo si se pidió `fast_ntfs` y no se pudo usar.
+        fast_fallback: Option<FastFallback>,
     },
 }
 
@@ -82,9 +95,13 @@ pub fn scan(
         stack: vec![NodeId::ROOT],
         hard_links: HashSet::new(),
     };
+    let mut fast_fallback = None;
     let outcome = match fast_ntfs(tree, options, cancel, events) {
-        Some(outcome) => outcome,
-        None => scan.run(options, cancel, events),
+        Ok(outcome) => outcome,
+        Err(reason) => {
+            fast_fallback = reason;
+            scan.run(options, cancel, events)
+        }
     };
 
     let mut tree = tree.write();
@@ -102,26 +119,34 @@ pub fn scan(
         outcome,
         progress,
         insights,
+        fast_fallback,
     });
 }
 
-/// El escaneo leyendo la MFT, si se pidió y se puede. `None`: toca el recorrido normal.
+/// El escaneo leyendo la MFT, si se pidió y se puede. `Err`: toca el recorrido normal, con el
+/// motivo si se había pedido el rápido.
 fn fast_ntfs(
     tree: &SharedTree,
     options: &ScanOptions,
     cancel: &CancelToken,
     events: &Sender<ScanEvent>,
-) -> Option<Outcome> {
+) -> Result<Outcome, Option<FastFallback>> {
     if !options.fast_ntfs {
-        return None;
+        return Err(None);
     }
-    let device = ntfs::device_for(tree.read().root())?;
+    let Some(device) = ntfs::device_for(tree.read().root()) else {
+        return Err(Some(FastFallback::NotWholeDrive));
+    };
     match ntfs::scan(tree, &device, options, cancel, events) {
-        Ok(outcome) => Some(outcome),
-        Err(ntfs::Failure::Cancelled) => Some(Outcome::Cancelled),
+        Ok(outcome) => Ok(outcome),
+        Err(ntfs::Failure::Cancelled) => Ok(Outcome::Cancelled),
+        Err(ntfs::Failure::NoPermission) => {
+            tracing::info!("sin permisos para la MFT: recorrido normal");
+            Err(Some(FastFallback::NoPermission))
+        }
         Err(ntfs::Failure::Unsupported(reason)) => {
             tracing::info!(%reason, "sin MFT: recorrido normal");
-            None
+            Err(Some(FastFallback::Unsupported(reason)))
         }
     }
 }

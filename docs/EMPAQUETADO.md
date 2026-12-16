@@ -48,8 +48,25 @@ El nombre del lanzador coincide con el `app_id` de la ventana (`midiskscope`), a
 
 `packaging/icons/` se genera a partir de `crates/app/assets/logo.svg` (PNG de 16 a 512 px e `.ico` para Windows). Si cambia el logo, hay que volver a generarlos y copiar el SVG como `midiskscope.svg`.
 
+## Versiones
+
+Mientras no se cierren B1 (prueba manual en Windows) y B4 de `MEJORAS.md`, la versión es `0.x`. Para publicar: subir la versión en `[workspace.package]` de `Cargo.toml`, regenerar el registro con `git cliff --tag vX.Y.Z -o CHANGELOG.md` (`cargo install git-cliff --locked`; la configuración está en `cliff.toml` y respeta el icono de los commits), commitear y subir la etiqueta `vX.Y.Z`, que dispara `release.yml`.
+
+## Verificar las descargas
+
+Cada release incluye `SHA256SUMS` (lo genera el job `release` sobre todos los paquetes). Para comprobar uno:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS     # Linux
+Get-FileHash .\midiskscope-setup.exe -Algorithm SHA256   # Windows (PowerShell): compara con la línea de SHA256SUMS
+```
+
+## Firma en Windows
+
+Los ejecutables y los instaladores de Windows **no están firmados** hasta que haya un certificado de firma de código; mientras tanto SmartScreen avisa de «editor desconocido» y hay que elegir «Más información → Ejecutar de todas formas». Cuando exista el certificado, el paso irá en el job `windows` de `release.yml` (`signtool sign /fd SHA256 /tr <marca de tiempo>`) sobre `midiskscope*.exe` antes de empaquetar y sobre los instaladores después. El certificado y su contraseña irán como secretos del repositorio, nunca en el código.
+
 ## Limitaciones
 
 - El AppImage no puede ejecutar las reglas de limpieza que piden administrador: `pkexec` ejecuta el auxiliar como root y root no puede leer el sistema de archivos FUSE del AppImage montado por otro usuario. El resto de la aplicación funciona igual; para esas reglas, usa el `.deb` o el `.rpm`.
-- Los paquetes no están firmados.
+- Los paquetes no están firmados con GPG ni con Authenticode (ver «Verificar las descargas» y «Firma en Windows»).
 - Solo x86_64.

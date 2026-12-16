@@ -21,7 +21,7 @@ Complementa a los otros documentos, no los sustituye:
 | Fase | Objetivo | Puntos | Hechos |
 |---|---|---|---|
 | A | Base del proyecto: CI, licencias y dependencias | 5 | 4 (falta A1) |
-| B | Listo para la primera versión pública | 6 | 0 |
+| B | Listo para la primera versión pública | 6 | 4 (faltan B1 y B6) |
 | C | Mejoras rápidas de lo que ya existe | 9 | 0 |
 | D | Rendimiento y escaneo | 4 | 0 |
 | E | Funciones nuevas | 8 | 0 |
@@ -57,22 +57,22 @@ Lo más urgente: sin esto, los cambios llegan a `dev` sin que nadie los comprueb
 
 Lo que hace falta antes de publicar un `v0.1.0` que otros instalen.
 
-- [ ] **B1 · Prueba manual en Windows real** · M
+- [ ] **B1 · Prueba manual en Windows real** · M — *pendiente: necesita un Windows real. La lista ya está escrita en `docs/PRUEBAS_WINDOWS.md`; falta ejecutarla.*
   - **Por qué:** nada de lo específico de Windows se ha ejecutado nunca: el escaneo NTFS por MFT, el interruptor de Ajustes, el desinstalador del registro y la elevación con UAC.
   - **Qué:** lista de comprobación en `docs/PRUEBAS_WINDOWS.md` y ejecutarla en Windows 10 y 11: instalar con NSIS y con MSI, escanear `C:\` con y sin administrador, activar el escaneo rápido, limpiar con UAC, abrir un desinstalador, desinstalar la app.
   - **Hecho cuando:** la lista está completa y los fallos que salgan tienen su punto en este documento.
-- [ ] **B2 · Aviso cuando el escaneo rápido de NTFS no se puede usar** · S
+- [x] **B2 · Aviso cuando el escaneo rápido de NTFS no se puede usar** · S
   - **Por qué:** si el ajuste está activado pero la app no se abrió como administrador, vuelve al escaneo normal sin decir nada.
   - **Qué:** un aviso discreto («Escaneo normal: abre MiDiskScope como administrador para el escaneo rápido») en la barra de estado o en el resumen del escaneo; en la CLI, una línea por stderr. Requiere que `scan` informe de por qué cayó al recorrido normal.
   - **Hecho cuando:** hay test del motivo (`Unsupported`) y texto en `es.ftl` y `en.ftl`.
-- [ ] **B3 · `CHANGELOG.md` y versionado** · S
+- [x] **B3 · `CHANGELOG.md` y versionado** · S
   - **Qué:** `CHANGELOG.md` en formato «Keep a Changelog», generado desde los Conventional Commits con `git-cliff` (el icono de los commits queda en el texto); política de versiones (`0.x` hasta B1 y B4) y el tag `v*` que ya dispara `release.yml`.
-- [ ] **B4 · Sumas SHA-256 y firma de los paquetes** · M
+- [x] **B4 · Sumas SHA-256 y firma de los paquetes** · M
   - **Qué:** publicar `SHA256SUMS` junto a cada release (paso en `release.yml`). Windows: firmar los ejecutables y los instaladores (SmartScreen avisa si no) cuando haya certificado; hasta entonces, documentarlo en `EMPAQUETADO.md`.
-- [ ] **B5 · `SECURITY.md`** · S
+- [x] **B5 · `SECURITY.md`** · S
   - **Por qué:** la herramienta borra archivos y se eleva; conviene un canal para avisar de fallos.
   - **Qué:** versiones con soporte, cómo informar en privado (GitHub Security Advisories) y el modelo de amenazas en pocas líneas: rutas protegidas, auxiliar con conjunto cerrado de operaciones, nunca desinstala.
-- [ ] **B6 · Repaso del checklist de DISENO §12** · S
+- [ ] **B6 · Repaso del checklist de DISENO §12** · S — *pendiente: pide recorrer la app abierta. Revisión previa por código en el seguimiento.*
   - **Por qué:** casi todo está hecho, pero la lista sigue sin marcar.
   - **Qué:** recorrer los ocho puntos con la app abierta, marcar los que cumplen y convertir los que no en puntos de este documento.
 
@@ -178,6 +178,11 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 
 | Punto | Fecha | PR | Notas |
 |---|---|---|---|
+| B5 | 2026-12-16 | — | `SECURITY.md`: versiones con soporte, aviso privado por GitHub Security Advisories y modelo de amenazas. |
+| B4 | 2026-12-16 | — | `release.yml` genera `SHA256SUMS` con todos los paquetes. La firma de Windows queda documentada en `EMPAQUETADO.md` («Firma en Windows») hasta que haya certificado. |
+| B3 | 2026-12-16 | — | `CHANGELOG.md` (Keep a Changelog) y `cliff.toml` para `git-cliff`. El primer `CHANGELOG.md` se generó con un script equivalente porque `git-cliff` no estaba instalado: la primera vez conviene regenerarlo con `git cliff`. Política de versiones en `EMPAQUETADO.md`. |
+| B2 | 2026-12-16 | — | `ScanEvent::Finished` lleva `fast_fallback: Option<FastFallback>` (`NotWholeDrive`, `NoPermission`, `Unsupported`); `ntfs::Failure` gana `NoPermission`. Aviso en la barra de estado y nota por stderr en la CLI. |
+| B1, B6 | — | — | Siguen pendientes. B1: lista en `docs/PRUEBAS_WINDOWS.md`, sin ejecutar. B6, revisión por código de §12: sin colores fijos en las vistas; atajos de §7 enlazados salvo `Espacio` (marcar fila) que no tiene acción propia; textos es/en con tests de claves; el resto (estados de las 7 vistas, árbol/treemap, degradación de Docker/Node, teclado completo) requiere verlo con la app abierta. |
 | A5 | 2026-12-15 | — | El paso `clippy -D warnings` ya corre en `windows-latest` (matriz de `ci.yml`); se anota en el workflow. Cómo comprobarlo desde Linux (`--target x86_64-pc-windows-msvc`) queda en el README hasta que exista `CONTRIBUTING.md` (C9). |
 | A4 | 2026-12-15 | — | `.github/dependabot.yml` (Cargo y Actions, semanal, agrupa minor/patch, PR hacia `dev`, `gpui-kit` excluido). Sus PR solo pasarán CI cuando se haga A1. |
 | A3 | 2026-12-15 | — | `deny.toml` + job `deny` en CI. Licencias permisivas, fuentes solo crates.io, duplicados en aviso. Ignora RUSTSEC-2026-0543 (chrono sin mantenimiento, sin vulnerabilidad). |

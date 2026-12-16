@@ -275,6 +275,29 @@ fn scans_a_volume_file_and_reports_progress() {
     assert!(matches!(missing, Err(Failure::Unsupported(_))));
 }
 
+#[cfg(unix)]
+#[test]
+fn an_unreadable_device_reports_no_permission() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let device = dir.path().join("volume.img");
+    std::fs::write(&device, sample()).unwrap();
+    std::fs::set_permissions(&device, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::File::open(&device).is_ok() {
+        return; // root lo abre igual
+    }
+    let tree = SharedTree::new(Tree::new("/vol"));
+    let (sender, _events) = flume::unbounded();
+    let result = scan(
+        &tree,
+        &device,
+        &ScanOptions::default(),
+        &CancelToken::new(),
+        &sender,
+    );
+    assert_eq!(result, Err(Failure::NoPermission));
+}
+
 #[test]
 fn only_a_drive_root_has_a_volume_to_read() {
     if cfg!(windows) {
