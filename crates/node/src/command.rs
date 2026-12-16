@@ -2,7 +2,7 @@
 
 use std::ffi::OsStr;
 use std::io::Read as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -10,6 +10,72 @@ use std::time::{Duration, Instant};
 pub const QUERY_TIMEOUT: Duration = Duration::from_secs(60);
 /// Lo que puede tardar como mucho una limpieza.
 pub const CLEAN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+
+/// Dónde están npm y pnpm si el usuario lo eligió (DISENO §4.7). Los que no, se buscan en el
+/// `PATH`, igual que node.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Programs {
+    pub npm: Option<PathBuf>,
+    pub pnpm: Option<PathBuf>,
+}
+
+impl Programs {
+    /// Ruta del programa: la elegida si existe (si no existe, ninguna) o la del `PATH`.
+    pub fn find(&self, program: &str) -> Option<PathBuf> {
+        let chosen = match program {
+            "npm" => self.npm.as_ref(),
+            "pnpm" => self.pnpm.as_ref(),
+            _ => None,
+        };
+        match chosen {
+            Some(path) => path.is_file().then(|| path.clone()),
+            None => find(program),
+        }
+    }
+
+    /// Ejecuta `program` y devuelve su salida si termina bien a tiempo.
+    pub fn run(&self, program: &str, args: &[&str], timeout: Duration) -> Result<String, String> {
+        let (success, stdout, stderr) = self.execute(program, args, timeout)?;
+        if success {
+            return Ok(stdout);
+        }
+        let message = stderr.trim();
+        let message = if message.is_empty() {
+            stdout.trim()
+        } else {
+            message
+        };
+        Err(format!("{program} {}: {message}", args.join(" ")))
+    }
+
+    /// Como [`Programs::run`], pero acepta la salida aunque el programa termine con error:
+    /// `npm ls` avisa así de dependencias con problemas y aun así lista los paquetes.
+    pub fn run_lenient(
+        &self,
+        program: &str,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<String, String> {
+        let (_, stdout, stderr) = self.execute(program, args, timeout)?;
+        if stdout.trim().is_empty() {
+            Err(format!("{program} {}: {}", args.join(" "), stderr.trim()))
+        } else {
+            Ok(stdout)
+        }
+    }
+
+    fn execute(
+        &self,
+        program: &str,
+        args: &[&str],
+        timeout: Duration,
+    ) -> Result<(bool, String, String), String> {
+        let path = self
+            .find(program)
+            .ok_or_else(|| format!("{program}: no está en el PATH"))?;
+        execute(&path, program, args, timeout)
+    }
+}
 
 /// Ruta del programa si está en el `PATH`.
 pub fn find(program: &str) -> Option<PathBuf> {
@@ -32,39 +98,13 @@ pub(crate) fn find_in(program: &str, path: &OsStr) -> Option<PathBuf> {
         .find(|candidate| candidate.is_file())
 }
 
-/// Ejecuta `program` y devuelve su salida si termina bien a tiempo.
-pub fn run(program: &str, args: &[&str], timeout: Duration) -> Result<String, String> {
-    let (success, stdout, stderr) = execute(program, args, timeout)?;
-    if success {
-        return Ok(stdout);
-    }
-    let message = stderr.trim();
-    let message = if message.is_empty() {
-        stdout.trim()
-    } else {
-        message
-    };
-    Err(format!("{program} {}: {message}", args.join(" ")))
-}
-
-/// Como [`run`], pero acepta la salida aunque el programa termine con error: `npm ls` avisa
-/// así de dependencias con problemas y aun así lista los paquetes.
-pub fn run_lenient(program: &str, args: &[&str], timeout: Duration) -> Result<String, String> {
-    let (_, stdout, stderr) = execute(program, args, timeout)?;
-    if stdout.trim().is_empty() {
-        Err(format!("{program} {}: {}", args.join(" "), stderr.trim()))
-    } else {
-        Ok(stdout)
-    }
-}
-
 /// Lanza el programa y espera a que termine: si fue bien, su salida y sus errores.
 fn execute(
+    path: &Path,
     program: &str,
     args: &[&str],
     timeout: Duration,
 ) -> Result<(bool, String, String), String> {
-    let path = find(program).ok_or_else(|| format!("{program}: no está en el PATH"))?;
     let mut command = Command::new(path);
     command
         .args(args)
@@ -124,7 +164,24 @@ mod tests {
 
     #[test]
     fn a_missing_program_is_an_error() {
-        let error = run("midiskscope-no-such-tool", &[], QUERY_TIMEOUT).unwrap_err();
+        let error = Programs::default()
+            .run("midiskscope-no-such-tool", &[], QUERY_TIMEOUT)
+            .unwrap_err();
         assert!(error.contains("PATH"), "{error}");
+    }
+
+    #[test]
+    fn a_chosen_path_replaces_the_search_in_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let npm = dir.path().join("my-npm");
+        std::fs::write(&npm, "").unwrap();
+        let programs = Programs {
+            npm: Some(npm.clone()),
+            pnpm: Some(dir.path().join("missing-pnpm")),
+        };
+        assert_eq!(programs.find("npm"), Some(npm));
+        // Una ruta elegida que no existe no cae al `PATH`: la herramienta no está.
+        assert_eq!(programs.find("pnpm"), None);
+        assert_eq!(programs.find("node"), find("node"));
     }
 }

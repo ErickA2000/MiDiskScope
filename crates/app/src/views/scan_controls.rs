@@ -13,6 +13,7 @@ use gpui_kit::{
 };
 
 use crate::i18n::{t, tr};
+use crate::settings::Settings;
 use crate::state::{AppState, ScanStatus};
 use crate::ui_kit::EmptyState;
 
@@ -32,9 +33,27 @@ pub fn pick_folder(
     cx: &mut App,
     on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
 ) {
+    pick(true, window, cx, on_pick);
+}
+
+/// Como [`pick_folder`], pero con un archivo.
+pub fn pick_file(
+    window: &mut Window,
+    cx: &mut App,
+    on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
+) {
+    pick(false, window, cx, on_pick);
+}
+
+fn pick(
+    directories: bool,
+    window: &mut Window,
+    cx: &mut App,
+    on_pick: impl FnOnce(PathBuf, &mut App) + 'static,
+) {
     let paths = cx.prompt_for_paths(PathPromptOptions {
-        files: false,
-        directories: true,
+        files: !directories,
+        directories,
         multiple: false,
         prompt: None,
     });
@@ -104,12 +123,21 @@ pub fn start_screen(state: &Entity<AppState>, text_key: &str, cx: &App) -> impl 
         ScanStatus::Failed(message) => Some((scan.root.clone(), message.clone())),
         _ => None,
     });
-    let home = app.home.clone();
+    let settings = Settings::get(cx);
+    let home = settings.start_folder(&app.home);
     let hint = tr(
         "scan-home-hint",
         [("path", home.display().to_string().into())],
         cx,
     );
+    let scan_label = match &settings.start_folder {
+        None => t("action-scan-home", cx),
+        Some(folder) => {
+            let name = folder.file_name().unwrap_or(folder.as_os_str());
+            let name = name.to_string_lossy().into_owned();
+            tr("action-scan-start", [("name", name.into())], cx)
+        }
+    };
     let screen = match &failed {
         Some((root, message)) => EmptyState::new(
             IconName::CircleX,
@@ -136,7 +164,7 @@ pub fn start_screen(state: &Entity<AppState>, text_key: &str, cx: &App) -> impl 
             Button::new("scan-home")
                 .primary()
                 .icon(IconName::ScanLine)
-                .label(t("action-scan-home", cx))
+                .label(scan_label)
                 .tooltip(hint)
                 .on_click(move |_, _, cx| start_scan(&scan_home, home.clone(), cx)),
         )

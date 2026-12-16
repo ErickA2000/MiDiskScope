@@ -50,3 +50,14 @@ pub fn run_with(root: &Path, cancel: &CancelToken) -> Scanned {
         events: receiver.try_iter().collect(),
     }
 }
+
+pub fn run_options(root: &Path, options: &ScanOptions) -> Scanned {
+    let tree = SharedTree::new(Tree::new(root));
+    let (sender, receiver) = flume::unbounded();
+    scan(&tree, options, &CancelToken::new(), &sender);
+    drop(sender);
+    Scanned {
+        tree,
+        events: receiver.try_iter().collect(),
+    }
+}

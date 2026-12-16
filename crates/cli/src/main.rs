@@ -4,17 +4,22 @@
 //! por reglas, siempre con `midiskscope-cleaner` y tras confirmar (o con `--yes`). Nunca
 //! desinstala aplicaciones ni borra nada de Docker.
 
+mod app_settings;
 mod apps;
 mod clean;
+mod completions;
 mod docker;
 mod output;
 mod projects;
 mod scan;
+mod text;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::OnceLock;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
+use midiskscope_core::CancelToken;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -40,6 +45,11 @@ enum Command {
     Docker(Common),
     /// Projects with node_modules or a Rust target folder.
     Projects(projects::ProjectsArgs),
+    /// Print the shell completion script.
+    Completions(completions::CompletionsArgs),
+    /// Write the manual pages (roff) to a folder.
+    #[command(hide = true)]
+    Manpages(completions::ManpagesArgs),
 }
 
 /// Opciones que comparten todos los subcomandos que listan algo.
@@ -73,32 +83,79 @@ impl<T: std::fmt::Display> From<T> for Failure {
 
 pub type Result<T = ()> = std::result::Result<T, Failure>;
 
-fn main() -> ExitCode {
-    let cli = Cli::parse();
-    let result = match cli.command {
-        Command::Scan(args) => scan::run(&args),
-        Command::Clean(command) => clean::run(&command),
-        Command::Apps(args) => apps::run(&args),
-        Command::Docker(common) => docker::run(common),
-        Command::Projects(args) => projects::run(&args),
-    };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(Failure(message)) => {
-            eprintln!("error: {message}");
+impl Failure {
+    /// El comando se paró con Ctrl+C tras mostrar lo que alcanzó.
+    pub fn cancelled() -> Self {
+        Self(text::t("cancelled-partial"))
+    }
+
+    fn exit_code(&self) -> ExitCode {
+        if self.0 == text::t("cancelled-partial") {
+            ExitCode::from(130)
+        } else {
             ExitCode::FAILURE
         }
     }
 }
 
+/// Token que cancela Ctrl+C (MEJORAS C5). La primera pulsación pide parar entre elementos;
+/// la segunda sale en el acto.
+fn interrupt() -> CancelToken {
+    static TOKEN: OnceLock<CancelToken> = OnceLock::new();
+    TOKEN
+        .get_or_init(|| {
+            let token = CancelToken::new();
+            let handler = token.clone();
+            let installed = ctrlc::set_handler(move || {
+                if handler.is_cancelled() {
+                    std::process::exit(130);
+                }
+                handler.cancel();
+                eprintln!("\n{}", text::t("stopping"));
+            });
+            if let Err(error) = installed {
+                let error = error.to_string();
+                eprintln!("{}", text::tr("ctrlc-warning", [("error", error.into())]));
+            }
+            token
+        })
+        .clone()
+}
+
+fn main() -> ExitCode {
+    let matches = text::localize(cli_command()).get_matches();
+    let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
+    let result = match cli.command {
+        Command::Scan(args) => scan::run(&args, &interrupt()),
+        Command::Clean(command) => clean::run(&command, &interrupt()),
+        Command::Apps(args) => apps::run(&args),
+        Command::Docker(common) => docker::run(common),
+        Command::Projects(args) => projects::run(&args, &interrupt()),
+        Command::Completions(args) => completions::completions(&args),
+        Command::Manpages(args) => completions::manpages(&args),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(failure) => {
+            let message = failure.0.clone();
+            eprintln!("{}", text::tr("error", [("message", message.into())]));
+            failure.exit_code()
+        }
+    }
+}
+
+/// La definición de la línea de comandos, antes de traducir su ayuda.
+fn cli_command() -> clap::Command {
+    Cli::command()
+}
+
 /// La carpeta personal, donde buscan por defecto `scan` y `projects`.
 fn home() -> Result<PathBuf> {
-    dirs::home_dir().ok_or_else(|| Failure("could not find the home folder".into()))
+    dirs::home_dir().ok_or_else(|| Failure(text::t("home-missing")))
 }
 
 #[cfg(test)]
 mod tests {
-    use clap::CommandFactory as _;
 
     use super::*;
 
@@ -124,6 +181,12 @@ mod tests {
         };
         assert_eq!(args.rules, ["a", "b"]);
         assert!(args.deletion.yes && !args.deletion.permanent);
+    }
+
+    #[test]
+    fn only_a_cancellation_exits_with_130() {
+        assert_eq!(Failure::cancelled().exit_code(), ExitCode::from(130));
+        assert_eq!(Failure("boom".into()).exit_code(), ExitCode::FAILURE);
     }
 
     #[test]

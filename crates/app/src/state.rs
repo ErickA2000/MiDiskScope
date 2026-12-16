@@ -171,14 +171,15 @@ impl EventEmitter<StateEvent> for AppState {}
 impl AppState {
     pub fn new(cx: &mut Context<Self>) -> Self {
         let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"));
+        let settings = Settings::get(cx);
         let mut this = Self {
-            node: NodeState::new(home.clone()),
+            node: NodeState::new(home.clone(), settings.programs()),
             home,
             drives: None,
             scan: None,
             deleting: None,
             clean: CleanState::default(),
-            docker: DockerState::default(),
+            docker: DockerState::new(settings.docker_host.clone()),
             apps: AppsState::default(),
             freed: 0,
             protected: ProtectedPaths::for_this_system(),

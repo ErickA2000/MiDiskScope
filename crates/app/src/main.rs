@@ -13,11 +13,11 @@ mod theme;
 mod ui_kit;
 mod views;
 mod widgets;
+mod window_geometry;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
-    application, px, size, App, AppContext as _, Bounds, QuitMode, WindowBounds, WindowDecorations,
-    WindowOptions,
+    application, px, size, App, AppContext as _, QuitMode, WindowDecorations, WindowOptions,
 };
 
 use crate::shell::Shell;
@@ -45,12 +45,11 @@ fn init(cx: &mut App) {
 
 fn open_main_window(cx: &mut App) {
     let mut options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-            None,
-            size(px(1280.), px(800.)),
-            cx,
-        ))),
-        window_min_size: Some(size(px(960.), px(600.))),
+        window_bounds: Some(window_geometry::initial_bounds(cx)),
+        window_min_size: Some(size(
+            px(window_geometry::MIN_SIZE.0),
+            px(window_geometry::MIN_SIZE.1),
+        )),
         app_id: Some("midiskscope".into()),
         // La barra de título es propia: sin esto, KDE y X11 añadirían otra encima.
         window_decorations: Some(WindowDecorations::Client),

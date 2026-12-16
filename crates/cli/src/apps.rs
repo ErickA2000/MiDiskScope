@@ -6,6 +6,7 @@ use midiskscope_core::CancelToken;
 use serde_json::{json, Value};
 
 use crate::output::{self, size, Table};
+use crate::text::t;
 use crate::Common;
 
 #[derive(Args, Debug)]
@@ -18,7 +19,7 @@ pub struct AppsArgs {
 }
 
 pub fn run(args: &AppsArgs) -> crate::Result {
-    output::progress("Reading installed applications…");
+    output::progress(&t("apps-reading"));
     let apps = SystemInventory.load(&CancelToken::new());
     output::progress_done();
     let apps = largest(apps, args.top);
@@ -49,14 +50,14 @@ fn uninstall(app: &App) -> &str {
 
 pub fn table(apps: &[App]) -> String {
     if apps.is_empty() {
-        return "No applications found.\n".into();
+        return format!("{}\n", t("apps-none"));
     }
     let mut table = Table::new(&[
-        ("SIZE", true),
-        ("NAME", false),
-        ("VERSION", false),
-        ("SOURCE", false),
-        ("UNINSTALL WITH", false),
+        ("col-size", true),
+        ("col-name", false),
+        ("col-version", false),
+        ("col-source", false),
+        ("col-uninstall", false),
     ]);
     for app in apps {
         table.row(vec![

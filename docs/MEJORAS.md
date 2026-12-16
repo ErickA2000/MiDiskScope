@@ -22,7 +22,7 @@ Complementa a los otros documentos, no los sustituye:
 |---|---|---|---|
 | A | Base del proyecto: CI, licencias y dependencias | 5 | 4 (falta A1) |
 | B | Listo para la primera versión pública | 6 | 4 (faltan B1 y B6) |
-| C | Mejoras rápidas de lo que ya existe | 9 | 0 |
+| C | Mejoras rápidas de lo que ya existe | 10 | 10 |
 | D | Rendimiento y escaneo | 4 | 0 |
 | E | Funciones nuevas | 8 | 0 |
 | F | Distribución y comunidad | 5 | 0 |
@@ -82,29 +82,32 @@ Lo que hace falta antes de publicar un `v0.1.0` que otros instalen.
 
 Cambios pequeños, casi todos de la interfaz y de la CLI.
 
-- [ ] **C1 · Recordar tamaño y posición de la ventana** · S
+- [x] **C1 · Recordar tamaño y posición de la ventana** · S
   - **Por qué:** DISENO §3 pide abrir con «el último tamaño usado»; hoy siempre abre centrada a 1280×800.
   - **Qué:** guardar los límites de la ventana en `settings.json` (con un tope para que no quede fuera de pantalla si cambió el monitor) y restaurarlos al abrir.
-- [ ] **C2 · Atajos de DISENO §7 que faltan** · S
+- [x] **C2 · Atajos de DISENO §7 que faltan** · S
   - **Qué:** `Ctrl+C` (copiar ruta) en Node, y `Espacio` para marcar o desmarcar la fila en las tablas de Docker y Node. Añadir test de cada atajo con `simulate_keystrokes`.
-- [ ] **C3 · Renombrar la vista «Node» a «Proyectos»** · M
+- [x] **C3 · Renombrar la vista «Node» a «Proyectos»** · M
   - **Por qué:** ya lista `target/` de Rust, pero su título, su atajo (`Ctrl+6`) y su insignia «No disponible» dependen solo de node, npm y pnpm. Quien solo tiene Rust ve «No disponible» aunque la búsqueda le sirva.
   - **Qué:** título «Proyectos» (o «Desarrollo»), la insignia solo cuando falta cualquier herramienta *y* no hay proyectos, y las tarjetas de caché de npm y pnpm solo si existen. Actualizar `DISENO.md` §4.6 y los textos de ambos idiomas.
   - **Cuidado:** mantener el nombre de clave `view-node` o migrarlo a la vez en los dos `.ftl` (los tests exigen las mismas claves).
-- [ ] **C4 · `projects --delete` de la CLI sin filtro** · S
+- [x] **C4 · `projects --delete` de la CLI sin filtro** · S
   - **Por qué:** `midiskscope-cli projects --delete --yes` borra todas las carpetas de todos los proyectos encontrados sin ningún filtro.
   - **Qué:** exigir `--older-than` o `--all` para borrar; sin ellos, listar y avisar.
-- [ ] **C5 · Cancelar limpiamente con Ctrl+C en la CLI** · M
+- [x] **C5 · Cancelar limpiamente con Ctrl+C en la CLI** · M
   - **Qué:** conectar la señal a un `CancelToken` para que `scan`, `projects` y `clean run` paren entre elementos y muestren lo que alcanzaron, en vez de morir a medias.
-- [ ] **C6 · CLI en español** · M
+- [x] **C6 · CLI en español** · M
   - **Qué:** mover `i18n` (Fluent y la detección de idioma) a un crate compartido sin GPUI y usarlo en la CLI, con el mismo idioma que la app.
   - **Cuidado:** la regla «app → dominio → core» exige que ese crate dependa solo de `core`, y los tests de claves deben cubrir también los textos de la CLI.
-- [ ] **C7 · Ajustes que se dejaron fuera en la fase 6** · M
+- [x] **C7 · Ajustes que se dejaron fuera en la fase 6** · M
   - **Qué:** carpeta de inicio del escaneo, modo de borrado por defecto (papelera o permanente), mostrar archivos ocultos y rutas de Docker, npm y pnpm. Empezar por los dos primeros, que son los que más se echan de menos. Cada uno con su prueba y su texto.
-- [ ] **C8 · Autocompletado y página de manual de la CLI** · S
+- [x] **C8 · Autocompletado y página de manual de la CLI** · S
   - **Qué:** `clap_complete` (bash, zsh, fish, PowerShell) y `clap_mangen`, instalados por los paquetes de Linux.
-- [ ] **C9 · `CONTRIBUTING.md`** · S
+- [x] **C9 · `CONTRIBUTING.md`** · S
   - **Qué:** flujo de ramas (`dev`), commits con icono, el ciclo `test-writer` → `test-validator`, cómo comprobar el clippy de Windows desde Linux, dependencias de sistema y el límite de 500 líneas.
+- [x] **C10 · El resto de ajustes de DISENO §4.7** · M
+  - **Por qué:** C7 hizo los dos que más se echaban de menos (carpeta de inicio y modo de borrado).
+  - **Qué:** mostrar archivos ocultos (afecta al escaneo y a Explorar) y las rutas de Docker, npm y pnpm (hoy salen de `DOCKER_HOST`, el contexto activo y el `PATH`). Cada uno con su prueba y su texto.
 
 ---
 
@@ -178,6 +181,16 @@ Una fila por punto terminado, de más reciente a más antiguo. Al cerrar un punt
 
 | Punto | Fecha | PR | Notas |
 |---|---|---|---|
+| C9 | 2026-12-16 | — | `CONTRIBUTING.md`: ramas hacia `dev`, commits con icono, comprobaciones de CI, clippy de Windows desde Linux, ciclo `test-writer` → `test-validator` y reglas del código. Enlazado desde el README. |
+| C8 | 2026-12-16 | — | `midiskscope-cli completions <shell>` (clap_complete) y el comando oculto `manpages <carpeta>` (clap_mangen, una página por subcomando, en inglés). `scripts/package.sh` los genera en `target/release/generated/` y el `.deb` y el `.rpm` los instalan (comprobado con `dpkg -c` y `rpm -qlp`). |
+| C10 | 2026-12-16 | — | Ajuste «Mostrar archivos ocultos» (Escaneo; activado por defecto): si se apaga, `ScanOptions::skip_hidden` salta los nombres con punto y, en Windows, el atributo de oculto (también al leer la MFT), así que Explorar no los muestra. En Avanzado, la dirección de Docker (una ruta se completa a `unix://` o `npipe://`; vacía, la de la CLI) y las rutas de npm y pnpm (vacías, el `PATH`; una ruta que no existe cuenta como no instalada); al cambiarlas se vuelve a comprobar la herramienta. La CLI toma esas rutas del `settings.json` y gana `scan --skip-hidden`. |
+| C7 | 2026-12-16 | — | Ajustes «Carpeta de inicio» (General; `None` es la carpeta personal) y sección «Borrado» con el modo por defecto, con el que empiezan los diálogos de borrado y de limpieza. Ocultos y rutas de herramientas pasan a C10. |
+| C6 | 2026-12-16 | — | Crate nuevo `midiskscope-i18n` (sin dependencias internas): `Language`, `LanguagePreference` y `Catalog` sobre Fluent. La CLI tiene sus `locales/{es,en}.ftl`, toma el idioma de `MIDISKSCOPE_LANG`, del `settings.json` de la app o del sistema, usa coma decimal en español y traduce la ayuda de clap con claves `help-<comando>-<opción>` (un test exige todas). Los errores de clap y el JSON siguen en inglés. |
+| C5 | 2026-12-16 | — | Ctrl+C cancela un `CancelToken` (crate `ctrlc`): `scan` muestra lo leído, `projects` no borra de una búsqueda a medias y `clean` para entre elementos; sale con 130. Un segundo Ctrl+C sale al momento. |
+| C4 | 2026-12-16 | — | `projects --delete` exige `--older-than` o `--all` (nuevo); sin ellos lista, avisa y sale con error sin borrar. |
+| C3 | 2026-12-16 | — | Título «Proyectos» / «Projects» (clave `view-node` sin cambiar) y nota «(Node · Rust)». La insignia solo si no hay node, npm ni pnpm **y** una búsqueda terminó sin proyectos; antes de buscar no sale. Las tarjetas de npm y pnpm solo de las herramientas instaladas. DISENO §4.6 actualizado. |
+| C2 | 2026-12-16 | — | Fila activa en las tablas de Docker y Node: ↑ ↓ la mueven (borde con el color `ring`), un clic la fija, `Espacio` la marca y `Ctrl+C` copia la ruta del proyecto en Node. Al cambiar de pestaña se olvida. |
+| C1 | 2026-12-16 | — | `settings.window` guarda límites y si estaba maximizada al cerrar la ventana o salir (no en cada redimensionado). Al abrir se ajustan a la pantalla principal: nunca más grande que ella ni menor que 960×600, y desplazada para quedar dentro. |
 | B5 | 2026-12-16 | — | `SECURITY.md`: versiones con soporte, aviso privado por GitHub Security Advisories y modelo de amenazas. |
 | B4 | 2026-12-16 | — | `release.yml` genera `SHA256SUMS` con todos los paquetes. La firma de Windows queda documentada en `EMPAQUETADO.md` («Firma en Windows») hasta que haya certificado. |
 | B3 | 2026-12-16 | — | `CHANGELOG.md` (Keep a Changelog) y `cliff.toml` para `git-cliff`. El primer `CHANGELOG.md` se generó con un script equivalente porque `git-cliff` no estaba instalado: la primera vez conviene regenerarlo con `git cliff`. Política de versiones en `EMPAQUETADO.md`. |

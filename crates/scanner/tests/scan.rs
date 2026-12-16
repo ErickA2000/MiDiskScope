@@ -1,8 +1,8 @@
 mod common;
 
-use common::{run, run_with, write};
+use common::{run, run_options, run_with, write};
 use midiskscope_core::{CancelToken, Category};
-use midiskscope_scanner::{NodeId, Outcome, ScanEvent};
+use midiskscope_scanner::{NodeId, Outcome, ScanEvent, ScanOptions};
 use tempfile::TempDir;
 
 #[test]
@@ -277,4 +277,60 @@ mod unix {
         assert_eq!(tree.path(id), dir.path().join(name));
         assert_eq!(tree.node(id).size, 12);
     }
+}
+
+fn hidden_layout(root: &std::path::Path) {
+    write(root.join("visible.txt"), 10);
+    write(root.join(".hidden.txt"), 100);
+    write(root.join(".cache/inner.bin"), 1000);
+    write(root.join("sub/.secret"), 10_000);
+    write(root.join("sub/ok.txt"), 1);
+}
+
+#[test]
+fn skip_hidden_leaves_out_dot_files_and_folders_with_their_sizes() {
+    let dir = TempDir::new().unwrap();
+    hidden_layout(dir.path());
+    let options = ScanOptions {
+        skip_hidden: true,
+        ..ScanOptions::default()
+    };
+    let scanned = run_options(dir.path(), &options);
+
+    assert_eq!(scanned.outcome(), &Outcome::Completed);
+    let tree = scanned.tree.read();
+    assert!(tree.find(&dir.path().join(".hidden.txt")).is_none());
+    assert!(tree.find(&dir.path().join(".cache")).is_none());
+    assert!(tree.find(&dir.path().join(".cache/inner.bin")).is_none());
+    assert!(tree.find(&dir.path().join("sub/.secret")).is_none());
+    assert!(tree.find(&dir.path().join("sub/ok.txt")).is_some());
+    let root = tree.node(NodeId::ROOT);
+    assert_eq!((root.size, root.files), (11, 2));
+}
+
+#[test]
+fn hidden_entries_are_scanned_by_default() {
+    let dir = TempDir::new().unwrap();
+    hidden_layout(dir.path());
+    let scanned = run(dir.path());
+    let tree = scanned.tree.read();
+    assert!(tree.find(&dir.path().join(".cache/inner.bin")).is_some());
+    let root = tree.node(NodeId::ROOT);
+    assert_eq!((root.size, root.files), (11_111, 5));
+}
+
+#[test]
+fn skip_hidden_still_scans_a_hidden_root() {
+    let parent = TempDir::new().unwrap();
+    let root = parent.path().join(".hidden-root");
+    write(root.join("a.txt"), 7);
+    write(root.join(".b"), 3);
+    let options = ScanOptions {
+        skip_hidden: true,
+        ..ScanOptions::default()
+    };
+    let scanned = run_options(&root, &options);
+    let tree = scanned.tree.read();
+    let node = tree.node(NodeId::ROOT);
+    assert_eq!((node.size, node.files), (7, 1));
 }

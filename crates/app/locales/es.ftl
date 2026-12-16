@@ -3,7 +3,7 @@ view-explore = Explorar
 view-clean = Limpieza
 view-apps = Aplicaciones
 view-docker = Docker
-view-node = Node
+view-node = Proyectos
 view-settings = Ajustes
 
 view-docker-empty = Aquí verás el espacio de imágenes, contenedores, volúmenes y caché de build.
@@ -32,10 +32,30 @@ settings-cross-fs-desc = Entrar en otras unidades montadas dentro de la carpeta 
 settings-fast-ntfs = Escaneo rápido de NTFS
 settings-fast-ntfs-desc = Al escanear una unidad entera, lee su tabla de archivos (MFT) de una vez. Solo funciona abriendo MiDiskScope como administrador; si no, se hace el escaneo normal.
 settings-scan-next = Los cambios se aplican en el próximo escaneo.
+settings-start-folder = Carpeta de inicio
+settings-start-folder-home = Tu carpeta personal
+settings-start-folder-change = Cambiar…
+settings-start-folder-reset = Usar la carpeta personal
+settings-delete = Borrado
+settings-delete-mode = Modo por defecto
+settings-delete-mode-desc = Con qué opción empiezan los diálogos de borrado. Se puede cambiar en cada uno.
+settings-delete-trash = Papelera
+settings-delete-permanent = Permanente
 settings-history-title = Historial
 settings-history = Guardar el último escaneo
 settings-history-desc = Se guarda comprimido para compararlo con el siguiente escaneo de la misma carpeta. Al desactivarlo se borra.
 settings-advanced = Avanzado
+settings-hidden = Mostrar archivos ocultos
+settings-hidden-desc = Si se apaga, el escaneo salta los archivos y carpetas cuyo nombre empieza por un punto (en Windows, también los marcados como ocultos) y Explorar no los muestra.
+settings-docker-host = Dirección de Docker
+settings-docker-host-desc = Socket o dirección del daemon. Vacía, la misma que la CLI de docker. Se guarda al pulsar Intro o al salir del campo.
+settings-docker-host-placeholder = Como la CLI de docker
+settings-npm-path = Ruta de npm
+settings-pnpm-path = Ruta de pnpm
+settings-tool-from-path = Se busca en el PATH.
+settings-tool-missing = No existe { $path }: se toma como no instalado.
+settings-tool-choose = Elegir…
+settings-tool-reset = Buscar en el PATH
 settings-logs = Carpeta de registros
 settings-logs-open = Abrir
 
@@ -49,6 +69,7 @@ action-rescan = Reescanear
 action-see = Ver
 action-scan = Escanear
 action-scan-home = Escanear mi carpeta personal
+action-scan-start = Escanear «{ $name }»
 action-choose-folder = Elegir carpeta…
 action-scan-other = Escanear otra…
 action-reveal = Abrir en el gestor
@@ -414,7 +435,7 @@ docker-cancelled = { $n ->
 docker-failed = No se pudo borrar { $item }: { $error }
 
 # Node
-node-title-note = (npm / pnpm)
+node-title-note = (Node · Rust)
 node-selected = Seleccionados:
 node-inspecting = Leyendo npm y pnpm…
 node-no-tools = npm y pnpm no están en el PATH
@@ -429,8 +450,6 @@ node-packages = { $n ->
     [one] 1 paquete
    *[other] { $n } paquetes
 }
-node-not-in-path = No encontrado en el PATH
-node-search-still-works = La búsqueda de carpetas node_modules y target sigue funcionando.
 node-tab-projects = Proyectos (node_modules y target)
 node-tab-globals = Globales
 node-search-in = Buscar en

@@ -9,6 +9,8 @@ use midiskscope_docker::QuickClean;
 use super::fake::{snapshot, FakeEngine};
 use super::*;
 
+mod host;
+
 fn new_state(cx: &mut TestAppContext, engine: Arc<FakeEngine>) -> Entity<AppState> {
     cx.executor().allow_parking();
     let state = cx.new(AppState::new);

@@ -6,8 +6,9 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, uniform_list, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement as _, Styled, Window,
+    div, px, transparent_black, uniform_list, AnyElement, Context, FontWeight,
+    InteractiveElement as _, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement as _, Styled, Window,
 };
 use midiskscope_node::{Manager, Project};
 
@@ -202,7 +203,9 @@ impl NodeView {
         let state = self.state.read(cx);
         let is_selected = state.node.is_selected(&project.build_dir());
         let home = state.home.clone();
+        let is_cursor = self.cursor == Some(position);
         let theme = cx.theme();
+        let ring = theme.ring;
         let (muted, secondary, hover, selected_bg, accent) = (
             theme.muted_foreground,
             theme.text_secondary(),
@@ -253,7 +256,13 @@ impl NodeView {
             .h(px(36.))
             .rounded(px(4.))
             .when(is_selected, |this| this.bg(selected_bg))
+            .border_1()
+            .border_color(if is_cursor { ring } else { transparent_black() })
             .hover(move |style| style.bg(hover))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.cursor = Some(position);
+                cx.notify();
+            }))
             .child(check)
             .child(
                 cell(0, name_w, false)

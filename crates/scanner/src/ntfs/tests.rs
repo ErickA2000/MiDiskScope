@@ -311,3 +311,80 @@ fn only_a_drive_root_has_a_volume_to_read() {
         assert_eq!(device_for(Path::new("/")), None);
     }
 }
+
+const HIDDEN: u32 = 0x2;
+
+fn hidden_volume() -> Vec<u8> {
+    let mut records: Vec<Option<Vec<u8>>> = vec![None; 21];
+    records[4] = dir(5, ".", 0);
+    records[15] = dir(5, "secret", HIDDEN);
+    records[16] = file(16, "inside.txt", resident_data(100, ""));
+    records[17] = file(5, ".dotfile", resident_data(10, ""));
+    records[18] = dir(5, "shown", 0);
+    records[19] = file(19, "kept.txt", resident_data(1, ""));
+    records[20] = file(5, "plain.txt", resident_data(400, ""));
+    volume(records)
+}
+
+fn hidden_tree(skip_hidden: bool) -> Tree {
+    let root = PathBuf::from("/vol");
+    let table = read_mft(
+        &mut Cursor::new(hidden_volume()),
+        &CancelToken::new(),
+        &mut |_| {},
+    )
+    .unwrap();
+    let options = ScanOptions {
+        skip_hidden,
+        ..ScanOptions::default()
+    };
+    let mut tree = Tree::new(&root);
+    assert!(build::build(
+        &mut tree,
+        &table,
+        &options,
+        &CancelToken::new()
+    ));
+    tree
+}
+
+#[test]
+fn skip_hidden_leaves_out_hidden_attribute_and_dot_names_in_the_mft() {
+    let tree = hidden_tree(true);
+    assert_eq!(names(&tree, NodeId::ROOT), ["plain.txt", "shown"]);
+    assert!(node(&tree, "secret/inside.txt").is_none());
+    assert_eq!(tree.node(NodeId::ROOT).size, 401);
+}
+
+#[test]
+fn hidden_entries_stay_in_the_mft_tree_by_default() {
+    let tree = hidden_tree(false);
+    assert_eq!(
+        names(&tree, NodeId::ROOT),
+        [".dotfile", "plain.txt", "secret", "shown"]
+    );
+    assert_eq!(
+        tree.node(node(&tree, "secret/inside.txt").unwrap()).size,
+        100
+    );
+    assert_eq!(tree.node(NodeId::ROOT).size, 511);
+}
+
+#[test]
+fn the_hidden_attribute_is_read_from_standard_information() {
+    let parse = |attributes| {
+        let mut bytes = record(
+            IN_USE,
+            0,
+            &[
+                standard_information(1_700_000_000, attributes),
+                file_name(5, "a", WIN32),
+            ],
+        );
+        Record::parse(&mut bytes, 30).unwrap()
+    };
+    assert!(parse(HIDDEN).is_hidden);
+    assert!(parse(HIDDEN | REPARSE).is_hidden);
+    assert!(!parse(0).is_hidden);
+    assert!(!parse(REPARSE).is_hidden);
+}

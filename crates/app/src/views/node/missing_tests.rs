@@ -48,7 +48,9 @@ fn searching_projects_still_works_without_tools(cx: &mut TestAppContext) {
     load(&env, cx);
     env.state
         .read_with(cx, |s, _| assert_eq!(s.node.projects.len(), 3));
-    // Las tarjetas de «no encontrado» se pintan sin fallar con las dos pestañas.
+    // Sin herramientas no hay tarjetas, y las dos pestañas se pintan sin fallar.
+    let keys = cx.update(|_, cx| env.view.read(cx).card_keys(cx));
+    assert!(keys.is_empty());
     for tab in NodeTab::ALL {
         env.view.update(cx, |v, cx| {
             v.tab = tab;
@@ -66,6 +68,15 @@ fn with_only_npm_the_subtitle_lists_only_what_exists(cx: &mut TestAppContext) {
     let (env, cx) = open_with(cx, tools);
     load(&env, cx);
     assert_eq!(subtitle(&env, cx).as_deref(), Some("npm 10.9.2"));
+    let keys = cx.update(|_, cx| env.view.read(cx).card_keys(cx));
+    assert_eq!(keys, ["node-npm-cache", "node-npm-globals"]);
+}
+
+#[gpui_kit::test]
+fn before_reading_all_four_cards_are_loading(cx: &mut TestAppContext) {
+    let (env, cx) = open_with(cx, fake_tools());
+    let keys = cx.update(|_, cx| env.view.read(cx).card_keys(cx));
+    assert_eq!(keys.len(), 4);
 }
 
 #[gpui_kit::test]

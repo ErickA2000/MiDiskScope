@@ -8,7 +8,7 @@ use jwalk::{DirEntry, Parallelism, WalkDirGeneric};
 use midiskscope_core::{CancelToken, Category, CategoryRules};
 
 use crate::insights::Insights;
-use crate::metadata::FileInfo;
+use crate::metadata::{is_hidden, FileInfo};
 use crate::ntfs;
 use crate::tree::{Node, NodeId, NodeKind, SharedTree, Tree};
 
@@ -27,6 +27,9 @@ pub struct ScanOptions {
     /// En Windows, leer la MFT si la raíz es una unidad NTFS entera (requiere administrador).
     /// Si no se puede, se hace el recorrido normal.
     pub fast_ntfs: bool,
+    /// No recorrer archivos ni carpetas ocultos (nombre que empieza por `.` o, en Windows, el
+    /// atributo de oculto). La raíz se recorre siempre.
+    pub skip_hidden: bool,
 }
 
 /// Por qué un escaneo con `fast_ntfs` hizo el recorrido normal.
@@ -320,6 +323,9 @@ fn walk(root: &Path, device: u64, options: &ScanOptions, cancel: &CancelToken) -
             }
             children.retain(|child| {
                 let Ok(child) = child else { return true };
+                if options.skip_hidden && is_hidden(&child.file_name, &child.path()) {
+                    return false;
+                }
                 !child.file_type.is_dir()
                     || options.excluded.is_empty()
                     || !options.excluded.contains(&child.path())

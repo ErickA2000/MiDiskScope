@@ -12,6 +12,8 @@ const IN_USE: u16 = 0x01;
 const DIRECTORY: u16 = 0x02;
 /// `FILE_ATTRIBUTE_REPARSE_POINT`: enlaces simbólicos, uniones y puntos de montaje.
 const REPARSE_POINT: u32 = 0x400;
+/// `FILE_ATTRIBUTE_HIDDEN`.
+const HIDDEN: u32 = 0x2;
 /// Nombre 8.3 que solo existe por compatibilidad: el archivo ya tiene otro.
 const DOS_NAMESPACE: u8 = 2;
 
@@ -90,6 +92,7 @@ pub struct Record {
     /// Del atributo `$STANDARD_INFORMATION`.
     pub modified: Option<i64>,
     pub is_reparse_point: bool,
+    pub is_hidden: bool,
     pub names: Vec<FileName>,
     /// Solo el primer tramo del `$DATA` sin nombre lleva el tamaño (VCN 0).
     pub data: Option<Data>,
@@ -135,7 +138,9 @@ impl Record {
                     return;
                 };
                 self.modified = u64_at(value, 0x08).map(filetime_to_unix);
-                self.is_reparse_point = u32_at(value, 0x20).is_some_and(|a| a & REPARSE_POINT != 0);
+                let attributes = u32_at(value, 0x20).unwrap_or(0);
+                self.is_reparse_point = attributes & REPARSE_POINT != 0;
+                self.is_hidden = attributes & HIDDEN != 0;
             }
             FILE_NAME if is_resident => {
                 let name = resident_value(attribute).and_then(file_name);

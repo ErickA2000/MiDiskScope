@@ -20,6 +20,7 @@ use super::confirm_delete::{
 };
 use crate::format;
 use crate::i18n::{t, tr};
+use crate::settings::Settings;
 use crate::state::AppState;
 use crate::theme::DesignTokens as _;
 use crate::ui_kit::{admin_badge, risk_badge};
@@ -70,7 +71,7 @@ impl ConfirmClean {
             cancel_focus,
             _subscription: subscription,
         };
-        this.set_mode(DeleteMode::ToTrash, cx);
+        this.set_mode(Settings::get(cx).delete_mode.mode(), cx);
         this
     }
 

@@ -19,6 +19,8 @@ scripts/package.sh                 # Linux: deb, rpm y AppImage. En Windows (Git
 scripts/package.sh rpm             # solo el de Fedora
 ```
 
+Antes de empaquetar, `package.sh` genera con la propia CLI el autocompletado (`midiskscope-cli completions <shell>`) y las páginas de manual (`midiskscope-cli manpages <carpeta>`, en inglés) en `target/release/generated/`. En Windows no se generan: `midiskscope-cli completions powershell` imprime el script para añadirlo al perfil.
+
 Los paquetes quedan en `target/release/packages/`. El flujo `.github/workflows/release.yml` hace lo mismo en CI (a mano o al subir una etiqueta `v*`), comprueba que el `.rpm` se instala con `dnf` en un contenedor `fedora:latest` y, con la etiqueta, los adjunta a un borrador de release.
 
 Para el AppImage, linuxdeploy (que se descarga solo en `~/.cache/.cargo-packager/AppImage`) es a su vez un AppImage: sin FUSE, exporta `APPIMAGE_EXTRACT_AND_RUN=1`. Si un proxy con certificado propio impide la descarga, basta con dejar allí `AppRun-x86_64`, `linuxdeploy-x86_64.AppImage` y `linuxdeploy-plugin-appimage.AppImage` descargados con `curl`.
@@ -40,6 +42,8 @@ El `.rpm` declara las bibliotecas enlazadas (las detecta cargo-generate-rpm) y a
 | Iconos | `/usr/share/icons/hicolor/<tamaño>/apps/midiskscope.png` y `scalable/…/midiskscope.svg` (`packaging/icons/`) |
 | Metadatos AppStream | `/usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml` |
 | Licencias | `LICENSE` y `NOTICE` en `/usr/share/doc/midiskscope/` (`.deb`); `/usr/share/licenses/midiskscope/` (`.rpm`) |
+| Autocompletado de la CLI | bash: `/usr/share/bash-completion/completions/midiskscope-cli`; zsh: `/usr/share/zsh/vendor-completions/` (`.deb`) o `/usr/share/zsh/site-functions/` (`.rpm`); fish: `/usr/share/fish/vendor_completions.d/` |
+| Páginas de manual | `/usr/share/man/man1/midiskscope-cli.1.gz` y una por subcomando (`midiskscope-cli-scan.1.gz`…) |
 | Política de polkit | `/usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy`: `pkexec` muestra un mensaje propio al pedir la contraseña para el auxiliar |
 
 El nombre del lanzador coincide con el `app_id` de la ventana (`midiskscope`), así Wayland asocia la ventana a su icono.

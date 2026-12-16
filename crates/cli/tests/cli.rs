@@ -1,6 +1,6 @@
 //! Ejecuta el binario sobre carpetas temporales. El proceso hijo no usa el entorno del equipo:
 //! `HOME` y las carpetas XDG apuntan a un `TempDir`, `PATH` está vacío (no se ejecuta npm,
-//! pnpm ni docker) y no tiene terminal.
+//! pnpm ni docker) y no tiene terminal. Salvo que se pida otro, el idioma es el inglés.
 
 // En Windows el home no sale de `HOME`: estas pruebas no serían herméticas.
 #![cfg(unix)]
@@ -30,9 +30,17 @@ impl Env {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_midiskscope-cli"))
-            .args(args)
-            .env_clear()
+        self.run_in(args, Some("en"))
+    }
+
+    /// Con `language` en `MIDISKSCOPE_LANG`; sin él, el de los ajustes de la app.
+    fn run_in(&self, args: &[&str], language: Option<&str>) -> Output {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_midiskscope-cli"));
+        command.args(args).env_clear();
+        if let Some(language) = language {
+            command.env("MIDISKSCOPE_LANG", language);
+        }
+        command
             .env("HOME", self.path())
             .env("XDG_CACHE_HOME", self.path().join(".cache"))
             .env("XDG_DATA_HOME", self.path().join(".local/share"))
@@ -98,6 +106,42 @@ fn scan_json_reports_sizes_and_children_of_a_folder() {
     assert_eq!(children[0]["dir"], true);
     assert_eq!(children[0]["size"], 5000);
     assert_eq!(report["largest_files"][0]["size"], 5000);
+}
+
+#[test]
+fn scan_skip_hidden_leaves_out_hidden_folders_and_files() {
+    let env = Env::new();
+    let root = env.path().join("data");
+    write(root.join(".hidden/big.bin"), 5000);
+    write(root.join(".dot.txt"), 50);
+    write(root.join("shown/a.txt"), 100);
+    let path = root.to_str().unwrap();
+
+    let output = env.run(&["scan", path, "--json", "--skip-hidden"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let report = json(&output);
+    assert_eq!(
+        (report["size"].clone(), report["files"].clone()),
+        (100.into(), 1.into())
+    );
+    let children = report["children"].as_array().unwrap();
+    assert_eq!(children.len(), 1);
+    assert!(children[0]["path"].as_str().unwrap().ends_with("shown"));
+    assert!(!stdout(&output).contains(".hidden"));
+}
+
+#[test]
+fn scan_includes_hidden_entries_without_the_flag() {
+    let env = Env::new();
+    let root = env.path().join("data");
+    write(root.join(".hidden/big.bin"), 5000);
+    write(root.join("shown/a.txt"), 100);
+
+    let output = env.run(&["scan", root.to_str().unwrap(), "--json"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let report = json(&output);
+    assert_eq!(report["size"], 5100);
+    assert_eq!(report["files"], 2);
 }
 
 #[test]
@@ -195,6 +239,7 @@ fn projects_delete_without_terminal_and_without_yes_fails_and_keeps_everything()
         "projects",
         root.to_str().unwrap(),
         "--delete",
+        "--all",
         "--permanent",
     ]);
     assert!(!output.status.success());
@@ -213,6 +258,7 @@ fn projects_delete_with_yes_and_permanent_removes_only_the_build_folders() {
         "projects",
         root.to_str().unwrap(),
         "--delete",
+        "--all",
         "--yes",
         "--permanent",
     ]);
@@ -233,6 +279,30 @@ fn projects_delete_with_yes_and_permanent_removes_only_the_build_folders() {
     ] {
         assert!(root.join(kept).exists(), "{kept}");
     }
+}
+
+#[test]
+fn projects_delete_without_a_filter_lists_warns_and_keeps_everything() {
+    let env = Env::new();
+    let root = env.path().join("work");
+    make_projects(&root);
+
+    let output = env.run(&[
+        "projects",
+        root.to_str().unwrap(),
+        "--delete",
+        "--yes",
+        "--permanent",
+    ]);
+    assert!(!output.status.success());
+    assert!(
+        stdout(&output).contains("node_modules"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(stderr(&output).contains("--all"), "{}", stderr(&output));
+    assert!(root.join("rust/target/debug/app").exists());
+    assert!(root.join("web/node_modules/dep/index.js").exists());
 }
 
 #[test]
@@ -336,4 +406,44 @@ fn help_and_version_succeed() {
         assert!(stdout(&help).contains(command), "{command}");
     }
     assert!(env.run(&["--version"]).status.success());
+}
+
+#[test]
+fn the_language_comes_from_the_variable_or_the_settings_of_the_app() {
+    let env = Env::new();
+    let root = env.path().join("empty");
+    fs::create_dir_all(&root).unwrap();
+    let args = ["projects", root.to_str().unwrap()];
+    let output = env.run_in(&args, Some("es"));
+    assert_eq!(stdout(&output), "No se encontraron proyectos.\n");
+
+    let settings = env.path().join(".config/midiskscope/settings.json");
+    fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    fs::write(&settings, r#"{"language": "spanish"}"#).unwrap();
+    assert_eq!(
+        stdout(&env.run_in(&args, None)),
+        "No se encontraron proyectos.\n"
+    );
+    assert_eq!(
+        stdout(&env.run_in(&args, Some("en"))),
+        "No projects found.\n"
+    );
+
+    fs::write(&settings, r#"{"language": "english"}"#).unwrap();
+    assert_eq!(stdout(&env.run_in(&args, None)), "No projects found.\n");
+}
+
+#[test]
+fn the_help_is_translated() {
+    let env = Env::new();
+    let output = env.run_in(&["projects", "--help"], Some("es"));
+    let help = stdout(&output);
+    assert!(help.contains("Uso:"), "{help}");
+    assert!(help.contains("Opciones"), "{help}");
+    assert!(help.contains("Solo los proyectos sin cambios"), "{help}");
+    let help = stdout(&env.run(&["projects", "--help"]));
+    assert!(
+        help.contains("Usage:") && help.contains("Only projects without"),
+        "{help}"
+    );
 }

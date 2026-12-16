@@ -8,7 +8,9 @@ use midiskscope_core::{CancelToken, ProtectedPaths};
 use midiskscope_node::{find_projects, global_roots, Project, SearchEvent};
 use serde_json::{json, Value};
 
+use crate::app_settings::ToolPaths;
 use crate::output::{self, days_ago, size, Table};
+use crate::text::{t, tr};
 use crate::{Common, Deletion};
 
 #[derive(Args, Debug)]
@@ -18,16 +20,29 @@ pub struct ProjectsArgs {
     /// Only projects without changes for more than this many days.
     #[arg(long, value_name = "DAYS")]
     pub older_than: Option<u32>,
-    /// Delete the node_modules / target folder of every project listed.
+    /// Delete the node_modules / target folder of every project listed. Needs
+    /// --older-than or --all.
     #[arg(long)]
     pub delete: bool,
+    /// With --delete: delete in every project found, whatever its age.
+    #[arg(long, requires = "delete")]
+    pub all: bool,
     #[command(flatten)]
     pub deletion: Deletion,
     #[command(flatten)]
     pub common: Common,
 }
 
-pub fn run(args: &ProjectsArgs) -> crate::Result {
+/// `--delete` sin filtro borraría todos los proyectos encontrados: hace falta pedirlo con
+/// `--all` o acotarlo con `--older-than`.
+pub fn check_filter(args: &ProjectsArgs) -> crate::Result {
+    if args.delete && !args.all && args.older_than.is_none() {
+        return Err(crate::Failure(t("projects-needs-filter")));
+    }
+    Ok(())
+}
+
+pub fn run(args: &ProjectsArgs, cancel: &CancelToken) -> crate::Result {
     let root = match &args.path {
         Some(path) => path.clone(),
         None => crate::home()?,
@@ -35,8 +50,8 @@ pub fn run(args: &ProjectsArgs) -> crate::Result {
     let mut projects = Vec::new();
     find_projects(
         &root,
-        &global_roots(),
-        &CancelToken::new(),
+        &global_roots(&ToolPaths::load().programs()),
+        cancel,
         &mut |event| match event {
             SearchEvent::Visiting(dir) => output::progress(&dir.display().to_string()),
             SearchEvent::Found(project) => projects.push(project),
@@ -51,8 +66,13 @@ pub fn run(args: &ProjectsArgs) -> crate::Result {
     } else {
         print!("{}", table(&projects, now));
     }
+    if cancel.is_cancelled() {
+        // La búsqueda no terminó: no se borra nada de una lista a medias.
+        return Err(crate::Failure::cancelled());
+    }
+    check_filter(args)?;
     if args.delete {
-        delete(&projects, args.deletion)?;
+        delete(&projects, args.deletion, cancel)?;
     }
     Ok(())
 }
@@ -72,15 +92,15 @@ pub fn filter(projects: Vec<Project>, older_than: Option<u32>, now: i64) -> Vec<
 
 pub fn table(projects: &[Project], now: i64) -> String {
     if projects.is_empty() {
-        return "No projects found.\n".into();
+        return format!("{}\n", t("projects-none"));
     }
     let mut table = Table::new(&[
-        ("SIZE", true),
-        ("FREES", true),
-        ("TOOL", false),
-        ("DAYS", true),
-        ("NAME", false),
-        ("FOLDER", false),
+        ("col-size", true),
+        ("col-frees", true),
+        ("col-tool", false),
+        ("col-days", true),
+        ("col-name", false),
+        ("col-folder", false),
     ]);
     for project in projects {
         table.row(vec![
@@ -93,7 +113,8 @@ pub fn table(projects: &[Project], now: i64) -> String {
         ]);
     }
     let total: u64 = projects.iter().map(|p| p.freeable).sum();
-    format!("{}\nCan free: {}\n", table.render(), size(total))
+    let free = tr("projects-can-free", [("size", size(total).into())]);
+    format!("{}\n{free}\n", table.render())
 }
 
 fn project_json(project: &Project) -> Value {
@@ -118,14 +139,15 @@ pub fn items(projects: &[Project]) -> Vec<CleanItem> {
         .collect()
 }
 
-fn delete(projects: &[Project], deletion: Deletion) -> crate::Result {
+fn delete(projects: &[Project], deletion: Deletion, cancel: &CancelToken) -> crate::Result {
     let protected = ProtectedPaths::for_this_system();
     let plan = preview(items(projects), &protected);
     if !plan.excluded.is_empty() {
-        eprintln!("{} protected items skipped", plan.excluded.len());
+        let n = plan.excluded.len();
+        eprintln!("{}", tr("protected-skipped", [("n", n.into())]));
     }
     if plan.items.is_empty() {
-        println!("Nothing to delete.");
+        println!("{}", t("projects-nothing"));
         return Ok(());
     }
     let mode = if deletion.permanent {
@@ -133,36 +155,46 @@ fn delete(projects: &[Project], deletion: Deletion) -> crate::Result {
     } else {
         DeleteMode::ToTrash
     };
-    let how = match mode {
-        DeleteMode::ToTrash => "Move to the trash",
-        DeleteMode::Permanent => "Delete permanently",
+    let key = match mode {
+        DeleteMode::ToTrash => "projects-ask-trash",
+        DeleteMode::Permanent => "projects-ask-permanent",
     };
-    let question = format!(
-        "{how} {} folders ({})?",
-        plan.items.len(),
-        size(plan.total_size())
+    let question = tr(
+        key,
+        [
+            ("n", plan.items.len().into()),
+            ("size", size(plan.total_size()).into()),
+        ],
     );
-    if !output::confirm_deletion(&question, deletion.yes)? {
-        println!("Cancelled.");
+    if !output::confirm_deletion(&question, deletion.yes)? || cancel.is_cancelled() {
+        println!("{}", t("cancelled"));
         return Ok(());
     }
-    let report = execute(plan, mode, &protected, &CancelToken::new());
+    let report = execute(plan, mode, &protected, cancel);
     print!("{}", summary(&report));
+    if cancel.is_cancelled() {
+        return Err(crate::Failure::cancelled());
+    }
     Ok(())
 }
 
 pub fn summary(report: &CleanReport) -> String {
-    let mut text = format!(
-        "Deleted {} folders, freed {}.\n",
-        report.done.len(),
-        size(report.done_size())
+    let mut text = tr(
+        "projects-deleted",
+        [
+            ("n", report.done.len().into()),
+            ("size", size(report.done_size()).into()),
+        ],
     );
+    text.push('\n');
     for failure in &report.failed {
-        text.push_str(&format!(
-            "Failed: {} ({:?})\n",
-            failure.item.path.display(),
-            failure.reason
+        let path = failure.item.path.display().to_string();
+        let reason = format!("{:?}", failure.reason);
+        text.push_str(&tr(
+            "failed-item",
+            [("path", path.into()), ("reason", reason.into())],
         ));
+        text.push('\n');
     }
     text
 }
@@ -229,6 +261,45 @@ mod tests {
         assert!(text.contains(" 3 "), "{text}");
         assert_eq!(table(&[], 0), "No projects found.\n");
         assert_eq!(project_json(&projects_one())["tool"], "cargo");
+    }
+
+    fn parse(args: &[&str]) -> ProjectsArgs {
+        use clap::Parser;
+        #[derive(Parser)]
+        struct Wrapper {
+            #[command(flatten)]
+            args: ProjectsArgs,
+        }
+        let argv = std::iter::once("projects").chain(args.iter().copied());
+        Wrapper::try_parse_from(argv).unwrap().args
+    }
+
+    #[test]
+    fn a_cancelled_search_deletes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("app");
+        fs::create_dir_all(root.join("target/debug")).unwrap();
+        fs::write(root.join("Cargo.toml"), "[package]\nname = \"app\"\n").unwrap();
+        fs::write(root.join("target/CACHEDIR.TAG"), "Signature").unwrap();
+        let path = dir.path().to_str().unwrap();
+        let args = parse(&[path, "--delete", "--all", "--yes", "--permanent"]);
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        let failure = run(&args, &cancel).unwrap_err();
+        assert_eq!(failure.0, crate::Failure::cancelled().0);
+        assert!(root.join("target/debug").exists());
+    }
+
+    #[test]
+    fn delete_needs_an_age_filter_or_all() {
+        assert!(check_filter(&parse(&["--delete", "--yes"])).is_err());
+        assert!(check_filter(&parse(&["--delete", "--older-than", "90"])).is_ok());
+        assert!(check_filter(&parse(&["--delete", "--all"])).is_ok());
+        assert!(
+            check_filter(&parse(&[])).is_ok(),
+            "listar no necesita filtro"
+        );
+        assert!(check_filter(&parse(&["--older-than", "30"])).is_ok());
     }
 
     fn projects_one() -> Project {

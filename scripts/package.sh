@@ -37,6 +37,19 @@ done
 cargo build --release --locked -p midiskscope -p midiskscope-cleaner -p midiskscope-cli
 mkdir -p "$out"
 
+# Autocompletado y páginas de manual de la CLI, que instalan los paquetes de Linux.
+if [[ "${OS:-}" != "Windows_NT" ]]; then
+    generated="$PWD/target/release/generated"
+    cli="$PWD/target/release/midiskscope-cli"
+    rm -rf "$generated"
+    mkdir -p "$generated/completions"
+    "$cli" manpages "$generated/man"
+    gzip -9n "$generated"/man/*.1
+    "$cli" completions bash > "$generated/completions/midiskscope-cli"
+    "$cli" completions zsh > "$generated/completions/_midiskscope-cli"
+    "$cli" completions fish > "$generated/completions/midiskscope-cli.fish"
+fi
+
 if [[ ${#packager[@]} -gt 0 ]]; then
     (IFS=,; cargo packager --release -p midiskscope --formats "${packager[*]}" --out-dir "$out")
 fi

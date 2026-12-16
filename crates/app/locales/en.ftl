@@ -3,7 +3,7 @@ view-explore = Explore
 view-clean = Clean up
 view-apps = Applications
 view-docker = Docker
-view-node = Node
+view-node = Projects
 view-settings = Settings
 
 view-docker-empty = This view will show the space used by images, containers, volumes and build cache.
@@ -32,10 +32,30 @@ settings-cross-fs-desc = Enter other drives mounted inside the scanned folder.
 settings-fast-ntfs = Fast NTFS scan
 settings-fast-ntfs-desc = When scanning a whole drive, read its file table (MFT) at once. Only works when MiDiskScope runs as administrator; otherwise the normal scan is used.
 settings-scan-next = Changes apply to the next scan.
+settings-start-folder = Start folder
+settings-start-folder-home = Your home folder
+settings-start-folder-change = Change…
+settings-start-folder-reset = Use the home folder
+settings-delete = Deleting
+settings-delete-mode = Default mode
+settings-delete-mode-desc = The option delete dialogs start with. You can change it in each one.
+settings-delete-trash = Trash
+settings-delete-permanent = Permanent
 settings-history-title = History
 settings-history = Keep the last scan
 settings-history-desc = Stored compressed to compare it with the next scan of the same folder. Turning it off deletes it.
 settings-advanced = Advanced
+settings-hidden = Show hidden files
+settings-hidden-desc = When off, the scan skips files and folders whose name starts with a dot (on Windows, also those marked hidden) and Explore doesn't show them.
+settings-docker-host = Docker address
+settings-docker-host-desc = Daemon socket or address. Empty: the same as the docker CLI. Saved when you press Enter or leave the field.
+settings-docker-host-placeholder = Same as the docker CLI
+settings-npm-path = npm path
+settings-pnpm-path = pnpm path
+settings-tool-from-path = Looked up in the PATH.
+settings-tool-missing = { $path } doesn't exist: treated as not installed.
+settings-tool-choose = Choose…
+settings-tool-reset = Look up in the PATH
 settings-logs = Log folder
 settings-logs-open = Open
 
@@ -49,6 +69,7 @@ action-rescan = Rescan
 action-see = View
 action-scan = Scan
 action-scan-home = Scan my home folder
+action-scan-start = Scan “{ $name }”
 action-choose-folder = Choose folder…
 action-scan-other = Scan another…
 action-reveal = Show in file manager
@@ -414,7 +435,7 @@ docker-cancelled = { $n ->
 docker-failed = Could not delete { $item }: { $error }
 
 # Node
-node-title-note = (npm / pnpm)
+node-title-note = (Node · Rust)
 node-selected = Selected:
 node-inspecting = Reading npm and pnpm…
 node-no-tools = npm and pnpm are not in the PATH
@@ -429,8 +450,6 @@ node-packages = { $n ->
     [one] 1 package
    *[other] { $n } packages
 }
-node-not-in-path = Not found in the PATH
-node-search-still-works = Searching for node_modules and target folders still works.
 node-tab-projects = Projects (node_modules and target)
 node-tab-globals = Globals
 node-search-in = Search in

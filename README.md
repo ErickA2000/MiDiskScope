@@ -2,7 +2,7 @@
 
 Aplicación de escritorio nativa (Rust + GPUI) para analizar el uso de disco, limpiar temporales y revisar Docker, Node y las aplicaciones instaladas.
 
-Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Node y Ajustes, con historial para comparar escaneos, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
+Estado: Fase 7 (opcional). Funcionan todas las vistas: Resumen, Explorar, Limpieza, Aplicaciones, Docker, Proyectos y Ajustes, con historial para comparar escaneos, escaneo rápido de NTFS en Windows y la CLI `midiskscope-cli`.
 
 - Plan: [`docs/PLANIFICACION.md`](docs/PLANIFICACION.md)
 - Diseño: [`docs/DISENO.md`](docs/DISENO.md)
@@ -22,7 +22,7 @@ Los ajustes se guardan en `settings.json`, en la carpeta de configuración del u
 
 ## Estructura
 
-`crates/core`, `scanner`, `cleaner`, `apps`, `docker`, `node` (lógica, sin GPUI), `crates/app` (binario GPUI) y `crates/cli` (`midiskscope-cli`).
+`crates/core`, `scanner`, `cleaner`, `apps`, `docker`, `node`, `i18n` (lógica, sin GPUI), `crates/app` (binario GPUI) y `crates/cli` (`midiskscope-cli`).
 
 ## Desarrollo
 
@@ -35,24 +35,27 @@ cargo deny check   # licencias y avisos de seguridad (cargo install cargo-deny -
 cargo clippy --workspace --exclude midiskscope --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 ```
 
+Cómo contribuir (ramas, commits, tests y reglas del código): [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 Ejecutar la aplicación: `cargo run -p midiskscope`. Las limpiezas que requieren administrador usan además `midiskscope-helper`, que se busca junto al ejecutable: compílalo con `cargo build --workspace`. Para comprobar solo el entorno: `cargo run -p midiskscope --example hola_mundo`.
 
 ## CLI
 
-`midiskscope-cli` (incluida en los paquetes) usa los mismos crates que la aplicación. Todos los subcomandos aceptan `--json`:
+`midiskscope-cli` (incluida en los paquetes) usa los mismos crates que la aplicación y habla el mismo idioma que ella (o el de `MIDISKSCOPE_LANG=es|en`). `Ctrl+C` para `scan`, `projects` y `clean run` entre elementos y muestra lo que alcanzó. Todos los subcomandos aceptan `--json`:
 
 ```sh
-midiskscope-cli scan [CARPETA] [--top N] [--exclude RUTA] [--fast-ntfs]
+midiskscope-cli scan [CARPETA] [--top N] [--exclude RUTA] [--skip-hidden] [--fast-ntfs]
 midiskscope-cli clean list
 midiskscope-cli clean run [REGLA…] [--all] [--admin] [--permanent] [--yes]
 midiskscope-cli apps [--top N]
 midiskscope-cli docker
-midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete] [--permanent] [--yes]
+midiskscope-cli projects [CARPETA] [--older-than DÍAS] [--delete (--older-than DÍAS | --all)] [--permanent] [--yes]
+midiskscope-cli completions bash|zsh|fish|powershell   # los paquetes de Linux ya lo instalan, con man midiskscope-cli
 ```
 
-Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
+Solo `clean run` y `projects --delete` borran: a la papelera por defecto, siempre con `midiskscope-cleaner` y tras confirmar (sin terminal hace falta `--yes`). `projects --delete` exige además `--older-than` o `--all`. `apps` muestra el comando para desinstalar pero nunca desinstala, y `docker` solo lee.
 
-La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
+La vista Docker se conecta como la CLI (`DOCKER_HOST`, el contexto activo o el socket por defecto), salvo que se elija otra dirección en Ajustes › Avanzado, donde también se pueden fijar las rutas de npm y pnpm (la CLI usa las mismas). Para ver en la terminal lo que lee: `cargo run -p midiskscope-docker --example docker_df`.
 
 ## Licencia
 

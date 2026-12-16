@@ -9,7 +9,7 @@ mod model;
 mod parse;
 mod plan;
 
-pub use engine::{DockerEngine, Engine, LoadError};
+pub use engine::{normalize_host, DockerEngine, Engine, LoadError};
 pub use model::{
     Availability, CacheEntry, Container, ContainerState, Daemon, Image, Snapshot, Totals, Usage,
     Volume,

@@ -1,16 +1,21 @@
 //! `docker`: espacio de Docker, solo lectura.
 
-use midiskscope_docker::{Availability, DockerEngine, Engine as _, LoadError, Totals, Usage};
+use midiskscope_docker::{Availability, Engine as _, LoadError, Totals, Usage};
 use serde_json::{json, Value};
 
+use crate::app_settings::ToolPaths;
 use crate::output::{size, Table};
+use crate::text::{t, tr};
 use crate::Common;
 
 pub fn run(common: Common) -> crate::Result {
-    let snapshot = DockerEngine.snapshot().map_err(|error| match error {
-        LoadError::Unavailable(availability) => unavailable(availability).to_owned(),
-        LoadError::Failed(message) => message,
-    })?;
+    let snapshot = ToolPaths::load()
+        .docker()
+        .snapshot()
+        .map_err(|error| match error {
+            LoadError::Unavailable(availability) => t(unavailable(availability)),
+            LoadError::Failed(message) => message,
+        })?;
     if common.json {
         println!("{:#}", totals_json(&snapshot.totals));
     } else {
@@ -21,10 +26,10 @@ pub fn run(common: Common) -> crate::Result {
 
 fn unavailable(availability: Availability) -> &'static str {
     match availability {
-        Availability::NotInstalled => "Docker is not installed",
-        Availability::DaemonStopped => "the Docker daemon is not running",
-        Availability::PermissionDenied => "permission denied: is the user in the docker group?",
-        Availability::Available => "Docker did not answer",
+        Availability::NotInstalled => "docker-not-installed",
+        Availability::DaemonStopped => "docker-stopped",
+        Availability::PermissionDenied => "docker-permission",
+        Availability::Available => "docker-no-answer",
     }
 }
 
@@ -39,27 +44,29 @@ fn rows(totals: &Totals) -> [(&'static str, &Usage); 4] {
 
 pub fn totals_table(totals: &Totals) -> String {
     let mut table = Table::new(&[
-        ("TYPE", false),
-        ("TOTAL", true),
-        ("ACTIVE", true),
-        ("SIZE", true),
-        ("RECLAIMABLE", true),
+        ("col-type", false),
+        ("col-total", true),
+        ("col-active", true),
+        ("col-size", true),
+        ("col-reclaimable", true),
     ]);
     for (name, usage) in rows(totals) {
         table.row(vec![
-            name.replace('_', " "),
+            t(&format!("docker-{}", name.replace('_', "-"))),
             usage.count.to_string(),
             usage.active.to_string(),
             size(usage.size),
             size(usage.reclaimable),
         ]);
     }
-    format!(
-        "{}\nTotal: {} · reclaimable {}\n",
-        table.render(),
-        size(totals.size()),
-        size(totals.reclaimable())
-    )
+    let total = tr(
+        "docker-total",
+        [
+            ("size", size(totals.size()).into()),
+            ("reclaimable", size(totals.reclaimable()).into()),
+        ],
+    );
+    format!("{}\n{total}\n", table.render())
 }
 
 fn totals_json(totals: &Totals) -> Value {

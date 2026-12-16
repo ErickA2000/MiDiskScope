@@ -69,7 +69,7 @@ Mapa de extensiones en `crates/core/src/category.rs`, sin distinguir mayúsculas
 │  · Limpieza  │                                                         │
 │  · Apps      │                                                         │
 │  · Docker    │                                                         │
-│  · Node      │                                                         │
+│  · Proyectos │                                                         │
 │  ──────────  │                                                         │
 │  · Ajustes   │                                                         │
 ├──────────────┴─────────────────────────────────────────────────────────┤
@@ -79,7 +79,7 @@ Mapa de extensiones en `crates/core/src/category.rs`, sin distinguir mayúsculas
 
 - Tamaño mínimo de ventana: **960 × 600**. Tamaño inicial: 1280 × 800 o el último usado.
 - Barra lateral: 220 px, plegable a 56 px (solo iconos) con `Ctrl+B`.
-- Docker y Node en la barra lateral muestran una insignia gris "No disponible" si la herramienta no está; la vista sigue siendo accesible y explica cómo instalarla.
+- Docker y Proyectos en la barra lateral muestran una insignia gris "No disponible" si la herramienta no está (Proyectos, solo si además no encontró proyectos); la vista sigue siendo accesible y explica cómo instalarla.
 - La barra de estado DEBE mostrar siempre la tarea de fondo activa, con botón "Cancelar".
 
 ---
@@ -217,9 +217,9 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 - Volúmenes: confirmar con un diálogo de riesgo alto (§6.1), escribiendo la palabra `BORRAR`.
 - Explicar con un icono de ayuda que el "tamaño compartido" entre imágenes se cuenta una sola vez en el total.
 
-### 4.6 Node (npm / pnpm)
+### 4.6 Proyectos (Node · Rust)
 
-**Propósito:** encontrar y liberar el espacio del ecosistema Node.
+**Propósito:** encontrar y liberar el espacio de los proyectos de desarrollo: `node_modules` y las carpetas `target/` de Rust, y las cachés de npm y pnpm. En el código la vista sigue llamándose `Node` (clave `view-node`).
 
 **Layout:**
 ```
@@ -238,7 +238,8 @@ Todas las vistas DEBEN implementar estos estados: **Vacío**, **Cargando**, **Co
 ```
 
 - Proyectos de pnpm: mostrar el tamaño de `node_modules` con la nota "La mayor parte está enlazada al store de pnpm; borrar aquí libera poco espacio". El tamaño real que se libera DEBE calcularse sin contar hard links al store.
-- Si `npm` o `pnpm` no están instalados, su tarjeta aparece en gris con "No encontrado en el PATH"; la búsqueda de `node_modules` sigue funcionando.
+- Las tarjetas de npm y pnpm solo aparecen si la herramienta está instalada; sin ninguna, no hay tarjetas y la búsqueda de proyectos sigue funcionando.
+- La insignia «No disponible» de la barra lateral solo aparece si no hay node, npm ni pnpm **y** una búsqueda terminó sin encontrar proyectos.
 - La búsqueda es cancelable y muestra resultados a medida que los encuentra.
 
 ### 4.7 Ajustes
@@ -317,7 +318,7 @@ Reglas:
 
 | Atajo | Acción | Contexto |
 |---|---|---|
-| `Ctrl+1` … `Ctrl+6` | Ir a Resumen, Explorar, Limpieza, Apps, Docker, Node | Global |
+| `Ctrl+1` … `Ctrl+6` | Ir a Resumen, Explorar, Limpieza, Apps, Docker, Proyectos | Global |
 | `Ctrl+,` | Ajustes | Global |
 | `Ctrl+B` | Plegar barra lateral | Global |
 | `Ctrl+R` / `F5` | Reescanear o recargar la vista actual | Global |
@@ -327,8 +328,8 @@ Reglas:
 | `Enter` / `Backspace` | Entrar / subir nivel | Explorar |
 | `Espacio` | Marcar o desmarcar la fila | Tablas con selección |
 | `Ctrl+A` | Seleccionar todo lo visible | Tablas con selección |
-| `Supr` | Abrir diálogo de mover a papelera | Explorar, Node, Docker |
-| `Ctrl+C` | Copiar ruta del elemento seleccionado | Explorar, Node |
+| `Supr` | Abrir diálogo de mover a papelera | Explorar, Proyectos, Docker |
+| `Ctrl+C` | Copiar ruta del elemento seleccionado | Explorar, Proyectos |
 
 Definir los atajos con `actions!` y key bindings de GPUI, agrupados por contexto (`key_context`).
 
