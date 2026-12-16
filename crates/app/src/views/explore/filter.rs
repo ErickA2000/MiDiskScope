@@ -221,3 +221,6 @@ impl ExploreView {
             .children(summary.map(|text| div().text_color(cx.theme().muted_foreground).child(text)))
     }
 }
+
+#[cfg(test)]
+mod tests;

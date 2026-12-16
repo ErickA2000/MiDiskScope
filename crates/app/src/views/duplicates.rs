@@ -390,3 +390,6 @@ impl Render for DuplicatesView {
             .child(layout.child(self.render_body(cx)))
     }
 }
+
+#[cfg(test)]
+mod tests;

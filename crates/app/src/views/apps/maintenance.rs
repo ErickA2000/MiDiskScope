@@ -115,3 +115,6 @@ pub(super) fn maintenance_button(apps: &[InstalledApp], cx: &App) -> Option<impl
         });
     Some(popover)
 }
+
+#[cfg(test)]
+mod tests;

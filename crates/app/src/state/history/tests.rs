@@ -211,3 +211,5 @@ fn scan_skips_the_excluded_folders_from_the_settings(cx: &mut TestAppContext) {
         );
     });
 }
+
+mod timeline;

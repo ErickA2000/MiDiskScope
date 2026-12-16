@@ -127,3 +127,6 @@ impl SummaryView {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

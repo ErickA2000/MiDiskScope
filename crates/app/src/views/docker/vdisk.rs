@@ -111,3 +111,6 @@ pub(super) fn vdisk_button(disks: &[VirtualDisk], cx: &App) -> Option<impl IntoE
         });
     Some(popover)
 }
+
+#[cfg(test)]
+mod tests;

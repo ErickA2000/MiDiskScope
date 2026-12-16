@@ -314,3 +314,6 @@ impl ExploreView {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests;
