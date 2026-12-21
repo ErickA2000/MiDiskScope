@@ -1,0 +1,195 @@
+# Reglas de limpieza para Windows. El formato está explicado en linux.toml.
+
+[[rule]]
+id = "user-temp"
+risk = "low"
+selected = true
+
+[[rule.target]]
+path = "{temp}"
+min-age-hours = 24
+# Tiene regla propia.
+exclude = ["WinGet"]
+
+[[rule]]
+id = "trash"
+kind = "trash"
+risk = "medium"
+selected = true
+
+[[rule]]
+id = "chrome-cache"
+risk = "medium"
+app = { name = "Chrome", processes = ["chrome.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Google/Chrome/User Data/*/Cache"
+
+[[rule.target]]
+path = "{local_app_data}/Google/Chrome/User Data/*/Code Cache"
+
+[[rule]]
+id = "edge-cache"
+risk = "medium"
+app = { name = "Edge", processes = ["msedge.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Microsoft/Edge/User Data/*/Cache"
+
+[[rule.target]]
+path = "{local_app_data}/Microsoft/Edge/User Data/*/Code Cache"
+
+[[rule]]
+id = "firefox-cache"
+risk = "medium"
+app = { name = "Firefox", processes = ["firefox.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Mozilla/Firefox/Profiles/*/cache2"
+
+[[rule]]
+id = "crash-dumps"
+risk = "medium"
+
+[[rule.target]]
+path = "{local_app_data}/CrashDumps"
+
+# Herramientas de desarrollo: se vuelven a descargar cuando hacen falta (Fase 7).
+
+[[rule]]
+id = "cargo-cache"
+risk = "low"
+app = { name = "Cargo", processes = ["cargo.exe"] }
+
+[[rule.target]]
+path = "{home}/.cargo/registry/cache"
+
+[[rule.target]]
+path = "{home}/.cargo/registry/src"
+
+[[rule.target]]
+path = "{home}/.cargo/git/checkouts"
+
+[[rule]]
+id = "pip-cache"
+risk = "low"
+app = { name = "pip", processes = ["pip.exe", "pip3.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/pip/Cache"
+
+[[rule]]
+id = "uv-cache"
+risk = "low"
+app = { name = "uv", processes = ["uv.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/uv/cache"
+
+[[rule]]
+id = "yarn-cache"
+risk = "low"
+app = { name = "Yarn", processes = ["yarn.exe"] }
+
+[[rule.target]]
+path = "{local_app_data}/Yarn/Cache"
+
+[[rule.target]]
+path = "{local_app_data}/Yarn/Berry/cache"
+
+[[rule]]
+id = "go-cache"
+risk = "low"
+app = { name = "Go", processes = ["go.exe"] }
+
+# Las carpetas de módulos descomprimidas son de solo lectura: `go clean -modcache`.
+[[rule.target]]
+path = "{local_app_data}/go-build"
+
+[[rule.target]]
+path = "{home}/go/pkg/mod/cache/download"
+
+[[rule]]
+id = "jetbrains-cache"
+risk = "medium"
+app = { name = "JetBrains", processes = ["idea64.exe", "pycharm64.exe", "webstorm64.exe", "phpstorm64.exe", "clion64.exe", "goland64.exe", "rider64.exe", "rubymine64.exe", "rustrover64.exe", "datagrip64.exe"] }
+
+# Las cachés están dentro de cada carpeta de IDE (`<IDE><versión>/caches`).
+[[rule.target]]
+path = "{local_app_data}/JetBrains/*/caches"
+
+[[rule]]
+id = "vscode-cache"
+risk = "low"
+app = { name = "VS Code", processes = ["code.exe"] }
+
+[[rule.target]]
+path = "{app_data}/Code/Cache"
+
+[[rule.target]]
+path = "{app_data}/Code/CachedData"
+
+[[rule.target]]
+path = "{app_data}/Code/CachedExtensionVSIXs"
+
+[[rule.target]]
+path = "{app_data}/Code/Code Cache"
+
+[[rule.target]]
+path = "{app_data}/Code/GPUCache"
+
+[[rule]]
+id = "winget-cache"
+risk = "low"
+app = { name = "winget", processes = ["winget.exe"] }
+
+# Instaladores que descarga winget.
+[[rule.target]]
+path = "{temp}/WinGet"
+
+[[rule]]
+id = "scoop-cache"
+risk = "low"
+app = { name = "Scoop", processes = ["scoop.exe"] }
+
+# Instaladores descargados; `scoop cache rm *` hace lo mismo.
+[[rule.target]]
+path = "{home}/scoop/cache"
+
+[[rule]]
+id = "gradle-cache"
+risk = "medium"
+
+[[rule.target]]
+path = "{home}/.gradle/caches"
+
+[[rule]]
+id = "maven-repo"
+risk = "high"
+
+[[rule.target]]
+path = "{home}/.m2/repository"
+
+[[rule]]
+id = "windows-temp"
+risk = "low"
+admin = "windows-temp"
+
+[[rule.target]]
+path = "{windows}/Temp"
+
+[[rule]]
+id = "windows-update"
+risk = "medium"
+admin = "windows-update"
+
+[[rule.target]]
+path = "{windows}/SoftwareDistribution/Download"
+
+[[rule]]
+id = "system-dumps"
+risk = "high"
+admin = "windows-dumps"
+
+[[rule.target]]
+path = "{windows}/Minidump"

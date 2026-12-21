@@ -1,0 +1,28 @@
+name: Benchmark
+
+# Mide el escáner (crates/scanner/benches). No forma parte de la CI normal: tarda y depende de la
+# máquina. Se lanza a mano o una vez por semana; el benchmark falla si el árbol de un millón de
+# nodos pasa de 300 MiB (DISENO.md §10).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Benchmark del escáner
+        run: cargo bench -p midiskscope-scanner --bench scanner --locked -- --noplot | tee bench.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-escaner
+          path: |
+            bench.txt
+            target/criterion

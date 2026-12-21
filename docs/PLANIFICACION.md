@@ -328,61 +328,61 @@ pub enum DeleteMode { ToTrash, Permanent, ViaTool }   // ViaTool = docker prune,
 Cada fase termina con: compila en Linux y Windows, `cargo clippy -- -D warnings` limpio, tests en verde y criterios de aceptación cumplidos.
 
 ### Fase 0 — Esqueleto (1–2 días)
-- [ ] Workspace con todos los crates vacíos y la regla de dependencias.
-- [ ] Instalar dependencias del sistema (§3.7) y añadir GPUI con `cargo add` (§3.2); fijar versiones y documentar en `docs/NOTAS_GPUI.md`.
-- [ ] Compilar y ejecutar el "Hello World" oficial de §3.2 en Linux y Windows.
-- [ ] Decidir y documentar la vía de componentes (`gpui-kit` o `gpui-component` por separado) y verificar con `cargo tree -d` que no hay `gpui` duplicado.
-- [ ] Ventana GPUI con barra lateral de navegación y vistas vacías (ver `DISENO.md` §3).
-- [ ] Tema claro/oscuro funcionando.
-- [ ] CI (GitHub Actions): build + clippy + test en `ubuntu-latest` y `windows-latest`.
+- [x] Workspace con todos los crates vacíos y la regla de dependencias.
+- [x] Instalar dependencias del sistema (§3.7) y añadir GPUI con `cargo add` (§3.2); fijar versiones y documentar en `docs/NOTAS_GPUI.md`.
+- [ ] Compilar y ejecutar el "Hello World" oficial de §3.2 en Linux y Windows. _(Linux verificado; falta ejecutarlo en Windows)_
+- [x] Decidir y documentar la vía de componentes (`gpui-kit` o `gpui-component` por separado) y verificar con `cargo tree -d` que no hay `gpui` duplicado.
+- [x] Ventana GPUI con barra lateral de navegación y vistas vacías (ver `DISENO.md` §3).
+- [x] Tema claro/oscuro funcionando.
+- [x] CI (GitHub Actions): build + clippy + test en `ubuntu-latest` y `windows-latest`.
 
 **Aceptación:** la app abre en ambos sistemas, se navega entre vistas vacías y cambia el tema.
 
 ### Fase 1 — Escáner y visualización (1–2 semanas)
-- [ ] `scanner` con jwalk, árbol en arena, hard links, cancelación y progreso.
-- [ ] Tests con árboles temporales (`tempfile`), incluidos symlinks, hard links y sin permisos.
-- [ ] Vista "Explorar": selector de unidad/carpeta, progreso, árbol + treemap + panel de detalle.
-- [ ] Vista "Resumen": uso por unidad, por categoría y top 20 de archivos.
-- [ ] Acciones: abrir en el gestor de archivos, copiar ruta, mover a papelera (con confirmación).
+- [x] `scanner` con jwalk, árbol en arena, hard links, cancelación y progreso.
+- [x] Tests con árboles temporales (`tempfile`), incluidos symlinks, hard links y sin permisos.
+- [x] Vista "Explorar": selector de unidad/carpeta, progreso, árbol + treemap + panel de detalle.
+- [x] Vista "Resumen": uso por unidad, por categoría y top 20 de archivos.
+- [x] Acciones: abrir en el gestor de archivos, copiar ruta, mover a papelera (con confirmación).
 
 **Aceptación:** escanea un home de 500.000 archivos sin congelar la UI; los tamaños coinciden con `du -s` (Linux) o con las propiedades de carpeta (Windows) con un margen menor al 1 %.
 
 ### Fase 2 — Limpieza de temporales (1 semana)
-- [ ] `cleaner` con reglas TOML por plataforma.
-- [ ] Vista "Limpieza": categorías con casillas, tamaño estimado, vista previa y ejecución.
-- [ ] Elevación de permisos solo para reglas que la requieran (`pkexec` en Linux; relanzar con UAC en Windows, o un proceso auxiliar elevado).
-- [ ] Informe final: liberado, saltado y errores.
+- [x] `cleaner` con reglas TOML por plataforma.
+- [x] Vista "Limpieza": categorías con casillas, tamaño estimado, vista previa y ejecución.
+- [x] Elevación de permisos solo para reglas que la requieran (`pkexec` en Linux; relanzar con UAC en Windows, o un proceso auxiliar elevado).
+- [x] Informe final: liberado, saltado y errores.
 
 **Aceptación:** nunca toca una ruta de `ProtectedPaths` (test dedicado); los archivos en uso se saltan sin error fatal.
 
 ### Fase 3 — Docker (3–5 días)
-- [ ] `docker` con bollard y los cuatro estados de disponibilidad.
-- [ ] Vista "Docker": pestañas Imágenes / Contenedores / Volúmenes / Caché de build con tablas ordenables.
-- [ ] Acciones de borrado individual y prune, con confirmación y aviso reforzado para volúmenes.
+- [x] `docker` con bollard y los cuatro estados de disponibilidad.
+- [x] Vista "Docker": pestañas Imágenes / Contenedores / Volúmenes / Caché de build con tablas ordenables.
+- [x] Acciones de borrado individual y prune, con confirmación y aviso reforzado para volúmenes.
 
 **Aceptación:** con Docker apagado o sin instalar la vista muestra un estado claro, sin errores; los tamaños coinciden con `docker system df`.
 
 ### Fase 4 — Node (npm / pnpm) (3–5 días)
-- [ ] `node` con búsqueda de `node_modules`, cachés y globales.
-- [ ] Vista "Node": lista de proyectos con `node_modules` (ordenable por tamaño y antigüedad), tarjetas de caché npm y store pnpm, y globales.
-- [ ] Selección múltiple ("todos los de más de 90 días") y borrado.
+- [x] `node` con búsqueda de `node_modules`, cachés y globales.
+- [x] Vista "Node": lista de proyectos con `node_modules` (ordenable por tamaño y antigüedad), tarjetas de caché npm y store pnpm, y globales.
+- [x] Selección múltiple ("todos los de más de 90 días") y borrado.
 
 **Aceptación:** el tamaño del store de pnpm no se duplica en los proyectos que lo enlazan; las limpiezas usan las herramientas oficiales cuando existen.
 
 ### Fase 5 — Aplicaciones instaladas (3–5 días)
-- [ ] `apps` para Linux (gestores detectados) y Windows (registro).
-- [ ] Vista "Aplicaciones": tabla con nombre, tamaño, origen, fecha y botón "Abrir desinstalador".
+- [x] `apps` para Linux (gestores detectados) y Windows (registro).
+- [x] Vista "Aplicaciones": tabla con nombre, tamaño, origen, fecha y botón "Abrir desinstalador".
 
 ### Fase 6 — Pulido y distribución (1 semana)
-- [ ] Ajustes: carpetas excluidas, cruzar sistemas de archivos, idioma (es/en), tema.
-- [ ] Historial: guardar el último escaneo (opcional, comprimido) para comparar.
-- [ ] Empaquetado: AppImage y `.deb` en Linux (`cargo-packager` o `cargo-deb`); instalador MSI o NSIS en Windows; icono y metadatos.
-- [ ] Revisión de accesibilidad: navegación completa con teclado y contraste.
+- [x] Ajustes: carpetas excluidas, cruzar sistemas de archivos, idioma (es/en), tema.
+- [x] Historial: guardar el último escaneo (opcional, comprimido) para comparar.
+- [x] Empaquetado: AppImage y `.deb` en Linux (`cargo-packager` o `cargo-deb`), `.rpm` para Fedora (`cargo-generate-rpm`); instalador MSI o NSIS en Windows; icono y metadatos. Ver `docs/EMPAQUETADO.md`.
+- [x] Revisión de accesibilidad: navegación completa con teclado y contraste.
 
 ### Fase 7 — Opcional
-- Escaneo rápido NTFS por MFT.
-- CLI (`midiskscope-cli`) reutilizando los crates de dominio.
-- Otros ecosistemas: Cargo (`~/.cargo/registry`, `target/`), pip/uv, Gradle, Maven, yarn y caché de Flatpak.
+- [x] Escaneo rápido NTFS por MFT (`scanner::ntfs`; en Windows, al escanear una unidad entera con el ajuste activado y permisos de administrador).
+- [x] CLI (`midiskscope-cli`) reutilizando los crates de dominio: `scan`, `clean list|run`, `apps`, `docker` y `projects`.
+- [x] Otros ecosistemas: Cargo (`~/.cargo/registry`, `target/`), pip/uv, Gradle, Maven, yarn y caché de Flatpak. Las cachés son reglas de Limpieza; las carpetas `target/` aparecen junto a los `node_modules` en la vista Node.
 
 ---
 

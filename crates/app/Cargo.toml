@@ -4,11 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
 
 [lints]
 workspace = true
 
-# GPUI y gpui-component se añaden en la Fase 0 (ver docs/PLANIFICACION.md §3.2).
 [dependencies]
 midiskscope-core = { workspace = true }
 midiskscope-scanner = { workspace = true }
@@ -16,3 +18,119 @@ midiskscope-cleaner = { workspace = true }
 midiskscope-apps = { workspace = true }
 midiskscope-docker = { workspace = true }
 midiskscope-node = { workspace = true }
+midiskscope-i18n = { workspace = true }
+# gpui-kit fija y reexporta GPUI, la plataforma, gpui-component y los iconos:
+# no añadir `gpui` ni `gpui_platform` por separado (docs/NOTAS_GPUI.md).
+gpui-kit = "=0.13.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+flume = "0.12.0"
+tracing = "0.1.44"
+dirs = "7.0.0"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt"] }
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+gpui-kit = { version = "=0.13.0", features = ["test-support"] }
+tempfile = "3.27.0"
+
+# Empaquetado (docs/EMPAQUETADO.md). Las rutas son relativas a este archivo.
+# Linux: .deb y AppImage; Windows: instalador NSIS y MSI. `scripts/package.sh` lo ejecuta todo.
+[package.metadata.packager]
+product-name = "MiDiskScope"
+identifier = "io.github.ericka2000.midiskscope"
+publisher = "MiDiskScope"
+category = "Utility"
+description = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
+long-description = "Muestra qué ocupa espacio en disco, limpia temporales y cachés, y revisa Docker, Node y las aplicaciones instaladas. Nunca borra nada sin preguntar."
+copyright = "Copyright 2026 Erick Arevalo. Apache-2.0"
+before-packaging-command = "cargo build --release --locked -p midiskscope -p midiskscope-cleaner -p midiskscope-cli"
+binaries = [
+    { path = "midiskscope", main = true },
+    { path = "midiskscope-helper", main = false },
+    { path = "midiskscope-cli", main = false },
+]
+icons = [
+    "../../packaging/icons/32x32.png",
+    "../../packaging/icons/48x48.png",
+    "../../packaging/icons/64x64.png",
+    "../../packaging/icons/128x128.png",
+    "../../packaging/icons/256x256.png",
+    "../../packaging/icons/512x512.png",
+    "../../packaging/icons/midiskscope.ico",
+]
+
+[package.metadata.packager.deb]
+section = "utils"
+desktop-template = "../../packaging/linux/midiskscope.desktop"
+depends = [
+    "libc6",
+    "libfontconfig1",
+    "libfreetype6",
+    "libwayland-client0",
+    "libxcb1",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+    "libvulkan1",
+    "pkexec | policykit-1",
+]
+
+[package.metadata.packager.deb.files]
+"../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
+"../../packaging/linux/io.github.ericka2000.midiskscope.policy" = "usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy"
+"../../packaging/icons/midiskscope.svg" = "usr/share/icons/hicolor/scalable/apps/midiskscope.svg"
+"../../LICENSE" = "usr/share/doc/midiskscope/LICENSE"
+"../../NOTICE" = "usr/share/doc/midiskscope/NOTICE"
+# Los genera scripts/package.sh antes de empaquetar.
+"../../target/release/generated/man" = "usr/share/man/man1"
+"../../target/release/generated/completions/midiskscope-cli" = "usr/share/bash-completion/completions/midiskscope-cli"
+"../../target/release/generated/completions/_midiskscope-cli" = "usr/share/zsh/vendor-completions/_midiskscope-cli"
+"../../target/release/generated/completions/midiskscope-cli.fish" = "usr/share/fish/vendor_completions.d/midiskscope-cli.fish"
+
+[package.metadata.packager.appimage.files]
+"../../packaging/linux/midiskscope.metainfo.xml" = "usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml"
+"../../LICENSE" = "usr/share/doc/midiskscope/LICENSE"
+"../../NOTICE" = "usr/share/doc/midiskscope/NOTICE"
+
+[package.metadata.packager.nsis]
+installer-icon = "../../packaging/icons/midiskscope.ico"
+installMode = "perMachine"
+languages = ["Spanish", "English"]
+appdata-paths = ["$LOCALAPPDATA\\midiskscope", "$APPDATA\\midiskscope"]
+
+[package.metadata.packager.wix]
+languages = ["es-ES", "en-US"]
+
+# Fedora (y otras distribuciones con RPM). Las rutas son relativas a este archivo.
+# Las bibliotecas enlazadas se detectan solas; Vulkan y Wayland se cargan en tiempo de ejecución.
+[package.metadata.generate-rpm]
+name = "midiskscope"
+summary = "Analiza el uso del disco y limpia temporales, Docker y Node de forma segura"
+assets = [
+    { source = "../../target/release/midiskscope", dest = "/usr/bin/midiskscope", mode = "755" },
+    { source = "../../target/release/midiskscope-helper", dest = "/usr/bin/midiskscope-helper", mode = "755" },
+    { source = "../../target/release/midiskscope-cli", dest = "/usr/bin/midiskscope-cli", mode = "755" },
+    { source = "../../packaging/linux/midiskscope.desktop", dest = "/usr/share/applications/midiskscope.desktop", mode = "644" },
+    { source = "../../packaging/linux/midiskscope.metainfo.xml", dest = "/usr/share/metainfo/io.github.ericka2000.midiskscope.metainfo.xml", mode = "644" },
+    { source = "../../packaging/linux/io.github.ericka2000.midiskscope.policy", dest = "/usr/share/polkit-1/actions/io.github.ericka2000.midiskscope.policy", mode = "644" },
+    { source = "../../packaging/icons/midiskscope.svg", dest = "/usr/share/icons/hicolor/scalable/apps/midiskscope.svg", mode = "644" },
+    { source = "../../packaging/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/48x48.png", dest = "/usr/share/icons/hicolor/48x48/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/64x64.png", dest = "/usr/share/icons/hicolor/64x64/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/256x256.png", dest = "/usr/share/icons/hicolor/256x256/apps/midiskscope.png", mode = "644" },
+    { source = "../../packaging/icons/512x512.png", dest = "/usr/share/icons/hicolor/512x512/apps/midiskscope.png", mode = "644" },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/midiskscope/LICENSE", mode = "644", doc = false },
+    { source = "../../NOTICE", dest = "/usr/share/licenses/midiskscope/NOTICE", mode = "644", doc = false },
+    # Los genera scripts/package.sh antes de empaquetar.
+    { source = "../../target/release/generated/man/*.1.gz", dest = "/usr/share/man/man1/", mode = "644", doc = true },
+    { source = "../../target/release/generated/completions/midiskscope-cli", dest = "/usr/share/bash-completion/completions/midiskscope-cli", mode = "644" },
+    { source = "../../target/release/generated/completions/_midiskscope-cli", dest = "/usr/share/zsh/site-functions/_midiskscope-cli", mode = "644" },
+    { source = "../../target/release/generated/completions/midiskscope-cli.fish", dest = "/usr/share/fish/vendor_completions.d/midiskscope-cli.fish", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+vulkan-loader = "*"
+libwayland-client = "*"
+polkit = "*"
+hicolor-icon-theme = "*"
